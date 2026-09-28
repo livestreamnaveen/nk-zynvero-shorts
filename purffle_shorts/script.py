@@ -134,6 +134,47 @@ def quality_issues(script: Script) -> list[str]:
     return issues
 
 
+def fact_check(llm, script: Script, context: str) -> tuple[Script, int]:
+    """Second pass: check every narration line against the sources; fix or soften anything unsupported,
+    exaggerated or contradictory. Returns (script, number_of_lines_changed). Any problem -> original script."""
+    lines = [sc.narration for sc in script.scenes]
+    system = ("You are a meticulous fact-checker for short educational videos. "
+              "You reply with a single JSON object and nothing else.")
+    user = ("Sources:\n" + context.strip()[:4000] + "\n\nNarration lines:\n" +
+            "\n".join(f"{i + 1}. {t}" for i, t in enumerate(lines)) +
+            f"\n\nTitle: {script.title}\nDescription: {script.description}" +
+            f"""
+
+Check every line against the sources and well-established knowledge.
+- If a claim is wrong, exaggerated, a common myth, or contradicts another line, rewrite that line so it is accurate
+  (e.g. prefer "suggests"/"about" over overclaims; fix wrong comparisons and numbers).
+- If a claim cannot be supported, replace it with a supported fact from the sources.
+- Keep lines that are fine EXACTLY as they are. Keep each line about the same length and in the same style.
+- Keep exactly {len(lines)} lines, same order. Line 1 must stay a punchy hook.
+- Also check the Title and Description: they must not contradict the corrected lines or the sources
+  (fix wrong numbers or exaggerations). Title max 60 characters, no hashtags. Description 2-3 sentences plus one
+  question, no hashtags. Return them unchanged if they are fine.
+Return JSON: {{"lines": [ ...{len(lines)} strings... ], "title": "...", "description": "...", "changed": [line numbers you changed]}}""")
+    try:
+        data = llm.complete_json(system, user, {})
+        new = [clean_narration(str(x)) for x in (data.get("lines") or [])]
+    except Exception:
+        return script, 0
+    if len(new) != len(lines) or any(not t for t in new):
+        return script, 0
+    changed = 0
+    for sc, t in zip(script.scenes, new):
+        if t != sc.narration:
+            sc.narration, changed = t, changed + 1
+    title = re.sub(r"[<>\"“”]|#\w+", "", strip_emoji(str(data.get("title") or ""))).strip(" '-:")
+    if title and len(title) <= 90 and title != script.title:
+        script.title, changed = title, changed + 1
+    desc = re.sub(r"(?<!\w)#\w+", "", strip_emoji(str(data.get("description") or ""))).strip()
+    if desc and desc != script.description:
+        script.description, changed = desc, changed + 1
+    return script, changed
+
+
 def pick_style(settings: Settings, source: str) -> str:
     if settings.style in STYLES:
         return settings.style
@@ -150,6 +191,7 @@ def build_prompt(subject: str, style: str, settings: Settings, avoid: list[str],
     lang = LANGUAGES.get(settings.language, settings.language)
     words = int(settings.target_seconds * (getattr(settings, "speech_wps", 0) or WORDS_PER_SECOND))
     n_scenes = max(4, min(10, round(settings.target_seconds / 5.5)))
+    max_words = int(words * 1.3)
     per_scene = -(-words // n_scenes)  # words each scene needs so the total reaches the target
     system = (
         "You are a top YouTube Shorts scriptwriter and editor. You write fast, factual, highly "
@@ -171,10 +213,13 @@ Audience: {settings.audience}
 Language: {lang} for narration, title, hook_text and description. search_query and image_prompt are ALWAYS English.
 
 {ctx}{avoid_block}Rules:
-- LENGTH IS MANDATORY: total narration of at least {words} words (~{settings.target_seconds} seconds spoken). Scripts under {words} words are rejected.
+- LENGTH IS MANDATORY: total narration between {words} and {max_words} words (~{settings.target_seconds} seconds spoken). Scripts outside that range are rejected.
 - Write exactly {n_scenes} scenes. Every scene's narration is exactly 2 full sentences totalling {per_scene}-{per_scene + 5} words. Count the words in each scene before replying.
 - Scene 1 is the hook: the single most surprising CONCRETE fact (a number, name, date or place), under 12 words. Never a greeting, never "In this video", never a vague question.
 - EVERY scene contains at least one concrete fact: a specific name, number, date or place. {fact_rule}
+- Never overclaim: for debated or uncertain findings say "suggests" or "may", never "proves"; never contradict the dates or facts in the sources.
+- Keep it non-political: no politicians, political parties, elections or government leaders.
+- Wars, disasters, crimes or deaths: stay factual and educational; state tolls plainly, no graphic or gory detail.
 - BANNED vague filler: "some claim", "some say", "many believe", "others speculate", "rumored", "it is said", "remains a mystery", "shrouded in mystery", "closely guarded secret", "secrets revealed", "you won't believe". State facts plainly. Never speculate, never invent.
 - The last scene lands the payoff and ends with a line that echoes the hook, so the video loops seamlessly on replay. No "follow"/"subscribe" lines (an on-screen call to action is added automatically).
 - Narration is spoken by a voice: no emojis, hashtags, labels, brackets or stage directions.

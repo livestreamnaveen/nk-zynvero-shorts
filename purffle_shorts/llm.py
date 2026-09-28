@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import re
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -183,6 +184,11 @@ class OpenAICompatible(Provider):
         else:
             payload["temperature"] = temperature
             payload["max_tokens"] = max_tokens
+        if "gpt-oss" in self.model and self.name != "ollama":
+            # gpt-oss reasons before answering; keep reasoning short and leave room for the JSON answer,
+            # otherwise the reply is cut off (tiny scripts / Groq "json_validate_failed").
+            payload["reasoning_effort"] = "low"
+            payload["max_tokens"] = max(max_tokens, 8000)
         if schema is not None and self._json_mode:
             payload["response_format"] = {"type": "json_object"}
         headers = {"Content-Type": "application/json"}
@@ -195,6 +201,13 @@ class OpenAICompatible(Provider):
             r = http().post(f"{self.base_url}/chat/completions", json=payload, headers=headers, timeout=180)
             raise_for_status(r, f"{self}")
         except PermanentError as e:
+            if "response_format" in payload and "json_validate_failed" in str(e) and not getattr(self, "_json_retry", False):
+                self._json_retry = True  # provider rejected its own JSON once: retry without strict JSON mode
+                try:
+                    self._json_mode = False
+                    return self.complete(system, user, schema=schema, temperature=temperature, max_tokens=max_tokens)
+                finally:
+                    self._json_mode, self._json_retry = True, False
             if "response_format" in payload and "response_format" in str(e):
                 self._json_mode = False  # endpoint doesn't support JSON mode; rely on prompt + parser
                 return self.complete(system, user, schema=schema, temperature=temperature, max_tokens=max_tokens)
@@ -288,14 +301,17 @@ class LLM:
     def __init__(self, settings: Settings):
         self.settings = settings
         primary = resolve_provider_name(settings)
-        names = [primary] + [n for n in settings.llm_fallbacks if n != primary]
+        # fallbacks may name a model: LLM_FALLBACKS=ollama:qwen3:8b,gemini
+        entries = [(primary, settings.llm_model)] + [
+            (f.partition(":")[0].strip(), f.partition(":")[2].strip()) for f in settings.llm_fallbacks
+            if f.partition(":")[0].strip() != primary]
         self.providers: list[Provider] = []
-        for n in names:
+        for n, fb_model in entries:
             if n not in PRESETS:
                 log.warning("Ignoring unknown LLM fallback '%s'", n)
                 continue
             try:
-                self.providers.append(build_provider(n, settings, settings.llm_model if n == primary else ""))
+                self.providers.append(build_provider(n, settings, fb_model))
             except LLMError as e:
                 if n == primary:
                     raise
@@ -310,6 +326,21 @@ class LLM:
         errors = []
         for p in self.providers:
             def _call(p=p):
+                # Per-minute rate limits (HTTP 429 "try again in 6.84s", e.g. Groq free tier): wait it out and retry
+                # instead of burning the attempt, so the fast primary model is used rather than the slow fallback.
+                for _ in range(4):
+                    try:
+                        text = p.complete(system, user, schema=schema if schema is not None else {},
+                                          max_tokens=max_tokens, temperature=self.settings.llm_temperature)
+                        return extract_json(text)
+                    except Exception as e:
+                        msg = str(e)
+                        if "429" not in msg or "per day" in msg.lower() or "(TPD)" in msg or "(RPD)" in msg:
+                            raise
+                        m = re.search(r"try again in (?:(\d+)m)?([\d.]+)s", msg)
+                        wait = min(65.0, (int(m.group(1) or 0) * 60 + float(m.group(2)) if m else 20.0) + 2.0)
+                        log.info("LLM %s rate-limited; waiting %.0fs", p, wait)
+                        time.sleep(wait)
                 text = p.complete(system, user, schema=schema if schema is not None else {}, max_tokens=max_tokens,
                                   temperature=self.settings.llm_temperature)
                 return extract_json(text)

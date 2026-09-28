@@ -78,6 +78,7 @@ class Settings:
     web_search: bool = False         # look up live facts (Ollama web search) before writing each script
     ollama_api_key: str = ""
     web_search_results: int = 3
+    fact_check: bool = True          # second LLM pass: fix/remove claims not supported by the search results
     web_search_chars: int = 2400     # max characters of search results given to the LLM
     channel_name: str = "PurffleStudios"
     audience: str = "curious general audience"
@@ -206,6 +207,7 @@ class Settings:
             max_rewrites=int(_env("MAX_REWRITES", "4") or 4),
             speech_wps=float(_env("SPEECH_WPS", "0") or 0),
             web_search=_bool(_env("WEB_SEARCH", "false")),
+            fact_check=_bool(_env("FACT_CHECK", "true")),
             ollama_api_key=_env("OLLAMA_API_KEY"),
             web_search_results=int(_env("WEB_SEARCH_RESULTS", str(d.web_search_results))),
             web_search_chars=int(_env("WEB_SEARCH_CHARS", str(d.web_search_chars))),

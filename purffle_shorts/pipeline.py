@@ -20,7 +20,7 @@ from .llm import LLM, LLMConfigError
 from .media import Visuals
 from .overlays import build_overlays
 from .render import extract_frame, render_video
-from .script import Script, arrange_hashtags, load_script, quality_issues, write_script
+from .script import Script, arrange_hashtags, fact_check, load_script, quality_issues, write_script
 from .timing import caption_chunks, scene_timeline, srt
 from .topics import Topic, pick_topic
 from .utils import redact, slugify, truncate_words
@@ -158,19 +158,24 @@ class Studio:
                 if self.llm:
                     wps = s.speech_wps * 1.05 if s.speech_wps else 3.1  # small margin: voices vary a little
                     need_words = int(s.min_seconds * wps) if s.min_seconds else 0
+                    max_words = int(s.target_seconds * (s.speech_wps or 2.6) * 1.35)  # prompt asks <=1.3x; small slack
                     def _rank(sc):
                         w = len(sc.narration.split())
-                        return (w < need_words, len(quality_issues(sc)), -w)
+                        return (w < need_words or w > max_words, len(quality_issues(sc)), abs(w - (need_words + max_words) / 2))
                     for attempt in range(1, s.max_rewrites + 1):
                         n, issues = len(script.narration.split()), quality_issues(script)
-                        if n >= need_words and not issues:
+                        if need_words <= n <= max_words and not issues:
                             break
-                        why = ([f"too short ({n} words, need {need_words})"] if n < need_words else []) + issues
+                        why = ([f"too short ({n} words, need {need_words})"] if n < need_words else []) + \
+                              ([f"too long ({n} words, max {max_words})"] if n > max_words else []) + issues
                         log.info("Script needs work (%s); rewriting (%d/%d)", "; ".join(why), attempt, s.max_rewrites)
                         cand = write_script(self.llm, subject, s, source=pick.source,
                                             avoid=self.history.recent_titles(), context=ctx, style=style)
                         if _rank(cand) < _rank(script):
                             script = cand
+                if s.fact_check and self.llm and ctx:
+                    script, changed = fact_check(self.llm, script, ctx)
+                    log.info("Fact-check: %d line(s) corrected (%d words)", changed, len(script.narration.split()))
                 writer = self.llm.label if self.llm else "offline"
 
             script.hashtags = arrange_hashtags(script.hashtags, pick.subject, pick.source)
