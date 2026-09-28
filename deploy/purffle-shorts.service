@@ -1,0 +1,18 @@
+[Unit]
+Description=PurffleShorts autopilot (NK_Zynvero)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/purffle-shorts
+Environment=PYTHONWARNINGS=ignore
+ExecStart=/home/ubuntu/purffle-shorts/purffle_shorts/venv/bin/python -m purffle_shorts run
+Restart=always
+RestartSec=300
+StandardOutput=append:/home/ubuntu/purffle-shorts/data/logs/autopilot.log
+StandardError=append:/home/ubuntu/purffle-shorts/data/logs/autopilot.err.log
+
+[Install]
+WantedBy=multi-user.target

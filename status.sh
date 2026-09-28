@@ -5,7 +5,9 @@ PY=purffle_shorts/venv/bin/python
 b=$'\e[1m'; g=$'\e[32m'; r=$'\e[31m'; y=$'\e[33m'; n=$'\e[0m'
 
 echo "${b}== Autopilot${n}"
-if launchctl print "gui/$(id -u)/com.nkzynvero.purffle-shorts" >/dev/null 2>&1; then
+if [ "$(uname)" = "Linux" ]; then
+  systemctl is-active --quiet purffle-shorts && echo "  ${g}running${n} (systemd)" || echo "  ${r}Not running${n} — sudo systemctl start purffle-shorts"
+elif launchctl print "gui/$(id -u)/com.nkzynvero.purffle-shorts" >/dev/null 2>&1; then
   launchctl print "gui/$(id -u)/com.nkzynvero.purffle-shorts" | grep -E "^\s*(state|pid) =" | sed 's/^\s*/  /'
 else
   echo "  ${r}Not running${n} — start it: ./autopilot/autopilot.sh start"
@@ -55,5 +57,5 @@ m=$(ls music 2>/dev/null | grep -ciE '\.(mp3|m4a|wav)$'); [ "$m" -gt 0 ] && echo
 
 echo "${b}== Last log lines${n}"
 tail -6 data/logs/autopilot.log 2>/dev/null | sed 's/^/  /'
-last=$(stat -f %m data/logs/autopilot.log 2>/dev/null || echo 0); age=$(( ($(date +%s) - last) / 60 ))
+last=$(stat -f %m data/logs/autopilot.log 2>/dev/null || stat -c %Y data/logs/autopilot.log 2>/dev/null || echo 0); age=$(( ($(date +%s) - last) / 60 ))
 [ "$age" -gt 90 ] && echo "  ${y}Log quiet for ${age} min${n} — normal if sleeping until the quota reset; otherwise run ./autopilot/autopilot.sh restart"

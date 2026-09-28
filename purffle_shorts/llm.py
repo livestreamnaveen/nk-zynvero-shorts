@@ -304,7 +304,7 @@ class LLM:
         # fallbacks may name a model: LLM_FALLBACKS=ollama:qwen3:8b,gemini
         entries = [(primary, settings.llm_model)] + [
             (f.partition(":")[0].strip(), f.partition(":")[2].strip()) for f in settings.llm_fallbacks
-            if f.partition(":")[0].strip() != primary]
+            if (f.partition(":")[0].strip(), f.partition(":")[2].strip()) != (primary, settings.llm_model)]
         self.providers: list[Provider] = []
         for n, fb_model in entries:
             if n not in PRESETS:
