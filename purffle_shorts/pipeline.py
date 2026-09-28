@@ -327,7 +327,12 @@ class Studio:
                         wait = seconds_until_quota_reset()
                         log.info("Upload limit reached and videos are queued; sleeping %.1fh until quota resets",
                                  wait / 3600)
-                        time.sleep(wait)
+                        # Sleep in 1-minute naps against the wall clock: on macOS a single long sleep pauses while
+                        # the Mac is asleep, so waking late would delay uploads by hours. time.time() keeps counting.
+                        until = time.time() + wait
+                        while time.time() < until:
+                            time.sleep(max(1.0, min(60.0, until - time.time())))
+                        log.info("Quota reset reached; resuming")
                         continue
                 n = s.batch_size if count is None else min(s.batch_size, count - produced)
                 with concurrent.futures.ThreadPoolExecutor(max_workers=min(s.workers, n)) as ex:
