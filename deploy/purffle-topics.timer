@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh gaming topics daily at 12:20 IST (before the 12:30 upload window)
+
+[Timer]
+OnCalendar=*-*-* 12:20:00 Asia/Kolkata
+Persistent=true
+
+[Install]
+WantedBy=timers.target

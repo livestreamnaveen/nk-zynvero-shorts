@@ -13,7 +13,7 @@ purffle_shorts/venv/bin/pip install --upgrade pip wheel
 purffle_shorts/venv/bin/pip install -e .
 mkdir -p data/logs music output_videos
 echo "== service"
-sudo cp deploy/purffle-shorts.service /etc/systemd/system/purffle-shorts.service
+sudo cp deploy/purffle-shorts.service deploy/purffle-topics.service deploy/purffle-topics.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 echo
 echo "Setup done. Next: copy .env, token.json, credentials.json, data/ and music/ from the Mac (see deploy/CLOUD.md),"

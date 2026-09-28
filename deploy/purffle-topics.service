@@ -1,0 +1,12 @@
+[Unit]
+Description=PurffleShorts daily gaming topics refresh
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/purffle-shorts
+Environment=PYTHONWARNINGS=ignore
+ExecStart=/home/ubuntu/purffle-shorts/purffle_shorts/venv/bin/python deploy/refresh_topics.py
+StandardOutput=append:/home/ubuntu/purffle-shorts/data/logs/topics.log
+StandardError=append:/home/ubuntu/purffle-shorts/data/logs/topics.log

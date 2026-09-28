@@ -38,8 +38,11 @@ Script writing = Groq (cloud). Voice, footage, rendering, upload = server.
     PYTHONWARNINGS=ignore purffle_shorts/venv/bin/python -m purffle_shorts make --source niche --no-upload
 
 ## 6. Switch on
+    purffle_shorts/venv/bin/python deploy/refresh_topics.py      # test the daily gaming-topics refresh once
+    sudo systemctl enable --now purffle-topics.timer             # runs it daily at 12:20 IST
     sudo systemctl enable --now purffle-shorts
     ./status.sh
+    # Then disable the Mac-only Claude "Refresh NK_Zynvero gaming topics" scheduled task.
 
 ## Everyday
     ssh ubuntu@<PUBLIC_IP>
