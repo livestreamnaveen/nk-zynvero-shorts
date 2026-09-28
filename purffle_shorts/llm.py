@@ -131,7 +131,7 @@ def resolve_provider_name(settings: Settings) -> str:
 
 def extract_json(text: str) -> dict[str, Any]:
     """Parse a JSON object out of a model reply that may include code fences or chatter."""
-    t = text.strip()
+    t = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()  # reasoning models (qwen3, deepseek-r1)
     t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t, flags=re.I | re.S).strip()
     try:
         val = json.loads(t)
@@ -172,6 +172,8 @@ class OpenAICompatible(Provider):
         return bool(re.match(r"^(o\d|gpt-5)", self.model.split("/")[-1]))
 
     def complete(self, system, user, *, schema=None, temperature=0.9, max_tokens=4000) -> str:
+        if self.name == "ollama" and re.match(r"^(qwen3|deepseek-r1)", self.model):
+            system = system + " /no_think"  # thinking models: skip the slow reasoning pass for JSON scripts
         payload: dict[str, Any] = {
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],

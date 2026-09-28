@@ -6,20 +6,21 @@ import concurrent.futures
 import json
 import logging
 import os
+import re
 import shutil
 import time
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import ffmpeg, tts, youtube
+from . import ffmpeg, tts, websearch, youtube
 from .config import Settings
 from .history import History, now_iso
 from .llm import LLM, LLMConfigError
 from .media import Visuals
 from .overlays import build_overlays
 from .render import extract_frame, render_video
-from .script import Script, load_script, write_script
+from .script import Script, arrange_hashtags, load_script, quality_issues, write_script
 from .timing import caption_chunks, scene_timeline, srt
 from .topics import Topic, pick_topic
 from .utils import redact, slugify, truncate_words
@@ -42,6 +43,20 @@ class Result:
     seconds: float = 0.0
     error: str = ""
     record_id: int | None = None
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", (text or "").lower()) if len(w) > 2}
+
+
+def specific_query(script: Script, niche: str) -> str:
+    """The LLM's specific idea to search for. Small models often copy the broad niche into `topic`
+    ('Lessons from the Ramayana and Mahabharata'), which returns generic results; the title
+    ('Ramayana War Strategy') is then the specific idea, so search that instead."""
+    topic, title = (script.topic or "").strip(), (script.title or "").strip()
+    tw, nw = _words(topic), _words(niche)
+    copies_niche = not tw or (nw and len(tw & nw) / len(tw) >= 0.6)
+    return title if (copies_niche and title) else (topic or title)
 
 
 def quota_day_start() -> str:
@@ -122,9 +137,43 @@ class Studio:
             else:
                 pick = pick_topic(s, self.history, explicit=topic, source=source)
                 log.info("Topic [%s]: %s", pick.source, pick.subject)
-                script = write_script(self.llm, pick.subject, s, source=pick.source,
-                                      avoid=self.history.recent_titles(), context=pick.context, style=style)
+                subject, ctx = pick.subject, pick.context
+                # WEB_SEARCH: give the LLM live facts. Specific topics are searched up front; broad niches
+                # are searched after the LLM has chosen a specific topic, then the script is rewritten.
+                if s.web_search and self.llm and pick.source != "niche":
+                    found = websearch.search(subject, s)
+                    if found:
+                        ctx = f"{ctx}\n\n{found}".strip()
+                script = write_script(self.llm, subject, s, source=pick.source,
+                                      avoid=self.history.recent_titles(), context=ctx, style=style)
+                if s.web_search and self.llm and pick.source == "niche":
+                    query = specific_query(script, pick.subject)
+                    found = websearch.search(query, s)
+                    if found:
+                        subject, ctx = query, found
+                        script = write_script(self.llm, subject, s, source=pick.source,
+                                              avoid=self.history.recent_titles(), context=ctx, style=style)
+                # MIN_SECONDS + quality gate: small LLMs ignore word budgets and pad with vague filler;
+                # rewrite up to 4 times and keep the best (long enough first, then fewest issues, then longest)
+                if self.llm:
+                    wps = s.speech_wps * 1.05 if s.speech_wps else 3.1  # small margin: voices vary a little
+                    need_words = int(s.min_seconds * wps) if s.min_seconds else 0
+                    def _rank(sc):
+                        w = len(sc.narration.split())
+                        return (w < need_words, len(quality_issues(sc)), -w)
+                    for attempt in range(1, s.max_rewrites + 1):
+                        n, issues = len(script.narration.split()), quality_issues(script)
+                        if n >= need_words and not issues:
+                            break
+                        why = ([f"too short ({n} words, need {need_words})"] if n < need_words else []) + issues
+                        log.info("Script needs work (%s); rewriting (%d/%d)", "; ".join(why), attempt, s.max_rewrites)
+                        cand = write_script(self.llm, subject, s, source=pick.source,
+                                            avoid=self.history.recent_titles(), context=ctx, style=style)
+                        if _rank(cand) < _rank(script):
+                            script = cand
                 writer = self.llm.label if self.llm else "offline"
+
+            script.hashtags = arrange_hashtags(script.hashtags, pick.subject, pick.source)
 
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
             folder = (s.out_path / f"{stamp}_{slugify(script.title)}").resolve()  # absolute: history outlives cwd
@@ -133,6 +182,9 @@ class Studio:
             (folder / "script.json").write_text(json.dumps(script.to_dict(), indent=2, ensure_ascii=False))
 
             speech = self._speak(script.narration, work)
+            if s.min_seconds and speech.duration + END_PAD < s.min_seconds:
+                raise RuntimeError(f"Voiceover is {speech.duration + END_PAD:.1f}s, shorter than MIN_SECONDS="
+                                   f"{s.min_seconds}; video skipped (not uploaded)")
             total = round(speech.duration + END_PAD, 3)
             timeline = scene_timeline([sc.narration for sc in script.scenes], speech.words, total, s.language)
             T = s.transition_seconds if s.transition != "none" else 0.0

@@ -44,3 +44,13 @@ desktop.ini
 # Misc
 *.txt
 !requirements.txt
+
+# NK_Zynvero local additions (keep secrets & bulky files out of git)
+venv*/
+purffle_shorts/venv*/
+*.backup
+*.backup-*
+*.swp
+*.swo
+requirements-py310.txt
+!topics.txt

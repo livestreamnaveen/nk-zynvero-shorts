@@ -111,11 +111,36 @@ class Script:
         return cls(**d)
 
 
+FILLER = re.compile(
+    r"\b(some (?:people )?(?:claim|say|believe|speculate)|many (?:believe|say)|others (?:believe|speculate|claim)"
+    r"|rumou?red|it is said|remains? a (?:mystery|secret)|shrouded in mystery|closely guarded secret"
+    r"|secrets? revealed|you won'?t believe|little did)\b", re.I)
+
+
+def quality_issues(script: Script) -> list[str]:
+    """Cheap checks for vague, fact-free scripts (small LLMs pad with 'some claim...' filler)."""
+    issues = []
+    filler = FILLER.findall(script.narration)
+    if filler:
+        issues.append(f"{len(filler)} vague filler phrase(s)")
+    concrete = 0
+    for sc in script.scenes:
+        words = re.findall(r"[A-Za-z0-9'][\w'-]*", sc.narration)
+        names = [w for i, w in enumerate(words) if i > 0 and w[0].isupper() and w != "I"]
+        if re.search(r"\d", sc.narration) or names:
+            concrete += 1
+    if script.scenes and concrete < 0.4 * len(script.scenes):
+        issues.append(f"only {concrete}/{len(script.scenes)} scenes have a concrete fact")
+    return issues
+
+
 def pick_style(settings: Settings, source: str) -> str:
     if settings.style in STYLES:
         return settings.style
-    if source == "trending":
+    if source in ("trending", "file"):   # current-events topics: plain factual news, not quiz/"secrets"
         return "news"
+    if source == "manual":
+        return "facts"
     if source in ("wikipedia", "reddit"):
         return "story"
     return random.choice(AUTO_STYLES)
@@ -123,8 +148,9 @@ def pick_style(settings: Settings, source: str) -> str:
 
 def build_prompt(subject: str, style: str, settings: Settings, avoid: list[str], context: str = "") -> tuple[str, str]:
     lang = LANGUAGES.get(settings.language, settings.language)
-    words = int(settings.target_seconds * WORDS_PER_SECOND)
+    words = int(settings.target_seconds * (getattr(settings, "speech_wps", 0) or WORDS_PER_SECOND))
     n_scenes = max(4, min(10, round(settings.target_seconds / 5.5)))
+    per_scene = -(-words // n_scenes)  # words each scene needs so the total reaches the target
     system = (
         "You are a top YouTube Shorts scriptwriter and editor. You write fast, factual, highly "
         "re-watchable vertical videos. You reply with a single JSON object and nothing else."
@@ -132,7 +158,10 @@ def build_prompt(subject: str, style: str, settings: Settings, avoid: list[str],
     avoid_block = ""
     if avoid:
         avoid_block = "Do NOT repeat any of these recent videos:\n" + "\n".join(f"- {a}" for a in avoid[:40]) + "\n\n"
-    ctx = f"Background information (use it, don't invent beyond it):\n{context.strip()}\n\n" if context else ""
+    ctx = f"Background information (your main source; never contradict it):\n{context.strip()}\n\n" if context else ""
+    fact_rule = ("Use the Background information as your main source. You may add well-known, uncontroversial facts "
+                 "about the same subject, but never contradict it and never invent numbers, dates, names or quotes."
+                 if context else "Only well-established facts; no made-up statistics, quotes or claims.")
     user = f"""Write one YouTube Short.
 
 Subject: {subject}
@@ -142,14 +171,16 @@ Audience: {settings.audience}
 Language: {lang} for narration, title, hook_text and description. search_query and image_prompt are ALWAYS English.
 
 {ctx}{avoid_block}Rules:
-- Total narration about {words} words (~{settings.target_seconds} seconds spoken), split into {n_scenes} scenes of 1-2 short sentences.
-- Scene 1 is the hook: a bold claim or question that stops the scroll in under 2 seconds. Never "In this video", never a greeting.
-- Every sentence earns its place: concrete details, numbers, names. Only well-established facts; no made-up statistics.
-- The last scene lands the payoff, then a short call to action (max 8 words), e.g. asking viewers to comment or follow.
+- LENGTH IS MANDATORY: total narration of at least {words} words (~{settings.target_seconds} seconds spoken). Scripts under {words} words are rejected.
+- Write exactly {n_scenes} scenes. Every scene's narration is exactly 2 full sentences totalling {per_scene}-{per_scene + 5} words. Count the words in each scene before replying.
+- Scene 1 is the hook: the single most surprising CONCRETE fact (a number, name, date or place), under 12 words. Never a greeting, never "In this video", never a vague question.
+- EVERY scene contains at least one concrete fact: a specific name, number, date or place. {fact_rule}
+- BANNED vague filler: "some claim", "some say", "many believe", "others speculate", "rumored", "it is said", "remains a mystery", "shrouded in mystery", "closely guarded secret", "secrets revealed", "you won't believe". State facts plainly. Never speculate, never invent.
+- The last scene lands the payoff and ends with a line that echoes the hook, so the video loops seamlessly on replay. No "follow"/"subscribe" lines (an on-screen call to action is added automatically).
 - Narration is spoken by a voice: no emojis, hashtags, labels, brackets or stage directions.
 - search_query: 1-4 English words describing concrete, filmable stock footage for that scene (e.g. "octopus underwater", "old library books"). No abstract words.
 - image_prompt: one vivid English sentence for an AI image of that scene, no text or letters in the image.
-- title: max 60 characters, curiosity-driven but honest, no hashtags, no quotes.
+- title: max 60 characters, names the specific subject, curiosity-driven but honest and factual, no hashtags, no quotes.
 - hook_text: max 6 words shown on screen during the first seconds.
 - description: 2-3 sentences plus one question that invites comments. No hashtags.
 - hashtags: 3-5 relevant hashtags. tags: 8-15 search keywords.
@@ -157,6 +188,54 @@ Language: {lang} for narration, title, hook_text and description. search_query a
 
 Return JSON with keys: topic, title, hook_text, scenes (array of {{narration, search_query, image_prompt}}), description, hashtags, tags, category."""
     return system, user
+
+
+def _as_list(val, split_spaces: bool = True) -> list[str]:
+    """LLMs sometimes return '#a #b' or 'a, b' instead of a list; iterating that string gave '#a #b' -> '#a','#b' bugs."""
+    if not val:
+        return []
+    if isinstance(val, str):
+        return [x for x in re.split(r"[,\n]+|\s+(?=#)" if not split_spaces else r"[,\s]+", val) if x.strip()]
+    return [str(x) for x in val]
+
+
+# Fixed theme hashtag per niche/source, so every video in a theme shares one tag (first match wins).
+THEME_HASHTAGS = [
+    (r"ocean", "#OceanMysteries"),
+    (r"temple", "#IndianTemples"),
+    (r"ritual|festival|hindu", "#Hinduism"),
+    (r"mytholog|ramayana|mahabharata|gita|astra", "#IndianMythology"),
+    (r"king|empire", "#IndianHistory"),
+    (r"space|universe", "#Space"),
+    (r"science", "#ScienceFacts"),
+    (r"animal", "#AnimalFacts"),
+    (r"civili[sz]ation|lost cit", "#AncientHistory"),
+    (r"dark history", "#DarkHistory"),
+    (r"myster", "#UnsolvedMysteries"),
+    (r"\bgam(e|es|ing)\b", "#Gaming"),
+]
+SOURCE_HASHTAGS = {"file": "#GamingNews", "wikipedia": "#OnThisDay", "reddit": "#DidYouKnow"}
+
+
+def theme_hashtag(subject: str, source: str) -> str:
+    if source in SOURCE_HASHTAGS:
+        return SOURCE_HASHTAGS[source]
+    for pat, tag in THEME_HASHTAGS:
+        if re.search(pat, subject or "", re.I):
+            return tag
+    return "#DidYouKnow"
+
+
+def arrange_hashtags(tags: list[str], subject: str, source: str, limit: int = 6) -> list[str]:
+    """Order: topic tag, theme tag, 2 more topic tags, #shorts #short (YouTube shows the first 3 above the title)."""
+    theme = theme_hashtag(subject, source)
+    topic = [t for t in tags if t.lower() not in ("#shorts", "#short", theme.lower())]
+    out, seen = [], set()
+    for t in topic[:1] + [theme] + topic[1:3] + ["#shorts", "#short"]:
+        if t.lower() not in seen:
+            seen.add(t.lower())
+            out.append(t)
+    return out[:limit]
 
 
 def _clean_tag(tag: str) -> str:
@@ -195,7 +274,7 @@ def normalize(data: dict, subject: str, style: str, language: str) -> Script:
     hook = truncate_words(hook, 48) if hook else truncate_words(title, 40)
 
     hashtags, seen = ["#shorts"], {"#shorts"}
-    for h in data.get("hashtags") or []:
+    for h in _as_list(data.get("hashtags")):
         h = _clean_hashtag(h)
         if h and h.lower() not in seen:
             seen.add(h.lower())
@@ -203,7 +282,7 @@ def normalize(data: dict, subject: str, style: str, language: str) -> Script:
     hashtags = hashtags[:6]
 
     tags, total, seen_t = [], 0, set()
-    for t in list(data.get("tags") or []) + [subject, "shorts"]:
+    for t in _as_list(data.get("tags"), split_spaces=False) + [subject, "shorts"]:
         t = truncate_words(_clean_tag(t), 60)
         cost = len(t) + (2 if " " in t else 0) + 1
         if t and t.lower() not in seen_t and total + cost <= 450:  # YouTube's tag limit is 500 chars

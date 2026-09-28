@@ -25,7 +25,7 @@ from .utils import http, raise_for_status
 log = logging.getLogger("purffle")
 
 SENSITIVE = re.compile(
-    r"\b(dies|died|dead|death|killed|kills|murder\w*|shooting|shot|crash\w*|funeral|obituary|suicide|attack\w*|"
+    r"\b(dies|died|dead|deadl\w*|deaths?|kill\w*|fatal\w*|casualt\w*|perish\w*|drown\w*|tragedy|tragedies|disasters?|murder\w*|shooting|shot|crash\w*|funeral|obituary|suicide|attack\w*|"
     r"wars?|bomb\w*|hostage|victims?|arrested|charged|rape|abuse|massacre|genocide|terror\w*|assassinat\w*|coup|"
     r"elect\w*|ballot|campaign|president|prime minister|parliament)\b", re.I)
 

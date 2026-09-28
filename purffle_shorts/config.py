@@ -72,6 +72,13 @@ class Settings:
     style: str = "auto"               # auto|facts|story|listicle|myth|quiz|motivational|news|explainer
     language: str = "en"
     target_seconds: int = 40
+    min_seconds: int = 0             # reject/rewrite scripts whose voiceover is shorter than this
+    max_rewrites: int = 4            # script rewrites allowed per video (length/quality gate)
+    speech_wps: float = 0.0          # measured words/second of the voice (0 = defaults); sets script length targets
+    web_search: bool = False         # look up live facts (Ollama web search) before writing each script
+    ollama_api_key: str = ""
+    web_search_results: int = 3
+    web_search_chars: int = 2400     # max characters of search results given to the LLM
     channel_name: str = "PurffleStudios"
     audience: str = "curious general audience"
 
@@ -195,6 +202,13 @@ class Settings:
             style=_env("SCRIPT_STYLE", d.style).lower(),
             language=_env("LANGUAGE", d.language).lower(),
             target_seconds=int(_env("TARGET_SECONDS", str(d.target_seconds))),
+            min_seconds=int(_env("MIN_SECONDS", str(d.min_seconds))),
+            max_rewrites=int(_env("MAX_REWRITES", "4") or 4),
+            speech_wps=float(_env("SPEECH_WPS", "0") or 0),
+            web_search=_bool(_env("WEB_SEARCH", "false")),
+            ollama_api_key=_env("OLLAMA_API_KEY"),
+            web_search_results=int(_env("WEB_SEARCH_RESULTS", str(d.web_search_results))),
+            web_search_chars=int(_env("WEB_SEARCH_CHARS", str(d.web_search_chars))),
             channel_name=_env("CHANNEL_NAME", d.channel_name),
             audience=_env("AUDIENCE", d.audience),
             llm_provider=_env("LLM_PROVIDER", d.llm_provider).lower(),

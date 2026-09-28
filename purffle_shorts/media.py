@@ -10,6 +10,7 @@ import logging
 import random
 import re
 import threading
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote
@@ -154,7 +155,18 @@ def pollinations_image(prompt: str, dest: Path, width: int, height: int) -> Path
            f"?width={width}&height={height}&nologo=true&model=flux&seed={random.randint(1, 10**9)}")
     # Anonymous use allows one queued request per IP; parallel scenes would all get HTTP 429.
     with _POLLINATIONS_LOCK:
-        return download(url, dest, timeout=180, max_bytes=30 * 1024 * 1024)
+        # free tier: one queued request per IP; back off patiently on 429 "Queue full" / 5xx instead of giving up
+        last = None
+        for attempt in range(4):
+            try:
+                return download(url, dest, timeout=180, max_bytes=30 * 1024 * 1024)
+            except Exception as e:
+                last = e
+                if attempt < 3:
+                    wait = 20 * (attempt + 1)
+                    log.info("Pollinations busy (%s); waiting %ds before retrying", str(e)[:60], wait)
+                    time.sleep(wait)
+        raise last
 
 
 # ------------------------------------------------------------------------------------------ selection

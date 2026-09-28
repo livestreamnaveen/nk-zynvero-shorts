@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.nkzynvero.purffle-shorts</string>
+
+    <!-- caffeinate -i keeps the Mac from idle-sleeping while the autopilot runs -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/caffeinate</string>
+        <string>-i</string>
+        <string>/Users/naveenkudaka/purffle-shorts/purffle_shorts/venv/bin/python</string>
+        <string>-m</string>
+        <string>purffle_shorts</string>
+        <string>run</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/naveenkudaka/purffle-shorts</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>PYTHONWARNINGS</key>
+        <string>ignore</string>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+    </dict>
+
+    <!-- start at login and restart if it crashes -->
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>300</integer>
+
+    <key>StandardOutPath</key>
+    <string>/Users/naveenkudaka/purffle-shorts/data/logs/autopilot.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/naveenkudaka/purffle-shorts/data/logs/autopilot.err.log</string>
+</dict>
+</plist>
