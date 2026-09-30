@@ -225,8 +225,9 @@ Language: {lang} for narration, title, hook_text and description. search_query a
 - Narration is spoken by a voice: no emojis, hashtags, labels, brackets or stage directions.
 - search_query: 2-4 English words naming something VISIBLE that a stock-footage site (Pexels) really has: an object, place, animal, landscape or action (e.g. "octopus underwater", "old library books", "Hindu temple carvings", "Indian sage meditating", "oil lamps diya"). Never names of people, characters, events or organisations; never abstract ideas ("redemption", "devotion", "awakening", "mystery"). For Indian topics include "Indian" or "India".
 - image_prompt: one vivid English sentence for an AI image of exactly this scene: name the specific subject and show the right era, place, culture, clothing and setting (e.g. "Sage Valmiki in saffron robes writing on palm leaves in an ancient Indian forest ashram at dawn"). No text or letters, no gore.
-- title: max 60 characters, names the specific subject, curiosity-driven but honest and factual, no hashtags, no quotes.
-- hook_text: max 6 words shown on screen during the first seconds.
+- ANGLE: build the whole video around ONE specific surprising, little-known or puzzling detail of the subject (a hidden feature, an unexplained design, a forgotten event, a record, a strange fact) and answer it with facts. Never a plain retelling of a well-known story, never a news summary. For mythology, pick the lesser-known detail (a place that still exists, a hidden meaning, a surprising link to history or science) and label legends as legends.
+- title: max 60 characters, names the specific subject and opens a curiosity gap: a question or a surprising claim (e.g. "Who Built This Sahara Fortress?", "The Temple Whose Wheels Tell Time"). Honest and factual, no clickbait lies, no hashtags, no quotes.
+- hook_text: max 6 words shown on screen from second 0: a question or a surprising claim that makes the viewer stay (e.g. "This temple tells time?").
 - description: 2-3 sentences plus one question that invites comments. No hashtags.
 - hashtags: 3-5 relevant hashtags. tags: 8-15 search keywords.
 - category: one of {", ".join(CATEGORIES)}.

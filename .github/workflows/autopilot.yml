@@ -54,6 +54,9 @@ jobs:
       VIDEO_ENCODER: libx264
       PRESET: veryfast
       LLM_FALLBACKS: groq:openai/gpt-oss-20b
+      # Content mix (edit here on github.com - these win over ENV_FILE). Based on what performed best so far.
+      NICHES: "mysteries of ancient Indian temples,hidden secrets and lesser-known details in Indian mythology,legendary weapons and astras in Indian mythology,lost cities and ancient ruins,unsolved archaeological mysteries,mysterious places on Earth,forgotten gaming history and scandals,lost and cancelled video games,hidden secrets in famous video games,dark history,deep ocean mysteries,strange animal abilities"
+      TOPIC_SOURCES: "niche:4,file:2,wikipedia:1,reddit:1"
     steps:
       - name: Get the code, topics, music and history
         uses: actions/checkout@v4
@@ -132,6 +135,22 @@ jobs:
           done
           echo "::error::Could not save history - someone changed the same file at the same time. Re-run to retry."
           exit 1
+
+      - name: Phone notification (ntfy)
+        if: always() && github.event.inputs.test_video != 'true'
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STATUS: ${{ job.status }}
+        run: |
+          [ -n "$NTFY_TOPIC" ] || { echo "No NTFY_TOPIC secret - skipping"; exit 0; }
+          if [ "$STATUS" = "success" ]; then
+            if [ -f data/logs/summary.txt ]; then msg="$(cat data/logs/summary.txt)"; title="NK_Zynvero: videos scheduled"; tags="white_check_mark"
+            else echo "Nothing made this run (normal for the second daily trigger)"; exit 0; fi
+          else
+            msg="The daily run failed. Tap to open the log."; title="NK_Zynvero: run FAILED"; tags="x"
+          fi
+          curl -s -o /dev/null -H "Title: $title" -H "Tags: $tags" -H "Click: $RUN_URL" -d "$msg" "https://ntfy.sh/$NTFY_TOPIC" || true
 
       - name: Keep the log for 14 days
         if: always()

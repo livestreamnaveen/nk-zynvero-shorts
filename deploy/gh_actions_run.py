@@ -23,6 +23,7 @@ os.chdir(ROOT)
 
 from purffle_shorts.cli import setup_logging  # noqa: E402
 from purffle_shorts.config import Settings, load_env  # noqa: E402
+from purffle_shorts.history import now_iso  # noqa: E402
 from purffle_shorts.pipeline import Studio, quota_day_start  # noqa: E402
 
 log = logging.getLogger("purffle")
@@ -62,9 +63,28 @@ def main() -> int:
     source = (os.getenv("SOURCE") or "").strip() or None
     log.info("Making %d video(s)%s%s", count, f", topic: {topic}" if topic else "",
              f", source: {source}" if source else "")
+    started = now_iso()
     produced = studio.autopilot(count=count, topic=topic, source=source)
     log.info("Done: %d of %d video(s) made and scheduled", produced, count)
+    write_summary(studio, started, produced, count)
     return 0 if produced else 1
+
+
+def write_summary(studio: Studio, since: str, produced: int, wanted: int) -> None:
+    """data/logs/summary.txt - sent to your phone by the workflow (ntfy)."""
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    tz = ZoneInfo(studio.s.timezone or "Asia/Kolkata")
+    lines = [f"{produced} of {wanted} videos scheduled"]
+    for r in studio.history.recent(20):
+        if (r.get("uploaded_at") or "") < since or r.get("status") not in ("scheduled", "uploaded"):
+            continue
+        when = ""
+        if r.get("publish_at"):
+            dt = datetime.fromisoformat(r["publish_at"].replace("Z", "+00:00")).astimezone(tz)
+            when = dt.strftime(" -> %a %H:%M")
+        lines.append(f"- {(r.get('title') or '').replace(' #shorts', '')[:70]}{when}")
+    (studio.s.data_path / "logs" / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

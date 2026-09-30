@@ -55,18 +55,49 @@ def from_niche(settings: Settings) -> Topic:
     return Topic(niche, "niche", key="")
 
 
-def from_file(settings: Settings, history: History) -> Topic | None:
+DATED = re.compile(r"^@(\d{4}-\d{2}-\d{2})\s+(.+)$")
+
+
+def _today(settings: Settings) -> str:
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo(settings.timezone)).strftime("%Y-%m-%d") if settings.timezone else \
+            datetime.now().strftime("%Y-%m-%d")
+    except Exception:
+        return datetime.now().strftime("%Y-%m-%d")
+
+
+def _file_topics(settings: Settings, history: History):
+    """Unused topics.txt lines as (subject, key, date). A line "@2026-10-08 topic" waits until that date."""
     p = Path(settings.topics_file)
     if not p.exists():
-        return None
+        return
     for line in p.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
         key = f"file:{line}"
-        if not history.topic_used(key):
-            return Topic(line, "file", key=key)
-    log.info("All topics in %s have been used", p)
+        if history.topic_used(key):
+            continue
+        m = DATED.match(line)
+        yield (m.group(2).strip(), key, m.group(1)) if m else (line, key, "")
+
+
+def due_dated(settings: Settings, history: History) -> Topic | None:
+    """A dated topic whose day has come (festivals, anniversaries) is made before anything else."""
+    today = _today(settings)
+    for subject, key, day in _file_topics(settings, history):
+        if day and day <= today:
+            return Topic(subject, "file", key=key)
+    return None
+
+
+def from_file(settings: Settings, history: History) -> Topic | None:
+    today = _today(settings)
+    for subject, key, day in _file_topics(settings, history):
+        if not day or day <= today:
+            return Topic(subject, "file", key=key)
+    log.info("No unused topics in %s for today", settings.topics_file)
     return None
 
 
@@ -128,6 +159,14 @@ def pick_topic(settings: Settings, history: History, explicit: str | None = None
         return Topic(explicit, "manual")
     if settings.offline:
         return Topic("octopus superpowers", "manual")
+    if not source:
+        try:
+            due = due_dated(settings, history)
+            if due:
+                log.info("Dated topic is due today: %s", due.subject)
+                return due
+        except Exception as e:
+            log.warning("Could not check dated topics: %s", e)
     choices = [(source, 1.0)] if source else _weighted_sources(settings)
     names, weights = zip(*choices)
     name = random.choices(names, weights=weights, k=1)[0] if sum(weights) > 0 else "niche"

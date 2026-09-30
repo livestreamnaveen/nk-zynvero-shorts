@@ -2,6 +2,15 @@
 # Put your own topics in the MY TOPICS section; they are never touched by the daily refresh.
 
 # === MY TOPICS ===
+# Lines starting with @YYYY-MM-DD wait until that date, then are made first (good for festivals).
+@2026-10-07 Why Navratri lasts nine nights: the nine forms of Goddess Durga worshipped one per night, and the Mahishasura legend behind them
+@2026-10-08 Mysore Dasara: the royal festival the Wodeyar kings began in 1610 that still ends with a golden howdah procession on an elephant
+@2026-10-09 The hidden meaning of Garba: why Navratri dancers in Gujarat circle a clay lamp called the garbo
+@2026-10-15 Kullu Dussehra: the Himachal festival that begins on Vijayadashami, when it ends elsewhere, and gathers hundreds of village deities
+@2026-10-16 Why Ravana effigies burn on Dussehra, and the lesser-known Indian towns where Ravana is honoured instead
+@2026-11-02 Why lamps are lit on Diwali: Rama's return to Ayodhya and Lakshmi Puja on the new-moon night of Kartika
+@2026-11-03 Ayodhya's Deepotsav: how the city set Guinness World Records for lighting the most oil lamps at once
+@2026-11-04 One festival, different stories: why Bengal worships Kali on Diwali night and South India marks Naraka Chaturdashi
 
 # === AUTO: trending gaming (refreshed daily by Claude — everything below this line is replaced) ===
 The Witcher 3 Wild Hunt Remastered launches September 29, 2026 as a free ~45GB update for existing owners on PS5, Xbox Series X|S and PC, adding a reimagined skill system and transmog
