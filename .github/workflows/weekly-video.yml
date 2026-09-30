@@ -111,21 +111,6 @@ jobs:
           done
           exit 1
 
-      - name: Phone notification (ntfy)
-        if: always() && github.event.inputs.test_video != 'true'
-        env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          STATUS: ${{ job.status }}
-        run: |
-          [ -n "$NTFY_TOPIC" ] || exit 0
-          if [ "$STATUS" = "success" ] && [ -f data/logs/summary.txt ]; then
-            msg="$(cat data/logs/summary.txt)"; title="NK_Zynvero: weekly video scheduled"; tags="clapper"
-          else
-            msg="The weekly video run failed. Tap to open the log."; title="NK_Zynvero: weekly video FAILED"; tags="x"
-          fi
-          curl -s -o /dev/null -H "Title: $title" -H "Tags: $tags" -H "Click: $RUN_URL" -d "$msg" "https://ntfy.sh/$NTFY_TOPIC" || true
-
       - name: Keep the log for 14 days
         if: always()
         uses: actions/upload-artifact@v4
