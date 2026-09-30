@@ -130,7 +130,7 @@ jobs:
           if git diff --cached --quiet; then echo "Nothing to save"; exit 0; fi
           git commit -q -m "Autopilot run $(date '+%Y-%m-%d %H:%M IST')"
           for i in 1 2 3; do
-            if git pull -q --rebase && git push -q; then echo "Saved"; exit 0; fi
+            if git pull -q --rebase --autostash && git push -q; then echo "Saved"; exit 0; fi
             git rebase --abort 2>/dev/null || true
             sleep 5
           done

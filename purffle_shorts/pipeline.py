@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import series, ffmpeg, tts, websearch, youtube
+from . import series, ffmpeg, tts, verify, websearch, wiki, youtube
 from .config import Settings
 from .history import History, now_iso
 from .llm import LLM, LLMConfigError
@@ -24,7 +24,7 @@ from .render import extract_frame, render_video
 from .script import Script, arrange_hashtags, fact_check, load_script, quality_issues, write_script
 from .timing import caption_chunks, scene_timeline, srt
 from .topics import Topic, pick_topic
-from .utils import redact, slugify, truncate_words
+from .utils import clean_narration, redact, slugify, truncate_words
 
 log = logging.getLogger("purffle")
 
@@ -129,6 +129,7 @@ class Studio:
         s = self.s
         upload = s.upload if upload is None else upload
         folder = None
+        sources: list[tuple[str, str]] = []
         try:
             if script_file:  # your own (or an edited) script: no topic picking, no LLM call
                 script = load_script(script_file, s)
@@ -152,15 +153,27 @@ class Studio:
                     found = websearch.search(subject, s)
                     if found:
                         ctx = f"{ctx}\n\n{found}".strip()
+                        sources += websearch.LAST_SOURCES[:2]
+                    wtxt, wurl = wiki.lookup(re.sub(r'^Part 2 of "[^"]*":\s*', "", subject))
+                    if wtxt:
+                        ctx = f"{ctx}\n\n{wtxt}".strip()
+                        sources.insert(0, ("Wikipedia", wurl))
                 script = write_script(self.llm, subject, s, source=pick.source,
                                       avoid=self.history.recent_titles(), context=ctx, style=style)
                 if s.web_search and self.llm and pick.source == "niche":
                     query = specific_query(script, pick.subject)
                     found = websearch.search(query, s)
                     if found:
-                        subject, ctx = query, found
+                        sources = websearch.LAST_SOURCES[:2]
+                    wtxt, wurl = wiki.lookup(script.topic or query)
+                    if wtxt:
+                        sources.insert(0, ("Wikipedia", wurl))
+                    if found or wtxt:
+                        subject, ctx = query, "\n\n".join(x for x in (found, wtxt) if x)
                         script = write_script(self.llm, subject, s, source=pick.source,
                                               avoid=self.history.recent_titles(), context=ctx, style=style)
+                if self.llm and s.web_search and not ctx.strip():
+                    raise RuntimeError("No research sources found for this topic; skipped to keep accuracy")
                 # MIN_SECONDS + quality gate: small LLMs ignore word budgets and pad with vague filler;
                 # rewrite up to 4 times and keep the best (long enough first, then fewest issues, then longest)
                 if self.llm:
@@ -182,8 +195,10 @@ class Studio:
                         if _rank(cand) < _rank(script):
                             script = cand
                 if s.fact_check and self.llm and ctx:
+                    self.llm.fallback_used = False
                     script, changed = fact_check(self.llm, script, ctx)
                     log.info("Fact-check: %d line(s) corrected (%d words)", changed, len(script.narration.split()))
+                    script = self._verify(script, ctx, pick.subject)
                 writer = self.llm.label if self.llm else "offline"
 
             script.hashtags = arrange_hashtags(script.hashtags, pick.subject, pick.source)
@@ -252,6 +267,13 @@ class Studio:
 
             title = final_title(script)
             description = final_description(script, visuals.credits, s)
+            if sources:
+                seen, links = set(), []
+                for t_, u in sources:
+                    if u and u not in seen:
+                        seen.add(u)
+                        links.append(f"- {u}")
+                description = (description + "\n\nSources:\n" + "\n".join(links[:3]))[:4900]
             meta = {
                 "title": title, "description": description, "tags": script.tags,
                 "category_id": script.category_id, "language": s.language,
@@ -286,6 +308,39 @@ class Studio:
         except Exception as e:
             log.error("Video failed: %s", redact(e), exc_info=log.isEnabledFor(logging.DEBUG))
             return Result(False, folder=folder, status="failed", error=redact(e), seconds=time.time() - t0)
+
+    def _verify(self, script: Script, ctx: str, subject: str) -> Script:
+        """Mechanical accuracy gate after the AI fact-check: numbers/years/names must appear in the sources."""
+        if self.llm.fallback_used:
+            raise RuntimeError("Fact-check had to use the backup model; video skipped to keep accuracy")
+        allowed = f"{subject} {datetime.now().year}"
+        lines = [sc.narration for sc in script.scenes] + [script.title]
+        probs = [p for p in verify.unsupported(lines, ctx, allowed) if p[1] or len(p[2]) >= 2]
+        if not probs:
+            log.info("Accuracy check: every number and name is in the sources")
+            return script
+        log.info("Accuracy check: %d line(s) have details not in the sources: %s", len(probs),
+                 "; ".join(f"{i + 1}: {', '.join(n + b)}" for i, n, b in probs))
+        lines = verify.repair(self.llm, lines, ctx, probs)
+        *narr, title = lines
+        for sc, t in zip(script.scenes, narr):
+            sc.narration = clean_narration(t) or sc.narration
+        if title.strip() and len(title) <= 90:
+            script.title = title.strip()
+        still = [p for p in verify.unsupported([sc.narration for sc in script.scenes] + [script.title], ctx, allowed)
+                 if p[1]]
+        if not still:
+            log.info("Accuracy check: repaired")
+            return script
+        idx = [i for i, _, _ in still]
+        title_bad = len(script.scenes) in idx
+        body = [i for i in idx if i < len(script.scenes)]
+        if title_bad or len(body) > 1 or 0 in body or len(script.scenes) - len(body) < 5:
+            raise RuntimeError("Unsupported numbers remain after repair (" + "; ".join(
+                f"{i + 1}: {', '.join(n)}" for i, n, _ in still) + "); video skipped to keep accuracy")
+        dropped = script.scenes.pop(body[0])
+        log.info("Accuracy check: removed a line with an unsupported number: %s", dropped.narration)
+        return script
 
     # ------------------------------------------------------------------ uploading
     def quota_left(self) -> int:

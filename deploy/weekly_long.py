@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
-from purffle_shorts import script as scriptmod, websearch, youtube  # noqa: E402
+from purffle_shorts import script as scriptmod, verify, websearch, wiki, youtube  # noqa: E402
 from purffle_shorts.cli import setup_logging  # noqa: E402
 from purffle_shorts.config import Settings, load_env  # noqa: E402
 from purffle_shorts.history import now_iso  # noqa: E402
@@ -37,10 +37,13 @@ from purffle_shorts.utils import http  # noqa: E402
 log = logging.getLogger("purffle")
 IST = ZoneInfo("Asia/Kolkata")
 CHAPTERS = 8
+SOURCES: list[tuple[str, str]] = []   # links shown under "Sources:" in the description
 REAL_WPS = 1.9          # measured speaking speed of the Prabhat voice at +8% (words per second)
 RULES = """- Every scene contains at least one concrete fact: a specific name, number, date or place. Only facts from the research notes or well-established knowledge; never invent.
 - BANNED filler: "some claim", "some say", "many believe", "it is said", "remains a mystery", "shrouded in mystery", "you won't believe". Label legends as legends. Say "suggests"/"may" for uncertain findings.
 - Non-political: no politicians, parties, elections. No graphic detail about deaths or violence.
+- Use ONLY numbers, dates and names that appear in the research notes; if the notes don't give a number, don't invent one.
+- Hindu epics and Puranas: when a detail differs between versions, name the source (e.g. "In Valmiki's Ramayana", "In the Mahabharata", "In Tamil tradition"); never present a regional retelling or a TV-serial version as the original text, and label legends as legends.
 - Narration is spoken by a voice: no emojis, hashtags, labels, brackets or stage directions.
 - search_query: 2-4 English words naming something VISIBLE that a stock-footage site really has (object, place, animal, landscape, action), e.g. "rocket launch pad", "Hindu temple carvings", "gaming controller closeup". Never names of people or events, never abstract ideas. For Indian topics include "Indian"/"India".
 - image_prompt: one vivid English sentence for a 16:9 AI image of exactly this scene with the right era, place and culture; no text or letters, no gore."""
@@ -122,6 +125,11 @@ def write_chapter(llm: LLM, s: Settings, plan: dict, i: int, words: int) -> list
     ch = plan["chapters"][i]
     n = len(plan["chapters"])
     notes = websearch.search(ch.get("research") or f"{plan['topic']} {ch['heading']}", s)
+    SOURCES.extend(websearch.LAST_SOURCES[:1])
+    wtxt, wurl = wiki.lookup(f"{plan['topic']} {ch['heading']}" if i else plan["topic"])
+    if wtxt:
+        notes = f"{notes}\n{wtxt}".strip()
+        SOURCES.append(("Wikipedia", wurl))
     heads = "; ".join(f"{k + 1}. {c['heading']}" for k, c in enumerate(plan["chapters"]))
     role = ("This is the OPENING chapter: the first sentence is the single most surprising fact (a hook); then say in one "
             "sentence what the video will reveal." if i == 0 else
@@ -161,6 +169,18 @@ Return JSON: {{"scenes": [{{"narration": "...", "search_query": "...", "image_pr
                     for sc in chunk.scenes]
         except Exception as e:
             log.warning("Chapter %d fact-check skipped: %s", i + 1, e)
+    if notes and best:
+        lines = [sc["narration"] for sc in best]
+        allowed = f"{plan['topic']} {plan['title']} {datetime.now(IST).year}"
+        probs = [p for p in verify.unsupported(lines, notes, allowed) if p[1] or len(p[2]) >= 2]
+        if probs:
+            lines = verify.repair(llm, lines, notes, probs)
+            still = {k for k, nums, _ in verify.unsupported(lines, notes, allowed) if nums}
+            for sc, t in zip(best, lines):
+                sc["narration"] = t
+            if still and len(best) - len(still) >= 3:
+                best = [sc for k, sc in enumerate(best) if k not in still]
+            log.info("Chapter %d accuracy check: %d line(s) repaired, %d removed", i + 1, len(probs), len(still))
     log.info("Chapter %d/%d '%s': %d words", i + 1, n, ch["heading"],
              sum(len(sc["narration"].split()) for sc in best))
     return best
@@ -287,7 +307,9 @@ def main() -> int:
     title = re.sub(r"#\w+", "", str(plan["title"])).strip()[:100]
     description = "\n\n".join(p for p in [
         str(plan.get("description", "")).strip(), "Chapters:\n" + "\n".join(lines),
-        " ".join(h for h in hashtags if len(h) > 1), footage.group(0) if footage else ""] if p)
+        " ".join(h for h in hashtags if len(h) > 1), footage.group(0) if footage else "",
+        ("Sources:\n" + "\n".join(f"- {u}" for u in list(dict.fromkeys(u for _, u in SOURCES if u))[:6]))
+        if SOURCES else ""] if p)
     folder = Path(res.folder)
     video = folder / "video.mp4"
     Path(res.video).rename(video)

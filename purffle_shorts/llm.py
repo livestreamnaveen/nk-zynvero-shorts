@@ -317,6 +317,8 @@ class LLM:
                     raise
                 log.warning("Skipping fallback %s: %s", n, e)
 
+    fallback_used = False  # set when any call had to use a fallback model (reset per video by the pipeline)
+
     @property
     def label(self) -> str:
         return str(self.providers[0])
@@ -348,6 +350,7 @@ class LLM:
                 result = with_retries(_call, attempts=2, base_delay=3, label=f"LLM {p}")
                 if p is not self.providers[0]:
                     log.info("Used fallback LLM %s", p)
+                    self.fallback_used = True
                 return result
             except Exception as e:  # try the next provider
                 errors.append(f"{p}: {e}")

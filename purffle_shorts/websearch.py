@@ -16,6 +16,7 @@ from .utils import http
 log = logging.getLogger("purffle")
 
 URL = "https://ollama.com/api/web_search"
+LAST_SOURCES: list[tuple[str, str]] = []   # (title, url) of the most recent search, for "Sources:" in descriptions
 
 
 def _clean(text: str) -> str:
@@ -42,6 +43,8 @@ def search(query: str, settings: Settings) -> str:
         return ""
     per = max(300, settings.web_search_chars // max(1, len(results)))
     blocks = []
+    global LAST_SOURCES
+    LAST_SOURCES = [(_clean(str(r.get("title", ""))), str(r.get("url", ""))) for r in results if r.get("url")]
     for res in results:
         title = _clean(str(res.get("title", "")))
         body = _clean(str(res.get("content", "")))[:per]

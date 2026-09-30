@@ -33,7 +33,7 @@ def main() -> int:
     from googleapiclient.discovery import build
     creds = youtube.get_credentials(s, interactive=False)
     ya = build("youtubeAnalytics", "v2", credentials=creds, cache_discovery=False)
-    end = date.today() - timedelta(days=1)
+    end = date.today() - timedelta(days=3)   # YouTube Analytics data is complete only after ~2-3 days
     start = end - timedelta(days=6)
     r = ya.reports().query(ids="channel==MINE", startDate=start.isoformat(), endDate=end.isoformat(),
                            metrics="views,subscribersGained,averageViewPercentage,likes",

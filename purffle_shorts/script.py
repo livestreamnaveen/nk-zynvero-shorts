@@ -149,6 +149,8 @@ Check every line against the sources and well-established knowledge.
 - If a claim is wrong, exaggerated, a common myth, or contradicts another line, rewrite that line so it is accurate
   (e.g. prefer "suggests"/"about" over overclaims; fix wrong comparisons and numbers).
 - If a claim cannot be supported, replace it with a supported fact from the sources.
+- Every number, date and proper name must appear in the sources; fix or remove any that do not.
+- Mythology: if a detail depends on the version of the text, say which version (e.g. "In Valmiki's Ramayana").
 - Keep lines that are fine EXACTLY as they are. Keep each line about the same length and in the same style.
 - Keep exactly {len(lines)} lines, same order. Line 1 must stay a punchy hook.
 - Also check the Title and Description: they must not contradict the corrected lines or the sources
@@ -219,6 +221,8 @@ Language: {lang} for narration, title, hook_text and description. search_query a
 - EVERY scene contains at least one concrete fact: a specific name, number, date or place. {fact_rule}
 - Never overclaim: for debated or uncertain findings say "suggests" or "may", never "proves"; never contradict the dates or facts in the sources.
 - Keep it non-political: no politicians, political parties, elections or government leaders.
+- Hindu epics and Puranas: when a detail differs between versions, name the source (e.g. "In Valmiki's Ramayana", "In the Mahabharata", "In Tamil tradition"); never present a regional retelling or a TV-serial version as the original text, and label legends as legends.
+- Use ONLY numbers, dates and names that appear in the background facts above (or are basic common knowledge); if the facts don't give a number, don't invent one.
 - Wars, disasters, crimes or deaths: stay factual and educational; state tolls plainly, no graphic or gory detail.
 - BANNED vague filler: "some claim", "some say", "many believe", "others speculate", "rumored", "it is said", "remains a mystery", "shrouded in mystery", "closely guarded secret", "secrets revealed", "you won't believe". State facts plainly. Never speculate, never invent.
 - The last scene lands the payoff and ends with a line that echoes the hook, so the video loops seamlessly on replay. No "follow"/"subscribe" lines (an on-screen call to action is added automatically).
