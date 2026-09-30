@@ -159,6 +159,22 @@ def openai_image(prompt: str, dest: Path, key: str, model: str) -> Path:
 _POLLINATIONS_LOCK = threading.Lock()
 
 
+def _strip_badge(path: Path, width: int, height: int) -> Path:
+    """Anonymous Pollinations images can carry a small "pollinations.ai" badge in the bottom corner even with
+    nologo=true: trim the bottom 7% and scale back to the target size so it never shows in the video."""
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            im = im.convert("RGB")
+            w, h = im.size
+            dx = int(w * 0.035)  # trim the sides equally so the picture keeps its shape
+            im = im.crop((dx, 0, w - dx, int(h * 0.93))).resize((width, height), Image.LANCZOS)
+            im.save(path, quality=92)
+    except Exception as e:  # never fail a video over this
+        log.warning("Could not trim AI image badge: %s", e)
+    return path
+
+
 def pollinations_image(prompt: str, dest: Path, width: int, height: int) -> Path:
     url = (f"https://image.pollinations.ai/prompt/{quote(prompt[:900])}"
            f"?width={width}&height={height}&nologo=true&model=flux&seed={random.randint(1, 10**9)}")
@@ -168,7 +184,7 @@ def pollinations_image(prompt: str, dest: Path, width: int, height: int) -> Path
         last = None
         for attempt in range(4):
             try:
-                return download(url, dest, timeout=180, max_bytes=30 * 1024 * 1024)
+                return _strip_badge(download(url, dest, timeout=180, max_bytes=30 * 1024 * 1024), width, height)
             except Exception as e:
                 last = e
                 if attempt < 3:
