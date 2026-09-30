@@ -56,11 +56,24 @@ Skip: deaths, crimes, lawsuits, layoffs, harassment, politics, rumours and anyth
 Each topic: one line, max 200 characters, names the game and includes the key facts (date, platforms, numbers).
 Return JSON: {{"topics": ["...", "...", ...7 lines]}}"""
     try:
-        topics = [str(t).strip().replace("\n", " ") for t in (LLM(s).complete_json(system, user, {}).get("topics") or [])]
+        data = LLM(s).complete_json(system, user, {})
     except Exception as e:
         log.error("LLM failed (%s); topics.txt left unchanged", e)
         return 1
-    topics = [t for t in topics if 20 <= len(t) <= 240][:7]
+    raw = data.get("topics") or data.get("stories") or data.get("items") or next(
+        (v for v in data.values() if isinstance(v, list)), []) if isinstance(data, dict) else data
+    topics = []
+    for t in raw or []:
+        if isinstance(t, dict):  # models sometimes return objects instead of plain lines
+            t = t.get("topic") or t.get("headline") or t.get("title") or " ".join(str(v) for v in t.values())
+        t = " ".join(str(t).split())
+        if len(t) > 240:
+            t = t[:237].rsplit(" ", 1)[0]
+        if len(t) >= 20:
+            topics.append(t)
+    topics = topics[:7]
+    if not topics:
+        log.error("LLM reply had no usable topics: %s", str(data)[:300])
     if len(topics) < 3:
         log.error("Too few usable topics (%d); topics.txt left unchanged", len(topics))
         return 1
