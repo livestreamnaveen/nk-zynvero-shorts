@@ -76,8 +76,15 @@ def pexels_videos(query: str, key: str, prefer_4k: bool = False, orientation: st
         if not f:
             continue
         items.append(MediaItem("pexels", str(v["id"]), "video", f["link"], f["width"], f["height"],
-                               float(v.get("duration") or 0), (v.get("user") or {}).get("name", ""), query=query))
+                               float(v.get("duration") or 0), (v.get("user") or {}).get("name", ""), query=query,
+                               extra={"desc": _slug_words(v.get("url", ""))}))
     return items
+
+
+def _slug_words(url: str) -> str:
+    """Pexels page URLs describe the clip: https://www.pexels.com/video/a-sadhu-meditating-by-a-river-123/"""
+    slug = (url or "").rstrip("/").rsplit("/", 1)[-1]
+    return " ".join(w for w in slug.split("-") if not w.isdigit())
 
 
 def pexels_photos(query: str, key: str, orientation: str = "portrait") -> list[MediaItem]:
@@ -94,7 +101,8 @@ def pexels_photos(query: str, key: str, orientation: str = "portrait") -> list[M
             continue
         url += ("&" if "?" in url else "?") + "auto=compress&cs=tinysrgb&h=2400"
         items.append(MediaItem("pexels-photo", str(p["id"]), "image", url, p.get("width", 0), p.get("height", 0),
-                               credit=p.get("photographer", ""), query=query))
+                               credit=p.get("photographer", ""), query=query,
+                               extra={"desc": f'{p.get("alt") or ""} {_slug_words(p.get("url", ""))}'}))
     return items
 
 
@@ -111,7 +119,8 @@ def pixabay_videos(query: str, key: str, prefer_4k: bool = False) -> list[MediaI
         if not f:
             continue
         items.append(MediaItem("pixabay", str(h["id"]), "video", f["url"], f.get("width", 0), f.get("height", 0),
-                               float(h.get("duration") or 0), h.get("user", ""), query=query))
+                               float(h.get("duration") or 0), h.get("user", ""), query=query,
+                               extra={"desc": h.get("tags", "")}))
     return items
 
 
@@ -121,7 +130,7 @@ def pixabay_photos(query: str, key: str) -> list[MediaItem]:
         "per_page": 20, "safesearch": "true"})
     raise_for_status(r, "Pixabay photo search")
     return [MediaItem("pixabay-photo", str(h["id"]), "image", h["largeImageURL"], h.get("imageWidth", 0),
-                      h.get("imageHeight", 0), credit=h.get("user", ""), query=query)
+                      h.get("imageHeight", 0), credit=h.get("user", ""), query=query, extra={"desc": h.get("tags", "")})
             for h in r.json().get("hits", []) if h.get("largeImageURL")]
 
 
@@ -175,8 +184,26 @@ def simplify_query(query: str) -> str:
     return " ".join(words[:2])
 
 
+def _stem(w: str) -> str:
+    w = w.lower()
+    for suf in ("ing", "es", "s"):
+        if len(w) > 4 and w.endswith(suf):
+            return w[: -len(suf)]
+    return w
+
+
+def relevance(item: MediaItem, query: str) -> int | None:
+    """How many query words appear in the clip's own description/tags (None = the site gave no description)."""
+    desc = (item.extra or {}).get("desc", "")
+    if not desc.strip():
+        return None
+    want = {_stem(w) for w in re.findall(r"[A-Za-z]+", query) if w.lower() not in STOP_WORDS and len(w) > 2}
+    have = {_stem(w) for w in re.findall(r"[A-Za-z]+", desc)}
+    return len(want & have)
+
+
 def _score(item: MediaItem, need: float) -> float:
-    s = 0.0
+    s = 3.0 * (relevance(item, item.query) or 0)
     if item.portrait:
         s += 3
     if item.kind == "video":
@@ -196,6 +223,16 @@ class Visuals:
         if settings.offline:
             self.sources = ["local"]
         self.credits: set[str] = set()
+        self.ai_first = False
+
+    def prefer_ai(self, subject: str) -> bool:
+        """Mythology/temple topics: stock sites have no real footage, so try the AI image source first."""
+        pattern = getattr(self.s, "visual_ai_first", "")
+        ai = [x for x in self.sources if x in ("pollinations", "openai-images", "ai", "dalle", "gpt-image")]
+        if pattern and ai and re.search(pattern, subject or "", re.I):
+            self.sources = ai + [x for x in self.sources if x not in ai]
+            self.ai_first = True
+        return self.ai_first
 
     # -- search per source (cached per query) --
     def _search(self, source: str, query: str) -> list[MediaItem]:
@@ -254,6 +291,10 @@ class Visuals:
             if fresh[0].source == "local":
                 best = fresh[0] if fresh[0].extra.get("overlap") else random.choice(fresh)
             else:
+                # skip clips whose own description shares no word with the search (Pexels returns loose matches)
+                fresh = [c for c in fresh if relevance(c, c.query) != 0]
+                if not fresh:
+                    return None
                 best = max(fresh, key=lambda c: _score(c, need))
             self.used.add(best.key)
             return best

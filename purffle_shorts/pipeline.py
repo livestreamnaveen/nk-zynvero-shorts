@@ -196,6 +196,8 @@ class Studio:
             jobs = [(script.scenes[st.index].search_query, script.scenes[st.index].image_prompt, st.duration + T)
                     for st in timeline]
             visuals = Visuals(s, self.history.used_media())
+            if visuals.prefer_ai(f"{pick.subject} {script.topic} {script.title}"):
+                log.info("Visuals: AI images first (topic has little real stock footage)")
             media = visuals.for_scenes(jobs, script.topic, work / "media")
 
             chunks = caption_chunks(speech.words, s.caption_max_words, total=total)

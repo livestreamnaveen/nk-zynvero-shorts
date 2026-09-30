@@ -105,6 +105,11 @@ class Settings:
     media_dir: str = "media"
     image_model: str = "gpt-image-1"
     visual_style: str = "cinematic, dramatic lighting, highly detailed, vertical composition"
+    # Topics matching this regex use AI images first (stock sites have no footage for them), e.g. Indian mythology
+    visual_ai_first: str = (r"mytholog|ramayan|mahabharat|bhagavad|\bgita\b|hindu|temple|ritual|festival|diwali|"
+                            r"navratri|dussehra|\bastras?\b|vedic|\bvedas?\b|puran|\bdeit|goddess|\bgods?\b|\bsage\b|"
+                            r"rishi|krishna|\brama\b|\bram\b|\bsita\b|shiva|vishnu|brahma|hanuman|arjun|\bkarna\b|bhishma|"
+                            r"ravana|valmiki|vyasa|ganesh|durga|\bkali\b|lakshmi|avatar")
     prefer_4k: bool = False
 
     # --- render ---------------------------------------------------------------------------
@@ -230,6 +235,7 @@ class Settings:
             media_dir=_env("MEDIA_DIR", d.media_dir),
             image_model=_env("IMAGE_MODEL", d.image_model),
             visual_style=_env("VISUAL_STYLE", d.visual_style),
+            visual_ai_first=_env("VISUAL_AI_FIRST", d.visual_ai_first),
             prefer_4k=_bool(_env("PREFER_4K", "false")),
             resolution=parse_resolution(_env("RESOLUTION", "1080x1920", "SHORTS_RESOLUTION")),
             fps=int(_env("FPS", str(d.fps), "SHORTS_FPS")),

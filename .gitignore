@@ -24,14 +24,15 @@ venv/
 
 # Generated content & your own media
 output_videos/
-data/
+data/*
+!data/history.db
 media/
-music/
 *.mp4
 
 # Large files
 *.zip
 *.mp3
+!music/*.mp3
 
 # Logs
 *.log
@@ -54,3 +55,5 @@ purffle_shorts/venv*/
 *.swo
 requirements-py310.txt
 !topics.txt
+
+# GitHub Actions: music/ and data/history.db ARE committed (private repo); keys go in GitHub Secrets only

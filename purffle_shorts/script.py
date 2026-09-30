@@ -223,8 +223,8 @@ Language: {lang} for narration, title, hook_text and description. search_query a
 - BANNED vague filler: "some claim", "some say", "many believe", "others speculate", "rumored", "it is said", "remains a mystery", "shrouded in mystery", "closely guarded secret", "secrets revealed", "you won't believe". State facts plainly. Never speculate, never invent.
 - The last scene lands the payoff and ends with a line that echoes the hook, so the video loops seamlessly on replay. No "follow"/"subscribe" lines (an on-screen call to action is added automatically).
 - Narration is spoken by a voice: no emojis, hashtags, labels, brackets or stage directions.
-- search_query: 1-4 English words describing concrete, filmable stock footage for that scene (e.g. "octopus underwater", "old library books"). No abstract words.
-- image_prompt: one vivid English sentence for an AI image of that scene, no text or letters in the image.
+- search_query: 2-4 English words naming something VISIBLE that a stock-footage site (Pexels) really has: an object, place, animal, landscape or action (e.g. "octopus underwater", "old library books", "Hindu temple carvings", "Indian sage meditating", "oil lamps diya"). Never names of people, characters, events or organisations; never abstract ideas ("redemption", "devotion", "awakening", "mystery"). For Indian topics include "Indian" or "India".
+- image_prompt: one vivid English sentence for an AI image of exactly this scene: name the specific subject and show the right era, place, culture, clothing and setting (e.g. "Sage Valmiki in saffron robes writing on palm leaves in an ancient Indian forest ashram at dawn"). No text or letters, no gore.
 - title: max 60 characters, names the specific subject, curiosity-driven but honest and factual, no hashtags, no quotes.
 - hook_text: max 6 words shown on screen during the first seconds.
 - description: 2-3 sentences plus one question that invites comments. No hashtags.

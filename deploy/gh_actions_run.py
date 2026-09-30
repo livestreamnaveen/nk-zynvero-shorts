@@ -1,0 +1,71 @@
+"""One daily autopilot run for GitHub Actions (no always-on server needed).
+
+Makes as many Shorts as today's YouTube upload quota allows (YT_DAILY_LIMIT, counted since midnight Pacific),
+uploads them as Private with a scheduled publish time, then exits. The workflow commits data/history.db and
+topics.txt back to the repo so the next run remembers what was already made.
+
+Environment (set by the workflow):
+  COUNT           videos to make (blank = whatever quota is left today)
+  TOPIC, SOURCE   optional: exact topic / topic source for a manual run
+  REFRESH_TOPICS  "true" to refresh the AUTO gaming section of topics.txt first (default true)
+"""
+from __future__ import annotations
+
+import logging
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
+
+from purffle_shorts.cli import setup_logging  # noqa: E402
+from purffle_shorts.config import Settings, load_env  # noqa: E402
+from purffle_shorts.pipeline import Studio, quota_day_start  # noqa: E402
+
+log = logging.getLogger("purffle")
+
+
+def main() -> int:
+    load_env()
+    s = Settings.from_env()
+    setup_logging(s)
+    studio = Studio(s)
+
+    # Videos queued on another machine (e.g. the Mac) have no MP4 here - mark them failed so they don't block.
+    for rec in studio.history.pending_uploads(("queued", "rendered")):
+        if not Path(rec["video_path"] or "").exists():
+            studio.history.update_video(rec["id"], status="failed",
+                                        error="video file not available on the GitHub runner")
+            log.warning("Video #%d (%s) was queued elsewhere and its file is not here - marked failed",
+                        rec["id"], rec["title"])
+
+    used = studio.history.uploads_since(quota_day_start())
+    left = s.daily_upload_limit - used
+    log.info("YouTube uploads since the last quota reset: %d of %d (left: %d)", used, s.daily_upload_limit, left)
+    if left <= 0:
+        log.info("Nothing to do: today's videos are already made. (Normal for the second daily trigger.)")
+        return 0
+
+    want = (os.getenv("COUNT") or "").strip()
+    count = min(left, int(want)) if want.isdigit() and int(want) > 0 else left
+
+    if (os.getenv("REFRESH_TOPICS") or "true").lower() == "true":
+        log.info("Refreshing the gaming topics in topics.txt ...")
+        r = subprocess.run([sys.executable, str(ROOT / "deploy" / "refresh_topics.py")])
+        if r.returncode != 0:
+            log.warning("Topic refresh failed - continuing with the current topics.txt")
+
+    topic = (os.getenv("TOPIC") or "").strip() or None
+    source = (os.getenv("SOURCE") or "").strip() or None
+    log.info("Making %d video(s)%s%s", count, f", topic: {topic}" if topic else "",
+             f", source: {source}" if source else "")
+    produced = studio.autopilot(count=count, topic=topic, source=source)
+    log.info("Done: %d of %d video(s) made and scheduled", produced, count)
+    return 0 if produced else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
