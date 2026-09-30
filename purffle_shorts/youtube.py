@@ -19,6 +19,10 @@ log = logging.getLogger("purffle")
 
 SCOPE_UPLOAD = "https://www.googleapis.com/auth/youtube.upload"
 SCOPE_MANAGE = "https://www.googleapis.com/auth/youtube"
+SCOPE_ANALYTICS = "https://www.googleapis.com/auth/yt-analytics.readonly"
+# Asked for on a new login: upload + playlists/channel settings + read analytics (weekly report).
+# Only upload is REQUIRED, so an older upload-only token keeps working (playlists/report are then skipped).
+REQUEST_SCOPES = [SCOPE_UPLOAD, SCOPE_MANAGE, SCOPE_ANALYTICS]
 RETRY_STATUS = {500, 502, 503, 504}
 
 _lock = threading.Lock()
@@ -33,7 +37,15 @@ class NotAuthorized(RuntimeError):
 
 
 def scopes_for(settings: Settings) -> list[str]:
-    return [SCOPE_UPLOAD] + ([SCOPE_MANAGE] if settings.playlist_id else [])
+    return [SCOPE_UPLOAD]
+
+
+def has_scope(settings: Settings, scope: str) -> bool:
+    try:
+        from google.oauth2.credentials import Credentials
+        return Credentials.from_authorized_user_file(str(settings.token_file)).has_scopes([scope])
+    except Exception:
+        return False
 
 
 def _load_legacy_pickle():
@@ -78,7 +90,7 @@ def get_credentials(settings: Settings, interactive: bool = True):
             raise NotAuthorized(
                 f"{secrets} not found. Create an OAuth client (Desktop app) in Google Cloud Console with the "
                 "YouTube Data API v3 enabled, download its JSON as credentials.json, then run the auth command.")
-        flow = InstalledAppFlow.from_client_secrets_file(str(secrets), scopes)
+        flow = InstalledAppFlow.from_client_secrets_file(str(secrets), REQUEST_SCOPES)
         creds = flow.run_local_server(port=0, prompt="select_account consent")
     token.write_text(creds.to_json())
     try:
@@ -190,7 +202,9 @@ def upload(settings: Settings, video: Path, body: dict) -> dict:
             log.warning("Upload retry %d in %.0fs", retry, wait)
             time.sleep(wait)
 
-        if settings.playlist_id and response.get("id"):
+        if settings.playlist_id and response.get("id") and not has_scope(settings, SCOPE_MANAGE):
+            log.warning("Playlist skipped: the YouTube login has no playlist permission (re-run the auth command)")
+        elif settings.playlist_id and response.get("id"):
             try:
                 yt.playlistItems().insert(part="snippet", body={"snippet": {
                     "playlistId": settings.playlist_id,

@@ -233,6 +233,8 @@ Language: {lang} for narration, title, hook_text and description. search_query a
 - category: one of {", ".join(CATEGORIES)}.
 
 Return JSON with keys: topic, title, hook_text, scenes (array of {{narration, search_query, image_prompt}}), description, hashtags, tags, category."""
+    if getattr(settings, "extra_prompt", ""):
+        user += "\n" + settings.extra_prompt
     return system, user
 
 

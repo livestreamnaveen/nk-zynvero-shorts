@@ -55,9 +55,9 @@ jobs:
       PRESET: veryfast
       LLM_FALLBACKS: groq:openai/gpt-oss-20b
       TTS_VOICE: en-US-AndrewMultilingualNeural   # voice used by the best-performing videos (Sep 26-28)
-      # Content mix (edit here on github.com - these win over ENV_FILE). Based on what performed best so far.
-      NICHES: "mysteries of ancient Indian temples,hidden secrets and lesser-known details in Indian mythology,legendary weapons and astras in Indian mythology,lost cities and ancient ruins,unsolved archaeological mysteries,mysterious places on Earth,forgotten gaming history and scandals,lost and cancelled video games,hidden secrets in famous video games,dark history,deep ocean mysteries,strange animal abilities"
-      TOPIC_SOURCES: "niche:4,file:2,wikipedia:1,reddit:1"
+      # Content mix = the channel's series/pillars (see purffle_shorts/series.py). Edit here on github.com.
+      NICHES: "mysteries of ancient Indian temples,hidden secrets and lesser-known details in Indian mythology,legendary weapons and astras in Indian mythology,lost cities and ancient ruins of India,unsolved archaeological mysteries of ancient India,forgotten gaming history and scandals,lost and cancelled video games,hidden secrets in famous video games"
+      TOPIC_SOURCES: "niche:5,file:2"
     steps:
       - name: Get the code, topics, music and history
         uses: actions/checkout@v4

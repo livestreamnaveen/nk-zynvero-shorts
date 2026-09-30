@@ -6,6 +6,7 @@ import concurrent.futures
 import json
 import logging
 import os
+import random
 import re
 import shutil
 import time
@@ -13,7 +14,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import ffmpeg, tts, websearch, youtube
+from . import series, ffmpeg, tts, websearch, youtube
 from .config import Settings
 from .history import History, now_iso
 from .llm import LLM, LLMConfigError
@@ -138,6 +139,13 @@ class Studio:
                 pick = pick_topic(s, self.history, explicit=topic, source=source)
                 log.info("Topic [%s]: %s", pick.source, pick.subject)
                 subject, ctx = pick.subject, pick.context
+                series_key = series.pick_series(pick.subject, pick.source, pick.key)
+                is_part2 = pick.subject.startswith("Part 2 of ")
+                is_part1 = (not is_part2 and series_key in series.PILLARS and pick.source == "niche"
+                            and not topic and random.random() < series.PART2_RATE)
+                if is_part1 or is_part2:
+                    s = s.with_overrides(extra_prompt=series.PART1_RULES if is_part1 else series.PART2_RULES)
+                    log.info("Two-parter: writing part %d", 1 if is_part1 else 2)
                 # WEB_SEARCH: give the LLM live facts. Specific topics are searched up front; broad niches
                 # are searched after the LLM has chosen a specific topic, then the script is rewritten.
                 if s.web_search and self.llm and pick.source != "niche":
@@ -179,6 +187,36 @@ class Studio:
                 writer = self.llm.label if self.llm else "offline"
 
             script.hashtags = arrange_hashtags(script.hashtags, pick.subject, pick.source)
+
+            # series: numbered title, series call-to-action, playlist; two-parters queue tomorrow's part 2
+            if script_file:
+                series_key, is_part1, is_part2 = None, False, False
+            series_key = series_key or series.pick_series(pick.subject, pick.source, pick.key, script.title)
+            base_title = script.title
+            if is_part1 and self.llm:
+                try:
+                    nxt = self.llm.complete_json(
+                        "You plan YouTube Shorts. Reply with a single JSON object and nothing else.",
+                        f"Part 1 of a two-part Short is titled \"{base_title}\" and ends with this cliffhanger: "
+                        f"\"{script.scenes[-1].narration}\"\nWrite the topic for Part 2 in one line (max 160 characters) "
+                        "naming the subject and the open question it answers. Return JSON: {\"topic\": \"...\"}", {})
+                    if str(nxt.get("topic") or "").strip():
+                        line = series.queue_part2(s.topics_file, base_title, str(nxt["topic"]))
+                        log.info("Queued part 2 for tomorrow: %s", line)
+                        script.title = f"{base_title} (Part 1)"
+                    else:
+                        is_part1 = False
+                except Exception as e:
+                    log.warning("Could not plan part 2 (%s); publishing as a normal Short", e)
+                    is_part1 = False
+            elif is_part2:
+                script.title = f"{base_title} (Part 2)"
+            if series_key:
+                episode = self.history.series_count(series_key) + 1
+                script.title = series.series_title(script.title, series_key, episode)
+                cta = "Part 2 tomorrow - follow so you don't miss it!" if is_part1 else series.SERIES[series_key]["cta"]
+                s = s.with_overrides(end_cta=cta)
+                log.info("Series: %s #%d", series.SERIES[series_key]["name"], episode)
 
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
             folder = (s.out_path / f"{stamp}_{slugify(script.title)}").resolve()  # absolute: history outlives cwd
@@ -230,7 +268,7 @@ class Studio:
                 subject=pick.subject, source=pick.source, topic=script.topic, style=script.style,
                 language=s.language, title=title, description=description, tags=script.tags,
                 folder=str(folder), video_path=str(video), duration=info["duration"],
-                llm=meta["llm"], voice=meta["voice"], status="rendered")
+                llm=meta["llm"], voice=meta["voice"], status="rendered", series=series_key)
             self.history.mark_media([m.key for m in media if m.source not in REUSABLE_SOURCES])
             if pick.key:
                 self.history.mark_topic(pick.key)
@@ -270,8 +308,10 @@ class Studio:
         body = youtube.build_body(self.s, rec["title"], rec["description"] or "",
                                   json.loads(rec["tags"] or "[]"), meta.get("category_id", "27"),
                                   meta.get("language", self.s.language), publish)
+        pid = series.playlists().get(rec.get("series") or "", "")
         try:
-            resp = youtube.upload(self.s, Path(rec["video_path"]), body)
+            resp = youtube.upload(self.s.with_overrides(playlist_id=pid) if pid else self.s,
+                                  Path(rec["video_path"]), body)
         except youtube.QuotaExceeded:
             log.warning("YouTube quota exhausted — video #%d queued", rid)
             self.history.update_video(rid, status="queued")

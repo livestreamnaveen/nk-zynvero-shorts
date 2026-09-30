@@ -80,7 +80,7 @@ Return JSON: {{"topics": ["...", "...", ...7 lines]}}"""
     p = ROOT / (s.topics_file or "topics.txt")
     lines = p.read_text(encoding="utf-8").splitlines() if p.exists() else []
     # the gaming section is the AUTO marker that is not the festivals one (festivals sit above it)
-    idx = next((i for i, l in enumerate(lines) if l.startswith(MARKER) and not l.startswith("# === AUTO: festivals")), None)
+    idx = next((i for i, l in enumerate(lines) if l.startswith("# === AUTO: trending gaming")), None)
     head = lines[: idx + 1] if idx is not None else lines + [
         f"{MARKER} trending gaming (refreshed daily — everything below this line is replaced) ==="]
     p.write_text("\n".join(head + topics) + "\n", encoding="utf-8")

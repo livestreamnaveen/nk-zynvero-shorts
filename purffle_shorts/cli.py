@@ -146,7 +146,12 @@ def cmd_upload(args, s: Settings) -> int:
 
 
 def cmd_auth(args, s: Settings) -> int:
+    from pathlib import Path
     from . import youtube
+    tok = Path(s.token_file)
+    if tok.exists() and not all(youtube.has_scope(s, sc) for sc in youtube.REQUEST_SCOPES):
+        tok.rename(tok.with_name(tok.name + ".old"))  # ask again, now including playlist + analytics access
+        print("Asking YouTube for upload + playlist + analytics access (your old token was kept as token.json.old)")
     youtube.get_credentials(s, interactive=True)
     print(f"✔ YouTube authorized. Token saved to {s.token_file}")
     return 0

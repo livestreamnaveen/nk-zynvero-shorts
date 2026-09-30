@@ -57,3 +57,6 @@ requirements-py310.txt
 !topics.txt
 
 # GitHub Actions: music/ and data/history.db ARE committed (private repo); keys go in GitHub Secrets only
+token.json*
+*.old
+secrets-*.txt

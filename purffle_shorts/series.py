@@ -1,0 +1,116 @@
+"""Channel series (pillars): named, numbered, with their own end call-to-action and playlist.
+
+Every Short is assigned to a series from its topic, gets "| Temple Mysteries #4" in its title, a
+series-specific "follow" line at the end and is added to that series' playlist (series_playlists.json,
+created once by deploy/channel_setup.py). Some pillar Shorts become two-parters: part 1 ends on a
+cliffhanger and part 2 is queued as a dated topic for the next day.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+from datetime import date, timedelta
+from pathlib import Path
+
+log = logging.getLogger("purffle")
+
+SERIES: dict[str, dict] = {
+    "festival": dict(name="Festival Secrets", cta="Follow for more secrets behind India's festivals!",
+                     niches=[], match=r"festival|navratri|dussehra|dasara|diwali|deepavali|deepotsav|holi|pongal|onam|"
+                                     r"durga puja|ganesh chaturthi|chhath|sankranti|garba|janmashtami|shivaratri"),
+    "temple": dict(name="Temple Mysteries", cta="Follow for a new temple mystery every day!",
+                   niches=["mysteries of ancient Indian temples"],
+                   match=r"temple|mandir|kovil|gopuram|konark|meenakshi|kailasa|khajuraho|brihadeeswara|jagannath|"
+                         r"virupaksha|padmanabha|somnath|kedarnath|ellora|ajanta"),
+    "myth": dict(name="Mythology Secrets", cta="Follow for more hidden secrets of Indian mythology!",
+                 niches=["hidden secrets and lesser-known details in Indian mythology",
+                         "legendary weapons and astras in Indian mythology"],
+                 match=r"mytholog|ramayan|mahabharat|bhagavad|\bgita\b|\bastras?\b|krishna|\brama\b|shiva|vishnu|hanuman|"
+                       r"arjun|karna|bhishma|ravana|valmiki|vyasa|vedic|\bvedas?\b|puran|\bdeit|goddess|\bsage\b|rishi"),
+    "lost": dict(name="Lost Worlds of India", cta="Follow for more lost worlds of ancient India!",
+                 niches=["lost cities and ancient ruins of India", "unsolved archaeological mysteries of ancient India"],
+                 match=r"ruins?\b|lost city|harappa|mohenjo|indus valley|dwarka|archaeolog|excavat|stepwell|"
+                       r"ancient india|vijayanagara|hampi|nalanda|fort\b"),
+    "games": dict(name="Lost Games", cta="Follow for more forgotten gaming history!",
+                  niches=["forgotten gaming history and scandals", "lost and cancelled video games",
+                          "hidden secrets in famous video games"],
+                  match=r"atari|sega|nintendo|arcade|retro|cancel+ed|lost game|console|gaming history|easter egg"),
+    "gamenews": dict(name="Gaming Now", cta="Follow for the biggest gaming news every day!", niches=[],
+                     match=r"game|gaming|playstation|ps5|xbox|switch|steam|trailer|dlc|remaster"),
+}
+PILLARS = ("temple", "myth", "lost", "games")      # series that may become two-parters
+PART2_RATE = 0.2
+PLAYLISTS_FILE = "series_playlists.json"
+WEEKLY_KEY = "weekly"
+WEEKLY_NAME = "Weekly Deep Dives"
+PART2_SECTION = "# === AUTO: part 2 (continuations, added automatically) ==="
+
+
+def all_niches() -> list[str]:
+    return [n for s in SERIES.values() for n in s["niches"]]
+
+
+def pick_series(subject: str, source: str, key: str = "", title: str = "") -> str | None:
+    text = f"{subject} {title}"
+    part2 = subject.startswith("Part 2 of ")
+    if (key.startswith("file:@") and not part2) or re.search(SERIES["festival"]["match"], text, re.I):
+        return "festival"
+    if source == "niche":
+        for k, s in SERIES.items():
+            if subject in s["niches"]:
+                return k
+    for k in ("temple", "myth", "lost", "games"):
+        if re.search(SERIES[k]["match"], text, re.I):
+            return k
+    if re.search(SERIES["gamenews"]["match"], text, re.I):
+        return "gamenews"
+    return None
+
+
+def series_title(title: str, key: str | None, episode: int) -> str:
+    if not key or key not in SERIES:
+        return title
+    tag = f" | {SERIES[key]['name']} #{episode}"
+    room = 90 - len(tag)
+    if len(title) > room:
+        title = title[:room].rsplit(" ", 1)[0].rstrip(" ,:;-")
+    return title + tag
+
+
+def playlists(root: Path = Path(".")) -> dict:
+    p = root / PLAYLISTS_FILE
+    try:
+        return json.loads(p.read_text()) if p.exists() else {}
+    except Exception as e:
+        log.warning("Could not read %s: %s", p, e)
+        return {}
+
+
+PART1_RULES = """
+IMPORTANT - this video is PART 1 of a two-part story. Overrides the ending rule above: do NOT loop back to the
+hook. Build to the most intriguing open question about this subject, and make the final scene end on that
+cliffhanger with the words "Part 2 tomorrow." The title must make sense on its own (no "Part 1" in it)."""
+
+PART2_RULES = """
+IMPORTANT - this video is PART 2, continuing an earlier video named in the topic. Overrides the hook rule above:
+the first scene recaps part 1 in one sentence and restates its open question; the rest answers it with new
+facts. Do not repeat facts from part 1. The title must make sense on its own (no "Part 2" in it)."""
+
+
+def queue_part2(topics_file: str, part1_title: str, part2_topic: str, when: date | None = None) -> str:
+    """Add tomorrow's dated part-2 topic to topics.txt (its own AUTO section, above the festivals)."""
+    when = when or (date.today() + timedelta(days=1))
+    line = f'@{when.isoformat()} Part 2 of "{part1_title}": {" ".join(part2_topic.split())}'
+    p = Path(topics_file)
+    lines = p.read_text(encoding="utf-8").splitlines() if p.exists() else []
+    if PART2_SECTION not in lines:
+        at = next((i for i, l in enumerate(lines) if l.startswith("# === AUTO:")), len(lines))
+        lines[at:at] = [PART2_SECTION, ""]
+    i = lines.index(PART2_SECTION) + 1
+    # drop continuation lines older than 30 days
+    keep = [l for l in lines[i:] if not (l.startswith("@") and l[1:11] < (date.today() - timedelta(days=30)).isoformat())]
+    lines = lines[:i] + keep
+    lines.insert(i, line)
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return line

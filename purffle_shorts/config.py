@@ -78,6 +78,7 @@ class Settings:
     web_search: bool = False         # look up live facts (Ollama web search) before writing each script
     ollama_api_key: str = ""
     web_search_results: int = 3
+    extra_prompt: str = ""          # per-video extra instructions (series two-parters); not from .env
     fact_check: bool = True          # second LLM pass: fix/remove claims not supported by the search results
     web_search_chars: int = 2400     # max characters of search results given to the LLM
     channel_name: str = "PurffleStudios"

@@ -38,6 +38,9 @@ class History:
         self._lock = threading.Lock()
         with self._db() as c:
             c.executescript(SCHEMA)
+            cols = {r[1] for r in c.execute("PRAGMA table_info(videos)")}
+            if "series" not in cols:
+                c.execute("ALTER TABLE videos ADD COLUMN series TEXT")
 
     @contextmanager
     def _db(self) -> Iterator[sqlite3.Connection]:
@@ -79,6 +82,10 @@ class History:
 
     def recent(self, limit: int = 20) -> list[dict]:
         return self._all("SELECT * FROM videos ORDER BY id DESC LIMIT ?", (limit,))
+
+    def series_count(self, key: str) -> int:
+        return self._all("SELECT COUNT(*) AS n FROM videos WHERE series = ? AND status IN "
+                         "('uploaded', 'scheduled', 'rendered', 'queued')", (key,))[0]["n"]
 
     def recent_titles(self, limit: int = 40) -> list[str]:
         return [r["title"] for r in self._all(

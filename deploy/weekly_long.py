@@ -294,7 +294,7 @@ def main() -> int:
     thumb = make_thumbnail(video, title, s, folder / "thumbnail.jpg")
     import shutil
     shutil.rmtree(folder / "work", ignore_errors=True)
-    studio.history.update_video(res.record_id, title=title, description=description, style="long",
+    studio.history.update_video(res.record_id, title=title, description=description, style="long", series="weekly",
                                 video_path=str(video))
     (folder / "chapters.txt").write_text(description, encoding="utf-8")
     log.info("Rendered %.1f min video: %s", duration / 60, title)
@@ -309,7 +309,9 @@ def main() -> int:
         publish = now + timedelta(minutes=30)
     body = youtube.build_body(s, title, description, tags_, meta.get("category_id", "27"),
                               meta.get("language", s.language), publish)
-    resp = youtube.upload(s, video, body)
+    from purffle_shorts import series
+    pid = series.playlists().get(series.WEEKLY_KEY, "")
+    resp = youtube.upload(s.with_overrides(playlist_id=pid) if pid else s, video, body)
     vid = resp.get("id")
     studio.history.update_video(res.record_id, status="scheduled", youtube_id=vid, uploaded_at=now_iso(),
                                 publish_at=youtube.to_rfc3339(publish), error=None)

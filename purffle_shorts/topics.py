@@ -51,7 +51,19 @@ def _weighted_sources(settings: Settings) -> list[tuple[str, float]]:
 
 
 def from_niche(settings: Settings) -> Topic:
-    niche = random.choice(settings.niches or ["interesting facts"])
+    """Pick a niche; series that performed better in the weekly report (series_weights.json) come up more often."""
+    niches = settings.niches or ["interesting facts"]
+    weights = [1.0] * len(niches)
+    try:
+        import json
+        from .series import SERIES
+        w = json.loads(Path("series_weights.json").read_text()) if Path("series_weights.json").exists() else {}
+        for i, n in enumerate(niches):
+            key = next((k for k, s in SERIES.items() if n in s["niches"]), None)
+            weights[i] = float(w.get(key, 1.0)) if key else 1.0
+    except Exception as e:
+        log.warning("Ignoring series_weights.json: %s", e)
+    niche = random.choices(niches, weights=weights, k=1)[0]
     return Topic(niche, "niche", key="")
 
 
