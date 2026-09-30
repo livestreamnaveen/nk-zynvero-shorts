@@ -91,7 +91,7 @@ jobs:
             output_videos/**/video.mp4
             output_videos/**/thumbnail.jpg
             output_videos/**/chapters.txt
-          retention-days: 3
+          retention-days: 1
           if-no-files-found: ignore
 
       - name: Save history to the repo
