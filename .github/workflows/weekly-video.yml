@@ -38,6 +38,7 @@ jobs:
       VIDEO_ENCODER: libx264
       PRESET: veryfast
       LLM_FALLBACKS: groq:openai/gpt-oss-20b
+      TTS_VOICE: en-US-AndrewMultilingualNeural   # voice used by the best-performing videos (Sep 26-28)
     steps:
       - name: Get the code, topics, music and history
         uses: actions/checkout@v4

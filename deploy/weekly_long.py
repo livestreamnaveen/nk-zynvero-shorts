@@ -172,14 +172,29 @@ def stamp(t: float) -> str:
     return f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}" if t >= 3600 else f"{t // 60}:{t % 60:02d}"
 
 
+def clean_frame(folder: Path, video: Path, dest: Path) -> Path:
+    """A frame WITHOUT burned-in captions: taken from one of the source clips kept in work/media."""
+    from purffle_shorts import ffmpeg
+    media = sorted((folder / "work" / "media").glob("scene*"), key=lambda p: p.stat().st_size, reverse=True)
+    for m in media[:6]:
+        try:
+            if m.suffix.lower() in (".jpg", ".jpeg", ".png"):
+                return m
+            ffmpeg.run(["-ss", "1", "-i", str(m), "-frames:v", "1", str(dest)], label="thumbnail frame")
+            return dest
+        except Exception:
+            continue
+    ffmpeg.run(["-ss", "25", "-i", str(video), "-frames:v", "1", str(dest)], label="thumbnail frame")
+    return dest
+
+
 def make_thumbnail(video: Path, title: str, s: Settings, dest: Path) -> Path | None:
     try:
         from PIL import Image, ImageDraw, ImageFilter
-        from purffle_shorts import ffmpeg
+        from PIL import ImageOps
         from purffle_shorts.overlays import load_font, resolve_font
-        frame = dest.with_suffix(".frame.jpg")
-        ffmpeg.run(["-ss", "25", "-i", str(video), "-frames:v", "1", str(frame)], label="thumbnail frame")
-        im = Image.open(frame).convert("RGB").resize((1280, 720))
+        frame = clean_frame(dest.parent, video, dest.with_suffix(".frame.jpg"))
+        im = ImageOps.fit(Image.open(frame).convert("RGB"), (1280, 720))
         shade = Image.new("RGBA", im.size, (0, 0, 0, 0))
         ImageDraw.Draw(shade).rectangle([0, 360, 1280, 720], fill=(0, 0, 0, 150))
         im = Image.alpha_composite(im.convert("RGBA"), shade.filter(ImageFilter.GaussianBlur(30)))
@@ -251,6 +266,7 @@ def main() -> int:
         "scenes": scenes, "description": plan.get("description", ""), "hashtags": plan.get("hashtags") or [],
         "tags": plan.get("tags") or [], "category": plan.get("category") or "education"}, ensure_ascii=False, indent=2))
 
+    os.environ["KEEP_WORK"] = "1"  # keep the source clips for a caption-free thumbnail frame
     res = studio.make(script_file=sfile, upload=False)
     if not res.ok:
         log.error("Render failed: %s", res.error)
@@ -276,6 +292,8 @@ def main() -> int:
     video = folder / "video.mp4"
     Path(res.video).rename(video)
     thumb = make_thumbnail(video, title, s, folder / "thumbnail.jpg")
+    import shutil
+    shutil.rmtree(folder / "work", ignore_errors=True)
     studio.history.update_video(res.record_id, title=title, description=description, style="long",
                                 video_path=str(video))
     (folder / "chapters.txt").write_text(description, encoding="utf-8")
