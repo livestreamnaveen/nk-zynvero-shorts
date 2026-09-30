@@ -45,6 +45,13 @@ def main() -> int:
 
     used = studio.history.uploads_since(quota_day_start())
     left = s.daily_upload_limit - used
+    # Sundays: keep one upload free for the weekly long video (weekly-video.yml runs after this)
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    if (os.getenv("WEEKLY_VIDEO", "true").lower() == "true" and not os.getenv("COUNT")
+            and datetime.now(ZoneInfo("Asia/Kolkata")).weekday() == 6):
+        left -= 1
+        log.info("Sunday: 1 upload kept free for the weekly long video")
     log.info("YouTube uploads since the last quota reset: %d of %d (left: %d)", used, s.daily_upload_limit, left)
     if left <= 0:
         log.info("Nothing to do: today's videos are already made. (Normal for the second daily trigger.)")
@@ -58,6 +65,10 @@ def main() -> int:
         r = subprocess.run([sys.executable, str(ROOT / "deploy" / "refresh_topics.py")])
         if r.returncode != 0:
             log.warning("Topic refresh failed - continuing with the current topics.txt")
+        log.info("Checking for upcoming Indian festivals ...")
+        r = subprocess.run([sys.executable, str(ROOT / "deploy" / "refresh_festivals.py")])
+        if r.returncode != 0:
+            log.warning("Festival refresh failed - continuing with the current topics.txt")
 
     topic = (os.getenv("TOPIC") or "").strip() or None
     source = (os.getenv("SOURCE") or "").strip() or None

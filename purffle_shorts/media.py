@@ -124,9 +124,9 @@ def pixabay_videos(query: str, key: str, prefer_4k: bool = False) -> list[MediaI
     return items
 
 
-def pixabay_photos(query: str, key: str) -> list[MediaItem]:
+def pixabay_photos(query: str, key: str, orientation: str = "vertical") -> list[MediaItem]:
     r = http().get("https://pixabay.com/api/", timeout=30, params={
-        "key": key, "q": query[:100], "image_type": "photo", "orientation": "vertical",
+        "key": key, "q": query[:100], "image_type": "photo", "orientation": orientation,
         "per_page": 20, "safesearch": "true"})
     raise_for_status(r, "Pixabay photo search")
     return [MediaItem("pixabay-photo", str(h["id"]), "image", h["largeImageURL"], h.get("imageWidth", 0),
@@ -218,9 +218,9 @@ def relevance(item: MediaItem, query: str) -> int | None:
     return len(want & have)
 
 
-def _score(item: MediaItem, need: float) -> float:
+def _score(item: MediaItem, need: float, landscape: bool = False) -> float:
     s = 3.0 * (relevance(item, item.query) or 0)
-    if item.portrait:
+    if item.portrait != landscape and item.width != item.height:
         s += 3
     if item.kind == "video":
         s += 2 if item.duration >= need else (1 if item.duration >= need * 0.6 else 0)
@@ -240,6 +240,7 @@ class Visuals:
             self.sources = ["local"]
         self.credits: set[str] = set()
         self.ai_first = False
+        self.landscape = settings.width > settings.height
 
     def prefer_ai(self, subject: str) -> bool:
         """Mythology/temple topics: stock sites have no real footage, so try the AI image source first."""
@@ -258,18 +259,21 @@ class Visuals:
         s = self.s
         items: list[MediaItem] = []
         try:
+            orient = "landscape" if self.landscape else "portrait"
+            pix_orient = "horizontal" if self.landscape else "vertical"
             if source == "pexels" and s.pexels_api_key:
-                items = pexels_videos(query, s.pexels_api_key, s.prefer_4k)
+                items = pexels_videos(query, s.pexels_api_key, s.prefer_4k, orientation=orient)
                 if len(items) < 3:
                     items += pexels_videos(query, s.pexels_api_key, s.prefer_4k, orientation="")
                 if not items:
-                    items = pexels_photos(query, s.pexels_api_key)
+                    items = pexels_photos(query, s.pexels_api_key, orientation=orient)
             elif source == "pexels-photos" and s.pexels_api_key:
-                items = pexels_photos(query, s.pexels_api_key)
+                items = pexels_photos(query, s.pexels_api_key, orientation=orient)
             elif source == "pixabay" and s.pixabay_api_key:
-                items = pixabay_videos(query, s.pixabay_api_key, s.prefer_4k) or pixabay_photos(query, s.pixabay_api_key)
+                items = (pixabay_videos(query, s.pixabay_api_key, s.prefer_4k)
+                         or pixabay_photos(query, s.pixabay_api_key, pix_orient))
             elif source == "pixabay-photos" and s.pixabay_api_key:
-                items = pixabay_photos(query, s.pixabay_api_key)
+                items = pixabay_photos(query, s.pixabay_api_key, pix_orient)
             elif source == "local":
                 items = self._local(query)
             seen: set[str] = set()
@@ -311,7 +315,7 @@ class Visuals:
                 fresh = [c for c in fresh if relevance(c, c.query) != 0]
                 if not fresh:
                     return None
-                best = max(fresh, key=lambda c: _score(c, need))
+                best = max(fresh, key=lambda c: _score(c, need, self.landscape))
             self.used.add(best.key)
             return best
 

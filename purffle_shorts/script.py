@@ -293,6 +293,9 @@ def _clean_hashtag(tag: str) -> str:
     return f"#{t}" if t else ""
 
 
+MAX_SCENES = 12  # Shorts; the weekly long video raises this
+
+
 def normalize(data: dict, subject: str, style: str, language: str) -> Script:
     raw_scenes = data.get("scenes") or []
     scenes: list[Scene] = []
@@ -307,7 +310,7 @@ def normalize(data: dict, subject: str, style: str, language: str) -> Script:
                             image_prompt=str(s.get("image_prompt") or query).strip()))
     if not scenes:
         raise ValueError("script has no narration")
-    while len(scenes) > 12:  # merge the shortest neighbours to keep cuts watchable
+    while len(scenes) > MAX_SCENES:  # merge the shortest neighbours to keep cuts watchable
         i = min(range(len(scenes) - 1), key=lambda k: len(scenes[k].narration) + len(scenes[k + 1].narration))
         a, b = scenes[i], scenes.pop(i + 1)
         a.narration = f"{a.narration} {b.narration}"

@@ -2,7 +2,21 @@
 # Put your own topics in the MY TOPICS section; they are never touched by the daily refresh.
 
 # === MY TOPICS ===
-# Lines starting with @YYYY-MM-DD wait until that date, then are made first (good for festivals).
+# Your own lines go here. Tip: '@YYYY-MM-DD topic' waits until that date, then is made first.
+
+# === AUTO: festivals (added automatically before each Indian festival; @date = made on/after that day) ===
+# planned: navratri-2026
+# planned: mysore-dasara-2026
+# planned: garba-2026
+# planned: dussehra-2026
+# planned: vijayadashami-2026
+# planned: kullu-dussehra-2026
+# planned: diwali-2026
+# planned: deepavali-2026
+# planned: lakshmi-puja-2026
+# planned: deepotsav-2026
+# planned: kali-puja-2026
+# planned: naraka-chaturdashi-2026
 @2026-10-07 Why Navratri lasts nine nights: the nine forms of Goddess Durga worshipped one per night, and the Mahishasura legend behind them
 @2026-10-08 Mysore Dasara: the royal festival the Wodeyar kings began in 1610 that still ends with a golden howdah procession on an elephant
 @2026-10-09 The hidden meaning of Garba: why Navratri dancers in Gujarat circle a clay lamp called the garbo

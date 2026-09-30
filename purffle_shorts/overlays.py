@@ -176,7 +176,7 @@ class PillowCaptions:
         cy = CENTER_Y.get(settings.caption_position, CENTER_Y["center"])
         self.band_y = int(self.H * cy - self.band_h / 2)
         default = 0.098 if style.font == "anton" else 0.078
-        self.base = settings.caption_fontsize or int(self.W * default)
+        self.base = settings.caption_fontsize or int(min(self.W, self.H) * default)
         self.max_w = int(self.W * 0.84)
         self.joiner = "" if settings.language.split("-")[0] in NO_SPACE_LANGS else " "
 
@@ -321,9 +321,9 @@ class PillowCaptions:
 # ------------------------------------------------------------------------------------------ static PNG overlays
 def _text_box(settings: Settings, font_path: Path | None, text: str, *, size_ratio: float, fill: str,
               box: str | None, box_alpha: int, max_lines: int = 3, uppercase: bool = True) -> Image.Image:
-    W = settings.width
+    W, H = settings.width, settings.height
     text = text.upper() if uppercase else text
-    size = int(W * size_ratio)
+    size = int(min(W, H) * size_ratio)
     max_w = int(W * 0.80)
     for _ in range(10):
         font = load_font(str(font_path) if font_path else None, size)
@@ -405,7 +405,7 @@ def write_ass(settings: Settings, style: CapStyle, family: str, chunks: list[Chu
               hook: str = "", hook_until: float = 0.0, cta: str = "", cta_from: float = 0.0,
               watermark: str = "") -> Path:
     W, H = settings.resolution
-    size = settings.caption_fontsize or int(W * 0.085)
+    size = settings.caption_fontsize or int(min(W, H) * 0.085)
     outline = max(2, int(size * (style.stroke_ratio or 0.06)))
     cy = int(H * CENTER_Y.get(settings.caption_position, CENTER_Y["center"]))
     joiner = "" if settings.language.split("-")[0] in NO_SPACE_LANGS else " "
@@ -419,11 +419,11 @@ def write_ass(settings: Settings, style: CapStyle, family: str, chunks: list[Chu
         f"Style: Cap,{family},{size},{_ass_color(style.fill)},{_ass_color(style.active or style.fill)},"
         f"{_ass_color(style.glow or style.stroke)},&H96000000,-1,0,0,0,100,100,0,0,1,{outline},"
         f"{2 if style.shadow else 0},5,40,40,0,1",
-        f"Style: Hook,{family},{int(W * 0.07)},&H00FFFFFF,&H00FFFFFF,&H50000000,&H50000000,-1,0,0,0,100,100,0,0,3,"
-        f"{int(W * 0.02)},0,8,60,60,{int(H * 0.15)},1",
-        f"Style: Cta,{family},{int(W * 0.058)},&H00FFFFFF,&H00FFFFFF,&H003300FF,&H003300FF,-1,0,0,0,100,100,0,0,3,"
-        f"{int(W * 0.022)},0,8,60,60,{int(H * 0.30)},1",
-        f"Style: Mark,{family},{int(W * 0.032)},&H66FFFFFF,&H66FFFFFF,&H90000000,&H00000000,-1,0,0,0,100,100,0,0,1,"
+        f"Style: Hook,{family},{int(min(W, H) * 0.07)},&H00FFFFFF,&H00FFFFFF,&H50000000,&H50000000,-1,0,0,0,100,100,0,0,3,"
+        f"{int(min(W, H) * 0.02)},0,8,60,60,{int(H * 0.15)},1",
+        f"Style: Cta,{family},{int(min(W, H) * 0.058)},&H00FFFFFF,&H00FFFFFF,&H003300FF,&H003300FF,-1,0,0,0,100,100,0,0,3,"
+        f"{int(min(W, H) * 0.022)},0,8,60,60,{int(H * 0.30)},1",
+        f"Style: Mark,{family},{int(min(W, H) * 0.032)},&H66FFFFFF,&H66FFFFFF,&H90000000,&H00000000,-1,0,0,0,100,100,0,0,1,"
         f"2,0,8,20,20,{int(H * 0.045)},1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]

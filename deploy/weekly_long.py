@@ -1,0 +1,317 @@
+"""Weekly ~8-minute LANDSCAPE video (a normal YouTube video, not a Short) on a trending topic.
+
+Runs every Sunday from .github/workflows/weekly-video.yml (after that day's Shorts):
+  1. Topic: LONG_TOPIC if you typed one in "Run workflow", else the latest trending topics in India
+     (Google Trends India + web search), filtered for safety and fit with the channel.
+  2. Groq plans 8 chapters; each chapter is researched (web search), written and fact-checked.
+  3. Rendered at 1920x1080 with the normal pipeline (voice, visuals, captions, music).
+  4. Uploaded as a normal video, scheduled for 18:00 IST, with YouTube chapters in the description
+     and a custom thumbnail (when YouTube allows it for the channel).
+Env: LONG_TOPIC, TEST_ONLY=true (render only, no upload), LONG_MINUTES (default 8).
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
+
+from purffle_shorts import script as scriptmod, websearch, youtube  # noqa: E402
+from purffle_shorts.cli import setup_logging  # noqa: E402
+from purffle_shorts.config import Settings, load_env  # noqa: E402
+from purffle_shorts.history import now_iso  # noqa: E402
+from purffle_shorts.llm import LLM  # noqa: E402
+from purffle_shorts.pipeline import Studio  # noqa: E402
+from purffle_shorts.topics import SENSITIVE  # noqa: E402
+from purffle_shorts.utils import http  # noqa: E402
+
+log = logging.getLogger("purffle")
+IST = ZoneInfo("Asia/Kolkata")
+CHAPTERS = 8
+REAL_WPS = 1.9          # measured speaking speed of the Prabhat voice at +8% (words per second)
+RULES = """- Every scene contains at least one concrete fact: a specific name, number, date or place. Only facts from the research notes or well-established knowledge; never invent.
+- BANNED filler: "some claim", "some say", "many believe", "it is said", "remains a mystery", "shrouded in mystery", "you won't believe". Label legends as legends. Say "suggests"/"may" for uncertain findings.
+- Non-political: no politicians, parties, elections. No graphic detail about deaths or violence.
+- Narration is spoken by a voice: no emojis, hashtags, labels, brackets or stage directions.
+- search_query: 2-4 English words naming something VISIBLE that a stock-footage site really has (object, place, animal, landscape, action), e.g. "rocket launch pad", "Hindu temple carvings", "gaming controller closeup". Never names of people or events, never abstract ideas. For Indian topics include "Indian"/"India".
+- image_prompt: one vivid English sentence for a 16:9 AI image of exactly this scene with the right era, place and culture; no text or letters, no gore."""
+
+
+# ------------------------------------------------------------------------------------------ topic
+def trending_candidates(s: Settings) -> str:
+    out = []
+    try:
+        r = http().get("https://trends.google.com/trending/rss", params={"geo": "IN"}, timeout=20)
+        root = ET.fromstring(r.content)
+        ns = {"ht": "https://trends.google.com/trending/rss"}
+        for item in list(root.iter("item"))[:30]:
+            title = (item.findtext("title") or "").strip()
+            news = [(n.findtext("ht:news_item_title", namespaces=ns) or "").strip() for n in item.findall("ht:news_item", ns)]
+            blob = " ".join([title, *news])
+            if title and not SENSITIVE.search(blob):
+                out.append(f"- {title}: {' | '.join(n for n in news[:2] if n)}")
+    except Exception as e:
+        log.warning("Google Trends India unavailable (%s)", e)
+    today = datetime.now(IST)
+    for q in (f"trending topics in India this week {today:%B %Y}", f"biggest science and space news this week {today:%B %Y}",
+              f"biggest video game news this week {today:%B %Y}", f"archaeology discovery news {today:%B %Y}",
+              f"festivals in India this week {today:%d %B %Y}"):
+        res = websearch.search(q, s)
+        if res:
+            out.append(f"[web: {q}]\n{res}")
+    return "\n".join(out)
+
+
+def plan_video(llm: LLM, s: Settings, forced: str, done: list[str]) -> dict:
+    today = datetime.now(IST)
+    if forced:
+        research = websearch.search(forced, s)
+        pick = f"The topic is fixed: {forced}\nResearch notes:\n{research[:5000]}"
+    else:
+        cands = trending_candidates(s)
+        if len(cands) < 200:
+            raise RuntimeError("No trending data available")
+        pick = f"""What is trending right now (Google Trends India + web search):
+{cands[:11000]}
+
+Pick ONE topic that is trending this week AND can fill an {CHAPTERS}-chapter factual explainer for a channel about
+mysteries, history, ancient India and mythology, science, space, nature and video games. Prefer topics with a story,
+history, science or mystery angle: a space mission, an archaeological find, a festival, a natural phenomenon, a big
+game release, a historic anniversary, a new discovery. The video explains the background and surprising facts
+behind the trend, not just the news.
+NEVER pick: politics, elections, politicians, government decisions, war or terrorism, crimes, deaths, accidents or
+disasters with victims, celebrity gossip or personal lives, sports match results, stock markets, rumours."""
+    user = f"""Today is {today:%d %B %Y}.
+{pick}
+
+Already made as weekly videos (do not repeat): {"; ".join(done) or "none"}
+
+Return JSON:
+{{"topic": "short topic name",
+  "why_trending": "one sentence",
+  "title": "max 70 characters, names the subject and opens a curiosity gap, honest, no hashtags, no quotes",
+  "hook_text": "max 6 words shown on screen at the start",
+  "description": "3 sentences about what viewers will learn, then one question inviting comments. No hashtags.",
+  "hashtags": ["3 relevant hashtags"],
+  "tags": ["12-15 search keywords"],
+  "category": "education",
+  "chapters": [{CHAPTERS} x {{"heading": "max 40 characters", "focus": "what this chapter covers, one sentence",
+                 "research": "a web search query to research this chapter"}}]}}
+Chapter 1 hooks the viewer with the most surprising fact and explains why this is trending now; the last chapter
+wraps up with the most memorable fact. Each chapter covers a different specific aspect, no overlap."""
+    plan = llm.complete_json("You plan factual YouTube explainer videos. Reply with a single JSON object and nothing else.",
+                             user, {})
+    chapters = [c for c in (plan.get("chapters") or []) if isinstance(c, dict) and c.get("heading")]
+    if len(chapters) < 5 or not plan.get("title"):
+        raise RuntimeError("Planner returned an incomplete plan")
+    plan["chapters"] = chapters[:CHAPTERS]
+    return plan
+
+
+# ------------------------------------------------------------------------------------------ chapters
+def write_chapter(llm: LLM, s: Settings, plan: dict, i: int, words: int) -> list[dict]:
+    ch = plan["chapters"][i]
+    n = len(plan["chapters"])
+    notes = websearch.search(ch.get("research") or f"{plan['topic']} {ch['heading']}", s)
+    heads = "; ".join(f"{k + 1}. {c['heading']}" for k, c in enumerate(plan["chapters"]))
+    role = ("This is the OPENING chapter: the first sentence is the single most surprising fact (a hook); then say in one "
+            "sentence what the video will reveal." if i == 0 else
+            "This is the FINAL chapter: end with the most memorable fact and one short line asking viewers which fact "
+            "surprised them most in the comments." if i == n - 1 else
+            "Open with a smooth one-sentence transition that names this chapter's subject.")
+    scenes_n = max(5, round(words / 18))
+    user = f"""Video: "{plan['title']}" (topic: {plan['topic']}). Chapters: {heads}
+Write chapter {i + 1} of {n}: "{ch['heading']}" - {ch.get('focus', '')}
+{role}
+Research notes:
+{notes[:4000] or "(none - use only well-established facts)"}
+
+LENGTH IS MANDATORY: {words} to {int(words * 1.15)} words in total, split into exactly {scenes_n} scenes of 1-2 sentences
+(15-22 words each).
+{RULES}
+Return JSON: {{"scenes": [{{"narration": "...", "search_query": "...", "image_prompt": "..."}}]}}"""
+    best = []
+    for attempt in range(2):
+        data = llm.complete_json("You write narration for factual YouTube explainer videos. Reply with a single JSON "
+                                 "object and nothing else.", user, {})
+        scenes = [sc for sc in (data.get("scenes") or []) if isinstance(sc, dict) and sc.get("narration")]
+        count = sum(len(str(sc["narration"]).split()) for sc in scenes)
+        if count > sum(len(str(sc["narration"]).split()) for sc in best):
+            best = scenes
+        if count >= words * 0.85:
+            break
+        user += f"\n\nYour last draft had only {count} words. Write {words}+ words with more concrete facts."
+    if notes and best and s.fact_check:
+        try:
+            chunk = scriptmod.normalize({"title": ch["heading"], "scenes": best, "description": ch.get("focus", "")},
+                                        ch["heading"], "facts", s.language)
+            chunk, changed = scriptmod.fact_check(llm, chunk, notes)
+            if changed:
+                log.info("Chapter %d fact-check: %d line(s) corrected", i + 1, changed)
+            best = [{"narration": sc.narration, "search_query": sc.search_query, "image_prompt": sc.image_prompt}
+                    for sc in chunk.scenes]
+        except Exception as e:
+            log.warning("Chapter %d fact-check skipped: %s", i + 1, e)
+    log.info("Chapter %d/%d '%s': %d words", i + 1, n, ch["heading"],
+             sum(len(sc["narration"].split()) for sc in best))
+    return best
+
+
+# ------------------------------------------------------------------------------------------ helpers
+def stamp(t: float) -> str:
+    t = int(t)
+    return f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}" if t >= 3600 else f"{t // 60}:{t % 60:02d}"
+
+
+def make_thumbnail(video: Path, title: str, s: Settings, dest: Path) -> Path | None:
+    try:
+        from PIL import Image, ImageDraw, ImageFilter
+        from purffle_shorts import ffmpeg
+        from purffle_shorts.overlays import load_font, resolve_font
+        frame = dest.with_suffix(".frame.jpg")
+        ffmpeg.run(["-ss", "25", "-i", str(video), "-frames:v", "1", str(frame)], label="thumbnail frame")
+        im = Image.open(frame).convert("RGB").resize((1280, 720))
+        shade = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        ImageDraw.Draw(shade).rectangle([0, 360, 1280, 720], fill=(0, 0, 0, 150))
+        im = Image.alpha_composite(im.convert("RGBA"), shade.filter(ImageFilter.GaussianBlur(30)))
+        font_path, _ = resolve_font(s)
+        words, lines, size = title.upper().split(), [], 96
+        while size > 48:
+            font = load_font(str(font_path) if font_path else None, size)
+            lines, cur = [], ""
+            for w in words:
+                test = f"{cur} {w}".strip()
+                if font.getlength(test) <= 1180:
+                    cur = test
+                else:
+                    lines.append(cur); cur = w
+            lines.append(cur)
+            if len(lines) <= 3:
+                break
+            size -= 8
+        d = ImageDraw.Draw(im)
+        y = 690 - len(lines) * int(size * 1.1)
+        for k, line in enumerate(lines):
+            color = (255, 214, 0) if k == len(lines) - 1 else (255, 255, 255)
+            d.text((50, y), line, font=font, fill=color, stroke_width=6, stroke_fill=(0, 0, 0))
+            y += int(size * 1.1)
+        im.convert("RGB").save(dest, quality=90)
+        return dest
+    except Exception as e:
+        log.warning("Thumbnail not made: %s", e)
+        return None
+
+
+def main() -> int:
+    load_env()
+    base = Settings.from_env()
+    setup_logging(base)
+    minutes = float(os.getenv("LONG_MINUTES") or 8)
+    test_only = (os.getenv("TEST_ONLY") or "").lower() == "true"
+    s = base.with_overrides(resolution=(1920, 1080), min_seconds=0, target_seconds=int(minutes * 60),
+                            caption_fontsize=74, caption_position="lower", end_cta="Subscribe for more!",
+                            upload=False)
+    scriptmod.MAX_SCENES = 200
+    studio = Studio(s)
+    llm = studio.llm
+    if not llm:
+        raise SystemExit("No LLM configured")
+
+    if not test_only and studio.quota_left() <= 0:
+        log.error("No YouTube upload quota left today; weekly video skipped")
+        return 1
+
+    done = [r["title"] for r in studio.history.recent(200) if r.get("style") == "long"][:12]
+    forced = (os.getenv("LONG_TOPIC") or "").strip()
+    plan = plan_video(llm, s, forced, done)
+    log.info("Weekly video: %s  (topic: %s; %s)", plan["title"], plan["topic"], plan.get("why_trending", ""))
+    for k, c in enumerate(plan["chapters"]):
+        log.info("  %d. %s - %s", k + 1, c["heading"], c.get("focus", ""))
+
+    words = int(minutes * 60 * REAL_WPS / len(plan["chapters"]))
+    chapters = [write_chapter(llm, s, plan, i, words) for i in range(len(plan["chapters"]))]
+    scenes = [sc for ch in chapters for sc in ch]
+    total_words = sum(len(sc["narration"].split()) for sc in scenes)
+    log.info("Script: %d scenes, %d words (~%.1f min)", len(scenes), total_words, total_words / REAL_WPS / 60)
+
+    work = s.out_path / "weekly"
+    work.mkdir(parents=True, exist_ok=True)
+    sfile = work / "weekly_script.json"
+    sfile.write_text(json.dumps({
+        "topic": plan["topic"], "title": plan["title"], "hook_text": plan.get("hook_text") or plan["title"],
+        "scenes": scenes, "description": plan.get("description", ""), "hashtags": plan.get("hashtags") or [],
+        "tags": plan.get("tags") or [], "category": plan.get("category") or "education"}, ensure_ascii=False, indent=2))
+
+    res = studio.make(script_file=sfile, upload=False)
+    if not res.ok:
+        log.error("Render failed: %s", res.error)
+        return 1
+    rec = studio.history.get(res.record_id)
+    meta = json.loads((res.folder / "metadata.json").read_text())
+    duration = float(meta["duration"])
+
+    # chapters: start of each chapter, estimated from its share of the narration words
+    lines, acc = [], 0
+    counts = [sum(len(sc["narration"].split()) for sc in ch) for ch in chapters]
+    for k, c in enumerate(plan["chapters"]):
+        lines.append(f"{stamp(0 if k == 0 else duration * acc / total_words)} {c['heading']}")
+        acc += counts[k]
+    footage = re.search(r"Footage: .*", rec.get("description") or "")
+    tags_ = [t for t in (plan.get("tags") or []) if "short" not in str(t).lower()]
+    hashtags = [("#" + re.sub(r"[^\w]", "", str(h).lstrip("#"))) for h in (plan.get("hashtags") or [])][:3]
+    title = re.sub(r"#\w+", "", str(plan["title"])).strip()[:100]
+    description = "\n\n".join(p for p in [
+        str(plan.get("description", "")).strip(), "Chapters:\n" + "\n".join(lines),
+        " ".join(h for h in hashtags if len(h) > 1), footage.group(0) if footage else ""] if p)
+    folder = Path(res.folder)
+    video = folder / "video.mp4"
+    Path(res.video).rename(video)
+    thumb = make_thumbnail(video, title, s, folder / "thumbnail.jpg")
+    studio.history.update_video(res.record_id, title=title, description=description, style="long",
+                                video_path=str(video))
+    (folder / "chapters.txt").write_text(description, encoding="utf-8")
+    log.info("Rendered %.1f min video: %s", duration / 60, title)
+
+    if test_only:
+        log.info("TEST ONLY: not uploaded. Description:\n%s", description)
+        return 0
+
+    now = datetime.now(IST)
+    publish = now.replace(hour=18, minute=0, second=0, microsecond=0)
+    if publish < now + timedelta(minutes=30):
+        publish = now + timedelta(minutes=30)
+    body = youtube.build_body(s, title, description, tags_, meta.get("category_id", "27"),
+                              meta.get("language", s.language), publish)
+    resp = youtube.upload(s, video, body)
+    vid = resp.get("id")
+    studio.history.update_video(res.record_id, status="scheduled", youtube_id=vid, uploaded_at=now_iso(),
+                                publish_at=youtube.to_rfc3339(publish), error=None)
+    log.info("Scheduled: https://youtu.be/%s goes public %s", vid, publish.strftime("%a %d %b %H:%M IST"))
+    if thumb:
+        try:
+            from googleapiclient.http import MediaFileUpload
+            youtube.service(s, interactive=False).thumbnails().set(
+                videoId=vid, media_body=MediaFileUpload(str(thumb), mimetype="image/jpeg")).execute()
+            log.info("Custom thumbnail set")
+        except Exception as e:
+            log.warning("Custom thumbnail not set (YouTube may require phone verification): %s", str(e)[:200])
+    if not s.keep_videos:
+        video.unlink(missing_ok=True)
+        studio.history.update_video(res.record_id, video_path=None)
+    (s.data_path / "logs").mkdir(parents=True, exist_ok=True)
+    (s.data_path / "logs" / "summary.txt").write_text(
+        f"Weekly video ({duration / 60:.1f} min) scheduled:\n- {title} -> {publish:%a %H:%M}\n", encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
