@@ -81,7 +81,10 @@ def pick_series(subject: str, source: str, key: str = "", title: str = "") -> st
 
 
 def series_title(title: str, key: str | None, episode: int) -> str:
-    if not key or key not in SERIES:
+    """Short titles win in the Shorts feed, so the series tag is OFF by default (SERIES_IN_TITLE=true turns it on);
+    the series still shows in the description, the playlist and the theme hashtag."""
+    import os
+    if not key or key not in SERIES or os.getenv("SERIES_IN_TITLE", "false").lower() != "true":
         return title
     tag = f" | {SERIES[key]['name']} #{episode}"
     room = 90 - len(tag)
