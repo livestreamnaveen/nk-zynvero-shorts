@@ -125,14 +125,45 @@ def pick_music(settings: Settings) -> Path | None:
         return None
     d = Path(settings.music_dir)
     tracks = [p for p in d.rglob("*") if p.suffix.lower() in MUSIC_EXT] if d.is_dir() else []
+    want = [w.strip().lower() for w in (getattr(settings, "music_pick", "") or "").split("|") if w.strip()]
+    mood = [p for p in tracks if any(w in p.name.lower() for w in want)]
+    if mood:
+        return random.choice(mood)
     if tracks:
         return random.choice(tracks)
     f = Path(settings.music_file)
     return f if settings.music_file and f.exists() else None
 
 
+def build_sfx(cuts: list[float], total: float, work: Path) -> Path | None:
+    """One audio track of sound effects, made from scratch (no downloads, no copyright): a low "boom" under the hook
+    at the start and a soft air whoosh peaking on every cut between scenes."""
+    out = (work / "sfx.wav").resolve()
+    cuts = [c for c in cuts if 0.4 < c < total - 0.3]
+    hit = "aevalsrc='0.9*sin(2*PI*(45+90*exp(-9*t))*t)*exp(-5*t)':s=48000:d=0.9"
+    whoosh = ("anoisesrc=d=0.5:c=pink:a=0.5:r=48000:seed=11,highpass=f=350,lowpass=f=4500,"
+              "afade=t=in:st=0:d=0.3:curve=qsin,afade=t=out:st=0.3:d=0.2:curve=qsin")
+    f = [f"{hit}[h]"]
+    labels = ["[h]"]
+    if cuts:
+        f.append(f"{whoosh},asplit={len(cuts)}" + "".join(f"[w{i}]" for i in range(len(cuts))))
+        for i, c in enumerate(cuts):
+            ms = max(0, int((c - 0.3) * 1000))  # the whoosh peaks right on the cut
+            f.append(f"[w{i}]volume=0.55,adelay={ms}|{ms}[d{i}]")
+            labels.append(f"[d{i}]")
+    f.append("".join(labels) + f"amix=inputs={len(labels)}:normalize=0:duration=longest,"
+             f"aformat=channel_layouts=stereo,apad=whole_dur={total:.3f}[sfx]")
+    try:
+        ffmpeg.run(["-filter_complex", ";".join(f), "-map", "[sfx]", "-t", f"{total:.3f}", "-ar", "48000",
+                    str(out)], label="sound effects")
+        return out
+    except Exception as e:  # never fail a video over sound effects
+        log.warning("Sound effects skipped: %s", e)
+        return None
+
+
 def compose(settings: Settings, segments: list[Path], lengths: list[float], voice: Path, total: float,
-            plan: OverlayPlan, out: Path, work: Path, music: Path | None) -> Path:
+            plan: OverlayPlan, out: Path, work: Path, music: Path | None, sfx: Path | None = None) -> Path:
     W, H, F = settings.width, settings.height, settings.fps
     T = settings.transition_seconds if settings.transition != "none" and len(segments) > 1 else 0.0
     # ffmpeg runs inside `work` (so the libass paths stay simple): every input must be absolute.
@@ -148,6 +179,11 @@ def compose(settings: Settings, segments: list[Path], lengths: list[float], voic
     if music:
         music_i = idx
         inputs += ["-stream_loop", "-1", "-i", str(Path(music).resolve())]
+        idx += 1
+    sfx_i = None
+    if sfx and settings.sfx_volume > 0:
+        sfx_i = idx
+        inputs += ["-i", str(Path(sfx).resolve())]
         idx += 1
 
     f: list[str] = []
@@ -220,7 +256,12 @@ def compose(settings: Settings, segments: list[Path], lengths: list[float], voic
             f.append("[v0][mus]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[mix]")
     else:
         f.append("[v0]anull[mix]")
-    f.append(f"[mix]loudnorm=I={settings.loudness_lufs}:TP=-1.5:LRA=11,aresample=48000[aout]")
+    if sfx_i is not None:
+        f.append(f"[{sfx_i}:a]aresample=48000,aformat=channel_layouts=stereo,volume={settings.sfx_volume:.3f}[fx]")
+        f.append("[mix][fx]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[mixfx]")
+        f.append(f"[mixfx]loudnorm=I={settings.loudness_lufs}:TP=-1.5:LRA=11,aresample=48000[aout]")
+    else:
+        f.append(f"[mix]loudnorm=I={settings.loudness_lufs}:TP=-1.5:LRA=11,aresample=48000[aout]")
 
     args = [*inputs, "-filter_complex", ";".join(f), "-map", "[vout]", "-map", "[aout]",
             *_encode_args(settings, final=True), "-r", str(F),
@@ -241,7 +282,14 @@ def render_video(settings: Settings, media: list[MediaItem], scene_durations: li
     music = pick_music(settings)
     if music:
         log.info("Music: %s", music.name)
-    return compose(settings, segments, lengths, voice, total, plan, out, work, music)
+    sfx = None
+    if getattr(settings, "sfx_volume", 0) > 0 and settings.height > settings.width:  # Shorts only
+        cuts, acc = [], 0.0
+        for d in scene_durations[:-1]:
+            acc += d
+            cuts.append(acc)
+        sfx = build_sfx(cuts, total, work)
+    return compose(settings, segments, lengths, voice, total, plan, out, work, music, sfx)
 
 
 def extract_frame(video: Path, at: float, dest: Path) -> Path:

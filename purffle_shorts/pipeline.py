@@ -261,7 +261,7 @@ class Studio:
                 episode = self.history.series_count(series_key) + 1
                 script.title = series.series_title(script.title, series_key, episode)
                 cta = "Part 2 tomorrow - follow so you don't miss it!" if is_part1 else series.SERIES[series_key]["cta"]
-                s = s.with_overrides(end_cta=cta)
+                s = s.with_overrides(end_cta=cta, music_pick=series.SERIES_MUSIC.get(series_key, ""))
                 script.hashtags = arrange_hashtags(script.hashtags, pick.subject, pick.source,
                                                    theme=series.SERIES[series_key]["tag"])
                 log.info("Series: %s #%d", series.SERIES[series_key]["name"], episode)

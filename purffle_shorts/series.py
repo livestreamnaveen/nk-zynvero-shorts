@@ -15,6 +15,14 @@ from pathlib import Path
 
 log = logging.getLogger("purffle")
 
+# Background music per series: a track whose file name contains one of these words is preferred (music/ folder).
+SERIES_MUSIC = {
+    "temple": "Grey Room", "lost": "Grey Room", "places": "Grey Room",
+    "myth": "Obon Fog|Event Horizon|Laniakea",
+    "festival": "Floating Lanterns|Drifting Memories",
+    "games": "From Here on In|Pulsar", "gamenews": "From Here on In|Pulsar",
+}
+
 SERIES: dict[str, dict] = {
     "festival": dict(tag="#IndianFestivals", name="Festival Secrets", cta="Follow for more secrets behind India's festivals!",
                      niches=[], match=r"festival|navratri|dussehra|dasara|diwali|deepavali|deepotsav|\bholi\b|pongal|\bonam\b|"

@@ -139,6 +139,8 @@ class Settings:
     music_file: str = "back.mp3"
     music_volume: float = 0.14
     music_ducking: bool = True
+    music_pick: str = ""            # "|"-separated words: prefer music tracks whose file name contains one (per series)
+    sfx_volume: float = 0.22        # soft whoosh on every cut + a low hit on the hook (0 = off)
     loudness_lufs: float = -14.0
 
     # --- YouTube --------------------------------------------------------------------------
@@ -265,6 +267,7 @@ class Settings:
             music_file=_env("MUSIC_FILE", d.music_file),
             music_volume=float(_env("MUSIC_VOLUME", str(d.music_volume), "SHORTS_MUSIC_VOLUME")),
             music_ducking=_bool(_env("MUSIC_DUCKING", "true")),
+            sfx_volume=float(_env("SFX_VOLUME", str(d.sfx_volume))),
             loudness_lufs=float(_env("LOUDNESS_LUFS", str(d.loudness_lufs))),
             upload=_bool(_env("UPLOAD", "true")),
             privacy=_env("YT_PRIVACY", d.privacy).lower(),
