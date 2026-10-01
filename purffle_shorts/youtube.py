@@ -20,9 +20,10 @@ log = logging.getLogger("purffle")
 SCOPE_UPLOAD = "https://www.googleapis.com/auth/youtube.upload"
 SCOPE_MANAGE = "https://www.googleapis.com/auth/youtube"
 SCOPE_ANALYTICS = "https://www.googleapis.com/auth/yt-analytics.readonly"
+SCOPE_COMMENTS = "https://www.googleapis.com/auth/youtube.force-ssl"  # post the channel's own first comment
 # Asked for on a new login: upload + playlists/channel settings + read analytics (weekly report).
 # Only upload is REQUIRED, so an older upload-only token keeps working (playlists/report are then skipped).
-REQUEST_SCOPES = [SCOPE_UPLOAD, SCOPE_MANAGE, SCOPE_ANALYTICS]
+REQUEST_SCOPES = [SCOPE_UPLOAD, SCOPE_MANAGE, SCOPE_ANALYTICS, SCOPE_COMMENTS]
 RETRY_STATUS = {500, 502, 503, 504}
 
 _lock = threading.Lock()
@@ -212,3 +213,21 @@ def upload(settings: Settings, video: Path, body: dict) -> dict:
             except Exception as e:
                 log.warning("Could not add video to playlist %s: %s", settings.playlist_id, e)
         return response
+
+
+# ------------------------------------------------------------------------------------------ first comment
+def has_own_comment(yt, video_id: str, channel_id: str) -> bool:
+    """True if the channel already commented on the video (1 quota unit)."""
+    r = yt.commentThreads().list(part="snippet", videoId=video_id, maxResults=50, order="time").execute()
+    for item in r.get("items", []):
+        top = ((item.get("snippet") or {}).get("topLevelComment") or {}).get("snippet") or {}
+        if (top.get("authorChannelId") or {}).get("value") == channel_id:
+            return True
+    return False
+
+
+def post_comment(yt, video_id: str, text: str) -> str:
+    """Post a top-level comment as the channel (50 quota units). Returns the comment id."""
+    body = {"snippet": {"videoId": video_id, "topLevelComment": {"snippet": {"textOriginal": text[:9000]}}}}
+    r = yt.commentThreads().insert(part="snippet", body=body).execute()
+    return r.get("id", "")

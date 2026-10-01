@@ -43,6 +43,11 @@ def main() -> int:
             log.warning("Video #%d (%s) was queued elsewhere and its file is not here - marked failed",
                         rec["id"], rec["title"])
 
+    # First comments on yesterday evening's / this morning's videos (they are public now; private ones can't be commented)
+    r = subprocess.run([sys.executable, str(ROOT / "deploy" / "post_comments.py")])
+    if r.returncode != 0:
+        log.warning("Posting first comments failed - continuing")
+
     used = studio.history.uploads_since(quota_day_start())
     left = s.daily_upload_limit - used
     # Sundays: keep one upload free for the weekly long video (weekly-video.yml runs after this)

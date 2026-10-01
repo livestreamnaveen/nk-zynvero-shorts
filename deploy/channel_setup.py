@@ -28,13 +28,14 @@ Series on this channel:
 - Temple Mysteries
 - Mythology Secrets
 - Lost Worlds of India
+- Mysterious Places of India
 - Lost Games
 - Festival Secrets
 - Weekly Deep Dives
 
 Subscribe and turn on notifications so you never miss a mystery.
 
-Narration uses an AI voice; visuals come from Pexels, Pixabay and AI-generated images. Facts are checked against web sources before publishing."""
+Narration uses an AI voice; visuals come from Wikimedia Commons, Pexels, Pixabay and AI-generated images (photo credits are in each video's description). Facts are checked against Wikipedia and web sources before publishing."""
 
 KEYWORDS = ['ancient india mysteries', 'indian temples', 'temple mysteries', 'indian mythology', 'ramayana',
             'mahabharata', 'astras', 'lost cities', 'archaeology', 'indian festivals', 'gaming history',
