@@ -8,6 +8,10 @@ from .utils import http
 
 log = logging.getLogger("purffle")
 API = "https://en.wikipedia.org/w/api.php"
+GENERIC = {"lost", "city", "cities", "ancient", "india", "indian", "hidden", "temple", "temples", "mystery", "mysteries",
+           "secret", "secrets", "history", "world", "story", "legend", "legends", "year", "years", "old", "what",
+           "why", "how", "revealed", "unearthed", "truth", "about", "game", "games", "video", "gaming", "facts",
+           "old", "beneath", "inside", "real", "from", "with", "that", "this", "part"}
 
 
 def lookup(query: str, max_chars: int = 3500) -> tuple[str, str]:
@@ -17,11 +21,16 @@ def lookup(query: str, max_chars: int = 3500) -> tuple[str, str]:
         return "", ""
     try:
         r = http().get(API, timeout=20, params={"action": "query", "list": "search", "srsearch": q,
-                                                "srlimit": 1, "format": "json"})
+                                                "srlimit": 5, "format": "json"})
         hits = r.json().get("query", {}).get("search", [])
-        if not hits:
+        # only accept an article about the SPECIFIC subject: its title must share a distinctive word with the
+        # query (generic words like "lost", "city", "ancient", "India" don't count)
+        want = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", q)} - GENERIC
+        title = next((h["title"] for h in hits
+                      if {w.lower() for w in re.findall(r"[A-Za-z]{4,}", h["title"])} & want), "")
+        if not title:
+            log.info("Wikipedia: no article specific to %r", q[:60])
             return "", ""
-        title = hits[0]["title"]
         r = http().get(API, timeout=20, params={"action": "query", "prop": "extracts", "explaintext": 1,
                                                 "titles": title, "format": "json", "redirects": 1})
         page = next(iter(r.json().get("query", {}).get("pages", {}).values()), {})

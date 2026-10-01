@@ -165,7 +165,9 @@ class Studio:
                     found = websearch.search(query, s)
                     if found:
                         sources = websearch.LAST_SOURCES[:2]
-                    wtxt, wurl = wiki.lookup(script.topic or query)
+                    wtxt, wurl = wiki.lookup(script.topic) if script.topic else ("", "")
+                    if not wtxt:
+                        wtxt, wurl = wiki.lookup(query)
                     if wtxt:
                         sources.insert(0, ("Wikipedia", wurl))
                     if found or wtxt:

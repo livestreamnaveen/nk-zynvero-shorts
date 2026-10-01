@@ -123,6 +123,13 @@ Return an empty list if none qualify."""
         topics = [str(t).strip().replace("\n", " ") for t in (f.get("topics") or []) if 20 <= len(str(t).strip()) <= 240]
         if not slug or key in planned or not (lo <= day <= hi) or not topics:
             continue
+        # double-check the date with a dedicated search: the day and month must appear together in the results
+        check = websearch.search(f"{f.get('name')} {day.year} date", s)
+        pats = [rf"\b{day.day}(st|nd|rd|th)?\s+{day:%B}", rf"{day:%B}\s+{day.day}(st|nd|rd|th)?\b",
+                rf"\b{day.day}(st|nd|rd|th)?\s+{day:%b}\b", rf"{day:%b}\.?\s+{day.day}\b"]
+        if not any(re.search(p_, check, re.I) for p_ in pats):
+            log.warning("Skipping %s: date %s not confirmed by a second search", f.get("name"), day.isoformat())
+            continue
         planned.add(key)
         keep.append(f"# planned: {key}  ({f.get('name')}, {day:%d %b %Y})")
         for lead, t in zip(LEAD_DAYS, topics[:2]):
