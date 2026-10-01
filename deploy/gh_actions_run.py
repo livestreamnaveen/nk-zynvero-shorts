@@ -80,7 +80,19 @@ def main() -> int:
     log.info("Making %d video(s)%s%s", count, f", topic: {topic}" if topic else "",
              f", source: {source}" if source else "")
     started = now_iso()
-    produced = studio.autopilot(count=count, topic=topic, source=source)
+    produced = 0
+    # One AI news Short every day ("AI Watch" series), made first so it gets the earliest publish slot today
+    if (os.getenv("AI_NEWS_DAILY", "true").lower() == "true" and not topic and not source and count > 0):
+        log.info("Picking today's AI news story ...")
+        r = subprocess.run([sys.executable, str(ROOT / "deploy" / "pick_ai_news.py")])
+        ai_file = ROOT / "data" / "ai_news_topic.txt"
+        if r.returncode == 0 and ai_file.exists():
+            ai_topic = ai_file.read_text(encoding="utf-8").strip()
+            produced += studio.autopilot(count=1, once=True, topic=ai_topic)
+            if not produced:
+                log.warning("AI news video was skipped (accuracy/quality checks); making a normal video instead")
+    if count - produced > 0:
+        produced += studio.autopilot(count=count - produced, topic=topic, source=source)
     log.info("Done: %d of %d video(s) made and scheduled", produced, count)
     write_summary(studio, started, produced, count)
     return 0 if produced else 1

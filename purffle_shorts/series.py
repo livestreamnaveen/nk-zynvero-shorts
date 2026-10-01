@@ -21,6 +21,7 @@ SERIES_MUSIC = {
     "myth": "Obon Fog|Event Horizon|Laniakea",
     "festival": "Floating Lanterns|Drifting Memories",
     "games": "From Here on In|Pulsar", "gamenews": "From Here on In|Pulsar",
+    "ainews": "Event Horizon|Pulsar|Laniakea",
 }
 
 SERIES: dict[str, dict] = {
@@ -49,6 +50,10 @@ SERIES: dict[str, dict] = {
                   niches=["forgotten gaming history and scandals", "lost and cancelled video games",
                           "hidden secrets in famous video games"],
                   match=r"atari|sega|nintendo|arcade|retro|cancel+ed|lost game|console|gaming history|easter egg"),
+    "ainews": dict(tag="#AINews", name="AI Watch", cta="Follow for the biggest AI story every day!", niches=[],
+                   match=r"(?-i:\bA\.?I\b)|artificial intelligence|openai|chatgpt|\bgemini\b|\bclaude\b|anthropic|deepseek|"
+                         r"\bllms?\b|language model|deepfake|copilot|machine learning|\bgpt-?\d|\bgrok\b|midjourney|"
+                         r"chatbot|ai model|ai agent"),
     "gamenews": dict(tag="#GamingNews", name="Gaming Now", cta="Follow for the biggest gaming news every day!", niches=[],
                      match=r"game|gaming|playstation|ps5|xbox|switch|steam|trailer|dlc|remaster"),
 }
@@ -66,6 +71,8 @@ def all_niches() -> list[str]:
 
 def pick_series(subject: str, source: str, key: str = "", title: str = "") -> str | None:
     text = f"{subject} {title}"
+    if source == "ainews" or (source == "manual" and re.search(SERIES["ainews"]["match"], subject, re.I)):
+        return "ainews"
     if re.search(SERIES["festival"]["match"], text, re.I):  # festival lines name the festival
         return "festival"
     if source == "niche":

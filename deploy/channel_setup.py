@@ -20,7 +20,7 @@ os.chdir(ROOT)
 from purffle_shorts import series, youtube  # noqa: E402
 from purffle_shorts.config import Settings, load_env  # noqa: E402
 
-DESCRIPTION = """Mysteries of ancient India, hidden secrets of Indian mythology and forgotten gaming history - one short, fact-checked story every day.
+DESCRIPTION = """Mysteries of ancient India, hidden secrets of Indian mythology, the day's biggest AI story and forgotten gaming history - short, fact-checked stories every day.
 
 New Shorts every day at 6:00 AM, 12:30 PM, 5:30 PM, 7:30 PM and 9:30 PM IST, plus an in-depth video every Sunday at 6 PM IST.
 
@@ -29,6 +29,7 @@ Series on this channel:
 - Mythology Secrets
 - Lost Worlds of India
 - Mysterious Places of India
+- AI Watch
 - Lost Games
 - Festival Secrets
 - Weekly Deep Dives
@@ -48,6 +49,7 @@ PLAYLIST_TEXT = {
     "places": "India's most mysterious natural wonders and unusual places - explained with facts.",
     "games": "Forgotten gaming history: scandals, cancelled games and secrets hidden in famous games.",
     "gamenews": "The biggest gaming news, explained in under a minute.",
+    "ainews": "The biggest artificial-intelligence story of the day - breaches, launches and records - explained in under a minute, with sources.",
     "festival": "The stories, meanings and surprising traditions behind India's festivals.",
     series.WEEKLY_KEY: "One in-depth video every Sunday on what's trending, explained with facts.",
 }
