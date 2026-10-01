@@ -229,6 +229,7 @@ Language: {lang} for narration, title, hook_text and description. search_query a
 - Narration is spoken by a voice: no emojis, hashtags, labels, brackets or stage directions.
 - search_query: 2-4 English words naming something VISIBLE that a stock-footage site (Pexels) really has: an object, place, animal, landscape or action (e.g. "octopus underwater", "old library books", "Hindu temple carvings", "Indian sage meditating", "oil lamps diya"). Never names of people, characters, events or organisations; never abstract ideas ("redemption", "devotion", "awakening", "mystery"). For Indian topics include "Indian" or "India".
 - image_prompt: one vivid English sentence for an AI image of exactly this scene: name the specific subject and show the right era, place, culture, clothing and setting (e.g. "Sage Valmiki in saffron robes writing on palm leaves in an ancient Indian forest ashram at dawn"). No text or letters, no gore.
+- The subject must be a documented fact or a well-known documented mystery. Never build a video on a speculative or fringe claim (one the sources only say "may", "might" or "some researchers suggest"), and never present a legend or a hypothesis as a discovery.
 - ANGLE: build the whole video around ONE specific surprising, little-known or puzzling detail of the subject (a hidden feature, an unexplained design, a forgotten event, a record, a strange fact) and answer it with facts. Never a plain retelling of a well-known story, never a news summary. For mythology, pick the lesser-known detail (a place that still exists, a hidden meaning, a surprising link to history or science) and label legends as legends.
 - title: max 60 characters, names the specific subject and opens a curiosity gap: a question or a surprising claim (e.g. "Who Built This Sahara Fortress?", "The Temple Whose Wheels Tell Time"). Honest and factual, no clickbait lies, no hashtags, no quotes.
 - hook_text: max 6 words shown on screen from second 0: a question or a surprising claim that makes the viewer stay (e.g. "This temple tells time?").
@@ -278,9 +279,12 @@ def theme_hashtag(subject: str, source: str) -> str:
     return "#DidYouKnow"
 
 
-def arrange_hashtags(tags: list[str], subject: str, source: str, limit: int = 6) -> list[str]:
+def arrange_hashtags(tags: list[str], subject: str, source: str, limit: int = 6, theme: str = "") -> list[str]:
     """Order: topic tag, theme tag, 2 more topic tags, #shorts #short (YouTube shows the first 3 above the title)."""
-    theme = theme_hashtag(subject, source)
+    known = {t.lower() for _, t in THEME_HASHTAGS} | {t.lower() for t in SOURCE_HASHTAGS.values()}
+    if theme:  # series theme wins; drop any other automatic theme tag added earlier
+        tags = [t for t in tags if t.lower() not in known]
+    theme = theme or theme_hashtag(subject, source)
     topic = [t for t in tags if t.lower() not in ("#shorts", "#short", theme.lower())]
     out, seen = [], set()
     for t in topic[:1] + [theme] + topic[1:3] + ["#shorts", "#short"]:

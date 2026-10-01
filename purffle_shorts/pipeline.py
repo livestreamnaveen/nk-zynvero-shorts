@@ -170,6 +170,9 @@ class Studio:
                         wtxt, wurl = wiki.lookup(query)
                     if wtxt:
                         sources.insert(0, ("Wikipedia", wurl))
+                    if not wtxt and series.pick_series(pick.subject, pick.source) in series.PILLARS:
+                        raise RuntimeError(f"No Wikipedia article for {script.topic or query!r}; pillar topics must be "
+                                           "documented - skipped")
                     if found or wtxt:
                         subject, ctx = query, "\n\n".join(x for x in (found, wtxt) if x)
                         script = write_script(self.llm, subject, s, source=pick.source,
@@ -233,6 +236,8 @@ class Studio:
                 script.title = series.series_title(script.title, series_key, episode)
                 cta = "Part 2 tomorrow - follow so you don't miss it!" if is_part1 else series.SERIES[series_key]["cta"]
                 s = s.with_overrides(end_cta=cta)
+                script.hashtags = arrange_hashtags(script.hashtags, pick.subject, pick.source,
+                                                   theme=series.SERIES[series_key]["tag"])
                 log.info("Series: %s #%d", series.SERIES[series_key]["name"], episode)
 
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -329,8 +334,9 @@ class Studio:
         *narr, title = lines
         for sc, t in zip(script.scenes, narr):
             sc.narration = clean_narration(t) or sc.narration
-        if title.strip() and len(title) <= 90:
-            script.title = title.strip()
+        title = title.strip()
+        if title and len(title) <= 65 and not title.endswith(".") and title != script.title:
+            script.title = title
         still = [p for p in verify.unsupported([sc.narration for sc in script.scenes] + [script.title], ctx, allowed)
                  if p[1]]
         if not still:

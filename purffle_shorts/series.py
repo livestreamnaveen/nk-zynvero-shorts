@@ -16,27 +16,27 @@ from pathlib import Path
 log = logging.getLogger("purffle")
 
 SERIES: dict[str, dict] = {
-    "festival": dict(name="Festival Secrets", cta="Follow for more secrets behind India's festivals!",
+    "festival": dict(tag="#IndianFestivals", name="Festival Secrets", cta="Follow for more secrets behind India's festivals!",
                      niches=[], match=r"festival|navratri|dussehra|dasara|diwali|deepavali|deepotsav|holi|pongal|onam|"
                                      r"durga puja|ganesh chaturthi|chhath|sankranti|garba|janmashtami|shivaratri"),
-    "temple": dict(name="Temple Mysteries", cta="Follow for a new temple mystery every day!",
+    "temple": dict(tag="#IndianTemples", name="Temple Mysteries", cta="Follow for a new temple mystery every day!",
                    niches=["mysteries of ancient Indian temples"],
                    match=r"temple|mandir|kovil|gopuram|konark|meenakshi|kailasa|khajuraho|brihadeeswara|jagannath|"
                          r"virupaksha|padmanabha|somnath|kedarnath|ellora|ajanta"),
-    "myth": dict(name="Mythology Secrets", cta="Follow for more hidden secrets of Indian mythology!",
+    "myth": dict(tag="#IndianMythology", name="Mythology Secrets", cta="Follow for more hidden secrets of Indian mythology!",
                  niches=["hidden secrets and lesser-known details in Indian mythology",
                          "legendary weapons and astras in Indian mythology"],
                  match=r"mytholog|ramayan|mahabharat|bhagavad|\bgita\b|\bastras?\b|krishna|\brama\b|shiva|vishnu|hanuman|"
                        r"arjun|karna|bhishma|ravana|valmiki|vyasa|vedic|\bvedas?\b|puran|\bdeit|goddess|\bsage\b|rishi"),
-    "lost": dict(name="Lost Worlds of India", cta="Follow for more lost worlds of ancient India!",
+    "lost": dict(tag="#AncientIndia", name="Lost Worlds of India", cta="Follow for more lost worlds of ancient India!",
                  niches=["lost cities and ancient ruins of India", "unsolved archaeological mysteries of ancient India"],
                  match=r"ruins?\b|lost city|harappa|mohenjo|indus valley|dwarka|archaeolog|excavat|stepwell|"
                        r"ancient india|vijayanagara|hampi|nalanda|fort\b"),
-    "games": dict(name="Lost Games", cta="Follow for more forgotten gaming history!",
+    "games": dict(tag="#GamingHistory", name="Lost Games", cta="Follow for more forgotten gaming history!",
                   niches=["forgotten gaming history and scandals", "lost and cancelled video games",
                           "hidden secrets in famous video games"],
                   match=r"atari|sega|nintendo|arcade|retro|cancel+ed|lost game|console|gaming history|easter egg"),
-    "gamenews": dict(name="Gaming Now", cta="Follow for the biggest gaming news every day!", niches=[],
+    "gamenews": dict(tag="#GamingNews", name="Gaming Now", cta="Follow for the biggest gaming news every day!", niches=[],
                      match=r"game|gaming|playstation|ps5|xbox|switch|steam|trailer|dlc|remaster"),
 }
 PILLARS = ("temple", "myth", "lost", "games")      # series that may become two-parters
