@@ -3,6 +3,27 @@
 
 # === MY TOPICS ===
 # Your own lines go here. Tip: '@YYYY-MM-DD topic' waits until that date, then is made first.
+@2026-10-02 Kailasa Temple at Ellora: how a whole temple was carved top-down out of a single rock
+@2026-10-02 Roopkund skeleton lake: the archaeological mystery of hundreds of skeletons in a Himalayan lake and what DNA revealed
+@2026-10-02 The Atari E.T. burial: the landfill legend of buried game cartridges that was dug up in 2014 (gaming history)
+@2026-10-03 Lepakshi temple's hanging pillar: the Andhra Pradesh temple pillar that does not fully touch the floor
+@2026-10-03 Barbarika in the Mahabharata: the warrior who could end the Kurukshetra war in one minute (Khatu Shyam)
+@2026-10-03 MissingNo. in Nintendo's Pokemon Red and Blue: the glitch Pokemon that became gaming history
+@2026-10-04 Virupaksha Temple at Hampi: the inverted shadow of the tower that appears like a pinhole camera image
+@2026-10-04 Lothal: ancient India's Harappan dockyard, one of the earliest in the world (archaeology)
+@2026-10-04 Duke Nukem Forever: the game that took about 15 years to release (gaming history)
+@2026-10-05 Vittala Temple at Hampi: the stone pillars that ring like musical instruments
+@2026-10-05 Ashwatthama in the Mahabharata: the legend of the immortal wanderer and his curse
+@2026-10-05 The Half-Life 2 source code leak of 2003 and how it was traced (gaming history)
+@2026-10-06 Ramappa Temple: the UNESCO World Heritage temple whose roof bricks are said to float on water
+@2026-10-06 Dholavira: how this Harappan city of ancient India engineered water in the desert (archaeology)
+@2026-10-06 Myth vs fact in gaming history: did the arcade game Space Invaders really cause a coin shortage in Japan?
+@2026-10-07 Padmanabhaswamy Temple: the temple vault that has never been opened
+@2026-10-07 Pushpaka Vimana in the Ramayana: what Valmiki's text actually says about the flying chariot
+@2026-10-07 The Konami Code: how a cheat code from a Nintendo game became pop culture (gaming history)
+@2026-10-08 The Iron Pillar of Delhi: ancient India's iron pillar that has barely rusted in about 1,600 years
+@2026-10-08 Muziris: ancient India's lost Roman-era trading port on the Kerala coast (archaeology)
+@2026-10-08 Sudarshana Chakra: what the Puranas and the Mahabharata actually say about Vishnu's discus
 
 # === AUTO: festivals (added automatically before each Indian festival; @date = made on/after that day) ===
 # planned: navratri-2026

@@ -147,6 +147,14 @@ class Studio:
                 if is_part1 or is_part2:
                     s = s.with_overrides(extra_prompt=series.PART1_RULES if is_part1 else series.PART2_RULES)
                     log.info("Two-parter: writing part %d", 1 if is_part1 else 2)
+                else:
+                    fmt, rules = series.pick_format(series_key, random.random())
+                    if fmt:
+                        s = s.with_overrides(extra_prompt=rules)
+                        log.info("Format: %s", fmt)
+                # evergreen topics from topics.txt (MY TOPICS, festivals) are told as facts/stories, not as news
+                if style is None and pick.source == "file" and series_key not in (None, "gamenews"):
+                    style = random.choice(["facts", "story"])
                 # WEB_SEARCH: give the LLM live facts. Specific topics are searched up front; broad niches
                 # are searched after the LLM has chosen a specific topic, then the script is rewritten.
                 if s.web_search and self.llm and pick.source != "niche":

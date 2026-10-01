@@ -17,8 +17,8 @@ log = logging.getLogger("purffle")
 
 SERIES: dict[str, dict] = {
     "festival": dict(tag="#IndianFestivals", name="Festival Secrets", cta="Follow for more secrets behind India's festivals!",
-                     niches=[], match=r"festival|navratri|dussehra|dasara|diwali|deepavali|deepotsav|holi|pongal|onam|"
-                                     r"durga puja|ganesh chaturthi|chhath|sankranti|garba|janmashtami|shivaratri"),
+                     niches=[], match=r"festival|navratri|dussehra|dasara|diwali|deepavali|deepotsav|\bholi\b|pongal|\bonam\b|"
+                                     r"durga puja|durga ashtami|ashtami|navami|ganesh chaturthi|chhath|sankranti|garba|janmashtami|shivaratri"),
     "temple": dict(tag="#IndianTemples", name="Temple Mysteries", cta="Follow for a new temple mystery every day!",
                    niches=["mysteries of ancient Indian temples"],
                    match=r"temple|mandir|kovil|gopuram|konark|meenakshi|kailasa|khajuraho|brihadeeswara|jagannath|"
@@ -53,8 +53,7 @@ def all_niches() -> list[str]:
 
 def pick_series(subject: str, source: str, key: str = "", title: str = "") -> str | None:
     text = f"{subject} {title}"
-    part2 = subject.startswith("Part 2 of ")
-    if (key.startswith("file:@") and not part2) or re.search(SERIES["festival"]["match"], text, re.I):
+    if re.search(SERIES["festival"]["match"], text, re.I):  # festival lines name the festival
         return "festival"
     if source == "niche":
         for k, s in SERIES.items():
@@ -114,3 +113,27 @@ def queue_part2(topics_file: str, part1_title: str, part2_topic: str, when: date
     lines.insert(i, line)
     p.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return line
+
+
+FORMAT_RATE = 0.25   # share of pillar Shorts written in an engagement format
+MYTH_FACT_RULES = """
+FORMAT - Myth vs Fact: scene 1 states a popular belief about this subject as a punchy claim or question
+("Everyone says ...?"); the next scenes reveal what the research notes actually show, with facts; the last scene
+lands the truth and asks viewers to comment whether they believed the myth. Use ONLY a misconception that the
+research notes themselves mention or correct; if they mention none, write a normal fact video instead.
+hook_text: the myth as a question."""
+GUESS_PLACE_RULES = """
+FORMAT - Guess the Place: scene 1 asks "Can you guess where this is?" and describes one striking visual clue
+WITHOUT naming the place; the middle scenes give factual clues (era, builder, a unique feature) still without the
+name; the place is named only in the last scene, which asks viewers if they guessed right. hook_text:
+"Guess where this is?". The title must not reveal the name (e.g. "Can You Guess This Temple?"). Scene 1's
+search_query and image_prompt must show the place itself."""
+
+
+def pick_format(series_key: str | None, rnd: float) -> tuple[str, str]:
+    """-> (format name, extra prompt rules) for pillar Shorts; ("", "") for a normal video."""
+    if series_key not in PILLARS or rnd >= FORMAT_RATE:
+        return "", ""
+    if series_key in ("temple", "lost") and rnd < FORMAT_RATE / 2:
+        return "guess-the-place", GUESS_PLACE_RULES
+    return "myth-vs-fact", MYTH_FACT_RULES
