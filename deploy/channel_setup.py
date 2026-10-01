@@ -44,6 +44,7 @@ PLAYLIST_TEXT = {
     "temple": "Hidden engineering, legends and unexplained details of India's ancient temples.",
     "myth": "Lesser-known secrets, weapons and stories from Indian mythology - legends labelled as legends.",
     "lost": "Lost cities, ruins and archaeological mysteries of ancient India.",
+    "places": "India's most mysterious natural wonders and unusual places - explained with facts.",
     "games": "Forgotten gaming history: scandals, cancelled games and secrets hidden in famous games.",
     "gamenews": "The biggest gaming news, explained in under a minute.",
     "festival": "The stories, meanings and surprising traditions behind India's festivals.",

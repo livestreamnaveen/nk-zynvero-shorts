@@ -24,6 +24,32 @@
 @2026-10-08 The Iron Pillar of Delhi: ancient India's iron pillar that has barely rusted in about 1,600 years
 @2026-10-08 Muziris: ancient India's lost Roman-era trading port on the Kerala coast (archaeology)
 @2026-10-08 Sudarshana Chakra: what the Puranas and the Mahabharata actually say about Vishnu's discus
+@2026-10-09 Lonar Crater Lake in India: the lake formed by a meteorite impact whose water once turned pink
+@2026-10-09 Ganesha writing the Mahabharata with his broken tusk: what the Mahabharata's opening says
+@2026-10-09 Nintendo began in 1889 as a playing card company in Kyoto (gaming history)
+@2026-10-10 Magnetic Hill in Ladakh: why cars seem to roll uphill (an optical illusion)
+@2026-10-10 Hanuman carrying the Dronagiri mountain: what Valmiki's Ramayana says about the Sanjeevani herb
+@2026-10-10 The Nintendo Game Boy that survived a bombing in the Gulf War and still works (gaming history)
+@2026-10-11 Kuldhara: the Rajasthan village abandoned overnight, and the legend versus the history
+@2026-10-11 Tetris was created in the Soviet Union by Alexey Pajitnov in 1984 (gaming history)
+@2026-10-11 Living root bridges of Meghalaya: bridges grown from rubber fig tree roots over generations
+@2026-10-12 Shani Shingnapur: the village in Maharashtra where houses traditionally have no doors
+@2026-10-12 Ram Setu (Adam's Bridge): the Ramayana legend versus what geologists say
+@2026-10-12 Street Fighter II: how combos began as an unintended bug (gaming history)
+@2026-10-13 Jatinga in Assam: the valley where birds mysteriously fall at night
+@2026-10-13 PlayStation 2: how it became one of the best-selling game consoles ever (gaming history)
+@2026-10-13 Draupadi's Akshaya Patra: the never-empty vessel in the Mahabharata
+@2026-10-14 Loktak Lake: Keibul Lamjao, the world's only floating national park
+@2026-10-14 Why Ravana has ten heads: what the Ramayana and later traditions say
+@2026-10-14 Why Nintendo's Mario is named Mario: the warehouse landlord story (gaming history)
+@2026-10-15 Chand Baori stepwell in Rajasthan: thousands of steps carved more than 1,000 years ago (archaeology)
+@2026-10-15 Kumbhalgarh fort wall: the Great Wall of India in Rajasthan
+@2026-10-15 Mawsynram in Meghalaya: one of the wettest places on Earth
+@2026-10-16 The Atari 2600 Pac-Man port: why the arcade hit flopped at home (gaming history)
+@2026-10-16 Kumbhakarna in the Ramayana: why Ravana's brother slept for months
+@2026-10-16 Borra Caves in Andhra Pradesh: limestone caves formed over millions of years
+@2026-10-17 Mahishasura in the Devi Mahatmya: the buffalo demon Durga defeated, before Navratri's final days
+@2026-10-17 Sega vs Nintendo: the 1990s console war that shaped gaming history
 
 # === AUTO: festivals (added automatically before each Indian festival; @date = made on/after that day) ===
 # planned: navratri-2026
