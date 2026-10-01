@@ -145,6 +145,20 @@ def _plain(html: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html or "")).strip()
 
 
+_GENERIC_NAME = {"temple", "temples", "ancient", "india", "indian", "hindu", "fort", "city", "cave", "caves", "lost",
+                 "ruins", "mystery", "hidden", "great", "old", "the", "and", "with", "from", "sri", "shri", "mandir",
+                 "palace", "lake", "river", "hill", "valley", "village", "town", "state", "district", "festival"}
+
+
+def _names_subject(item: MediaItem, subject: str) -> bool:
+    """True if the photo's own title/description names the subject (a distinctive word such as "Kailasa" or "Ellora")."""
+    want = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", subject or "")} - _GENERIC_NAME
+    if not want:
+        return True
+    have = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", (item.extra or {}).get("desc", ""))}
+    return bool(want & have)
+
+
 def commons_photos(query: str, landscape: bool = False, limit: int = 30) -> list[MediaItem]:
     """Real photos of named places/monuments from Wikimedia Commons, only freely reusable licences
     (CC BY, CC BY-SA, CC0, public domain); never NC/ND. Each keeps its own author + licence for the credits."""
@@ -425,6 +439,8 @@ class Visuals:
                 qs = [x for x in dict.fromkeys([f"{base} {simplify_query(query)}".strip(), base]) if x]
             for q in qs:
                 cand = self._search(source, q)
+                if source == "commons":  # the photo must be of THIS place, not any temple that matched a word
+                    cand = [c for c in cand if _names_subject(c, self.topic or topic)]
                 item = self._claim(cand, need)
                 if not item:
                     continue
