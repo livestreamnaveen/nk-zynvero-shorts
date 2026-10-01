@@ -317,7 +317,9 @@ class Studio:
             raise RuntimeError("Fact-check had to use the backup model; video skipped to keep accuracy")
         allowed = f"{subject} {datetime.now().year}"
         lines = [sc.narration for sc in script.scenes] + [script.title]
-        probs = [p for p in verify.unsupported(lines, ctx, allowed) if p[1] or len(p[2]) >= 2]
+        tidx = len(lines) - 1  # titles are Title Case, so only their numbers are checked
+        probs = [(i, n, [] if i == tidx else b) for i, n, b in verify.unsupported(lines, ctx, allowed)]
+        probs = [p for p in probs if p[1] or len(p[2]) >= 2]
         if not probs:
             log.info("Accuracy check: every number and name is in the sources")
             return script
