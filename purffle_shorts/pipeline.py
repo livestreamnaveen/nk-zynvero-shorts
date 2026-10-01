@@ -327,7 +327,7 @@ class Studio:
         probs = [p for p in probs if p[1] or len(p[2]) >= 2]
         if not probs:
             log.info("Accuracy check: every number and name is in the sources")
-            return script
+            return self._judge(script, ctx, subject)
         log.info("Accuracy check: %d line(s) have details not in the sources: %s", len(probs),
                  "; ".join(f"{i + 1}: {', '.join(n + b)}" for i, n, b in probs))
         lines = verify.repair(self.llm, lines, ctx, probs)
@@ -341,7 +341,7 @@ class Studio:
                  if p[1]]
         if not still:
             log.info("Accuracy check: repaired")
-            return script
+            return self._judge(script, ctx, subject)
         idx = [i for i, _, _ in still]
         title_bad = len(script.scenes) in idx
         body = [i for i in idx if i < len(script.scenes)]
@@ -350,6 +350,30 @@ class Studio:
                 f"{i + 1}: {', '.join(n)}" for i, n, _ in still) + "); video skipped to keep accuracy")
         dropped = script.scenes.pop(body[0])
         log.info("Accuracy check: removed a line with an unsupported number: %s", dropped.narration)
+        return self._judge(script, ctx, subject)
+
+    def _judge(self, script: Script, ctx: str, subject: str) -> Script:
+        """Strict editor review: any unsupported, speculative or misattributed claim -> fix by removing that line
+        (only if it is not the hook and enough lines remain); a flagged title/description -> the video is skipped."""
+        lines = [sc.narration for sc in script.scenes]
+        try:
+            flags = verify.judge(self.llm, f"{script.topic} ({subject})", lines, script.title, script.description, ctx)
+        except Exception as e:
+            raise RuntimeError(f"Editor review failed ({e}); video skipped to keep accuracy")
+        if self.llm.fallback_used:
+            raise RuntimeError("Editor review used the backup model; video skipped to keep accuracy")
+        if not flags:
+            log.info("Editor review: approved")
+            return script
+        log.info("Editor review flagged: %s", "; ".join(f"{i}: {r}" for i, r in flags))
+        meta = [i for i, _ in flags if i.upper().startswith(("TITLE", "DESC"))]
+        idx = sorted({int(m.group(1)) - 1 for i, _ in flags for m in [re.match(r"L(\d+)", i.upper())] if m}, reverse=True)
+        if meta or 0 in idx or len(idx) > 2 or len(script.scenes) - len(idx) < 5:
+            raise RuntimeError("Editor review found inaccurate claims (" + "; ".join(f"{i}: {r}" for i, r in flags)
+                               + "); video skipped")
+        for k in idx:
+            if 0 <= k < len(script.scenes):
+                log.info("Editor review: removed line %d: %s", k + 1, script.scenes.pop(k).narration)
         return script
 
     # ------------------------------------------------------------------ uploading

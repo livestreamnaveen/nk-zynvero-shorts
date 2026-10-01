@@ -66,3 +66,31 @@ Return JSON: {{"lines": {{"<line number>": "rewritten line", ...}}}}"""
     except Exception as e:
         log.warning("Accuracy repair failed: %s", e)
         return lines
+
+
+def judge(llm, subject: str, lines: list[str], title: str, description: str, notes: str) -> list[tuple[str, str]]:
+    """Final strict review before rendering. Returns [(item, reason)] for anything NOT clearly supported by the notes
+    for THIS subject (unsupported, speculative presented as fact, or a detail that belongs to a different place,
+    person, event or game). Empty list = approved. Raises on LLM failure (the caller then skips the video)."""
+    items = [f"L{i + 1}: {t}" for i, t in enumerate(lines)] + [f"TITLE: {title}", f"DESCRIPTION: {description}"]
+    user = f"""Subject of the video: {subject}
+
+Research notes:
+{notes[:6000]}
+
+Items to review:
+""" + "\n".join(items) + """
+
+You are a strict editor. For EACH item decide if every claim in it is clearly supported by the research notes
+(or is basic common knowledge) AND is about this subject. Flag an item if it:
+- states something the notes do not support, or a different number/date/name than the notes,
+- presents a guess, legend or hypothesis as established fact,
+- attributes to this subject a detail the notes say belongs to a different place, person, family, event or game,
+- exaggerates (e.g. "only one ever made" when the notes say "only one survives").
+Return JSON: {"flags": [{"item": "L3", "reason": "short reason"}]}  (empty list if everything is accurate)"""
+    data = llm.complete_json("You are a meticulous fact-checking editor. Reply with a single JSON object.", user, {})
+    out = []
+    for f in data.get("flags") or []:
+        if isinstance(f, dict) and str(f.get("item", "")).strip():
+            out.append((str(f["item"]).strip(), str(f.get("reason", "")).strip()))
+    return out
