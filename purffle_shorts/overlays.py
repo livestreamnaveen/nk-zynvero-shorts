@@ -462,6 +462,32 @@ def write_ass(settings: Settings, style: CapStyle, family: str, chunks: list[Chu
     return dest
 
 
+def location_png(settings: Settings, font_path: Path | None, text: str, dest: Path) -> tuple[Path, int]:
+    """A small "map pin + PLACE, STATE" tag shown under the hook (drawn, so no emoji font is needed)."""
+    W, H = settings.width, settings.height
+    size = int(min(W, H) * 0.045)
+    font = load_font(str(font_path) if font_path else None, size)
+    text = text.upper()
+    while font.getlength(text) > W * 0.70 and size > 20:
+        size = int(size * 0.9)
+        font = load_font(str(font_path) if font_path else None, size)
+    ascent, descent = font.getmetrics()
+    pad, pin = int(size * 0.45), int(size * 0.9)
+    tw = int(font.getlength(text)) + 3 * pad + pin
+    th = ascent + descent + 2 * pad
+    img = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((0, 0, tw - 1, th - 1), radius=th // 2, fill=(255, 255, 255, 235))
+    # map pin: red circle with a point underneath and a white dot
+    cx, cy, r = pad + pin // 2, th // 2 - pin // 6, pin // 2
+    d.polygon([(cx - r * 0.75, cy + r * 0.45), (cx + r * 0.75, cy + r * 0.45), (cx, cy + r * 1.55)], fill=(229, 57, 53, 255))
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(229, 57, 53, 255))
+    d.ellipse((cx - r * 0.38, cy - r * 0.38, cx + r * 0.38, cy + r * 0.38), fill=(255, 255, 255, 255))
+    d.text((2 * pad + pin, pad + ascent), text, font=font, anchor="ls", fill=(20, 20, 20, 255))
+    img.save(dest)
+    return dest, int(H * 0.29)
+
+
 # ------------------------------------------------------------------------------------------ plan
 @dataclass
 class OverlayPlan:
@@ -473,11 +499,14 @@ class OverlayPlan:
     watermark: tuple[Path, int] | None = None
     cta: tuple[Path, int] | None = None
     cta_from: float = 0.0
+    location: tuple[Path, int] | None = None   # (png, y) "PLACE, STATE" tag during the opening seconds
+    location_until: float = 0.0
     ass: Path | None = None                    # subtitles file (ass)
     fonts_dir: Path | None = None
 
 
-def build_overlays(settings: Settings, chunks: list[Chunk], total: float, hook_text: str, work: Path) -> OverlayPlan:
+def build_overlays(settings: Settings, chunks: list[Chunk], total: float, hook_text: str, work: Path,
+                   location: str = "") -> OverlayPlan:
     style = CAPTION_STYLES.get(settings.caption_style, CAPTION_STYLES["bold"])
     if not settings.caption_uppercase and style.font == "anton":
         style = replace(style, font="sans")
@@ -506,4 +535,11 @@ def build_overlays(settings: Settings, chunks: list[Chunk], total: float, hook_t
         plan.watermark = watermark_png(settings, ui_font, settings.watermark_text, work / "watermark.png")
     if cta_text:
         plan.cta, plan.cta_from = cta_png(settings, ui_font, cta_text, work / "cta.png"), cta_from
+    if location and settings.height > settings.width:
+        png, y = location_png(settings, ui_font, location, work / "location.png")
+        if plan.hook:  # sit just under the hook box, however many lines it has
+            with Image.open(plan.hook[0]) as im:
+                y = plan.hook[1] + im.height + int(settings.height * 0.015)
+        plan.location = (png, y)
+        plan.location_until = min(5.0, total * 0.4)
     return plan

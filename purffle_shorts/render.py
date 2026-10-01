@@ -138,7 +138,7 @@ def pick_music(settings: Settings) -> Path | None:
 def build_sfx(cuts: list[float], total: float, work: Path) -> Path | None:
     """One audio track of sound effects, made from scratch (no downloads, no copyright): a low "boom" under the hook
     at the start and a soft air whoosh peaking on every cut between scenes."""
-    out = (work / "sfx.wav").resolve()
+    out = (work / "sfx.flac").resolve()  # flac keeps the stereo channel layout (wav headers can lose it)
     cuts = [c for c in cuts if 0.4 < c < total - 0.3]
     hit = "aevalsrc='0.9*sin(2*PI*(45+90*exp(-9*t))*t)*exp(-5*t)':s=48000:d=0.9"
     whoosh = ("anoisesrc=d=0.5:c=pink:a=0.5:r=48000:seed=11,highpass=f=350,lowpass=f=4500,"
@@ -221,6 +221,14 @@ def compose(settings: Settings, segments: list[Path], lengths: list[float], voic
                      f"fade=t=out:st={max(0.0, u - 0.3):.3f}:d=0.3:alpha=1[hook]")
             overlay("hook", f"x=(W-w)/2:y={y}:eof_action=pass:format=auto", "vhook")
             idx += 1
+        if plan.location:
+            png, y = plan.location
+            u = plan.location_until
+            inputs += ["-framerate", str(F), "-loop", "1", "-t", f"{u:.3f}", "-i", str(png.resolve())]
+            f.append(f"[{idx}:v]format=rgba,fade=t=in:st=0.3:d=0.3:alpha=1,"
+                     f"fade=t=out:st={max(0.0, u - 0.4):.3f}:d=0.4:alpha=1[loc]")
+            overlay("loc", f"x=(W-w)/2:y={y}:eof_action=pass:format=auto", "vloc")
+            idx += 1
         if plan.watermark:
             png, y = plan.watermark
             inputs += ["-i", str(png.resolve())]
@@ -257,9 +265,10 @@ def compose(settings: Settings, segments: list[Path], lengths: list[float], voic
     else:
         f.append("[v0]anull[mix]")
     if sfx_i is not None:
-        f.append(f"[{sfx_i}:a]aresample=48000,aformat=channel_layouts=stereo,volume={settings.sfx_volume:.3f}[fx]")
+        f.append(f"[{sfx_i}:a]pan=stereo|c0=c0|c1=c1,aresample=48000,volume={settings.sfx_volume:.3f}[fx]")
         f.append("[mix][fx]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[mixfx]")
-        f.append(f"[mixfx]loudnorm=I={settings.loudness_lufs}:TP=-1.5:LRA=11,aresample=48000[aout]")
+        f.append(f"[mixfx]loudnorm=I={settings.loudness_lufs}:TP=-1.5:LRA=11,aresample=48000,"
+                 "aformat=sample_fmts=fltp:channel_layouts=stereo[aout]")
     else:
         f.append(f"[mix]loudnorm=I={settings.loudness_lufs}:TP=-1.5:LRA=11,aresample=48000[aout]")
 

@@ -106,6 +106,38 @@ def commons_subject(sources: list[tuple[str, str]], fallback: str) -> str:
     return " ".join((caps if len(caps) >= 2 else words)[:3])
 
 
+LOCATION_SERIES = {"temple", "lost", "places"}  # one real place: show "PLACE, STATE" on screen
+INDIAN_STATES = [
+    "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana",
+    "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya",
+    "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
+    "Uttar Pradesh", "Uttarakhand", "West Bengal", "Andaman and Nicobar Islands", "Chandigarh", "Delhi",
+    "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry", "Dadra and Nagar Haveli and Daman and Diu"]
+
+
+def place_tag(ctx: str) -> str:
+    """"Town, State" for the on-screen location tag, read only from the Wikipedia article's opening (never guessed).
+    Returns just the state when the town isn't clear, or "" when the article doesn't name an Indian state."""
+    m = re.search(r"- Wikipedia, ([^:\n]+): ([\s\S]{0,900})", ctx or "")
+    if not m:
+        return ""
+    title, lead = m.group(1), m.group(2)
+    hits = [(lead.find(st), st) for st in INDIAN_STATES if re.search(rf"\b{re.escape(st)}\b", lead)]
+    if not hits:
+        return ""
+    pos, state = min(hits)
+    before = lead[:pos]
+    towns = []
+    tm = re.search(r",\s*([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)$", title.strip())  # "Kailasa Temple, Ellora"
+    if tm:
+        towns.append(tm.group(1))
+    towns += re.findall(r"\b(?:town|village|city)\s+of\s+([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)", before)
+    towns += re.findall(r"\b(?:in|at|near)\s+(?:the\s+)?([A-Z][a-z]+(?:\s[A-Z][a-z]+)?),", before)
+    towns = [t for t in towns if t not in INDIAN_STATES and t not in ("India", "South India", "North India")
+             and not re.search(r"District|Taluk|Mandal|Tehsil|Temple|Cave|Fort", t)]
+    return f"{towns[0]}, {state}" if towns else state
+
+
 class Studio:
     def __init__(self, settings: Settings):
         self.s = settings
@@ -210,7 +242,8 @@ class Studio:
                 if self.llm:
                     wps = s.speech_wps * 1.05 if s.speech_wps else 3.1  # small margin: voices vary a little
                     need_words = int(s.min_seconds * wps) if s.min_seconds else 0
-                    max_words = int(s.target_seconds * (s.speech_wps or 2.6) * 1.35)  # prompt asks <=1.3x; small slack
+                    slack = 1.2 if s.height > s.width else 1.35  # prompt asks <=1.15x (Shorts) / 1.3x; small slack
+                    max_words = int(s.target_seconds * (s.speech_wps or 2.6) * slack)
                     def _rank(sc):
                         w = len(sc.narration.split())
                         return (w < need_words or w > max_words, len(quality_issues(sc)), abs(w - (need_words + max_words) / 2))
@@ -291,7 +324,10 @@ class Studio:
             media = visuals.for_scenes(jobs, script.topic, work / "media")
 
             chunks = caption_chunks(speech.words, s.caption_max_words, total=total)
-            plan = build_overlays(s, chunks, total, script.hook_text, work)
+            where = place_tag(ctx if not script_file else "") if series_key in LOCATION_SERIES else ""
+            if where:
+                log.info("Location tag: %s", where)
+            plan = build_overlays(s, chunks, total, script.hook_text, work, location=where)
             video = folder / "short.mp4"
             render_video(s, media, [st.duration for st in timeline], speech.audio, total, plan, video, work)
 

@@ -195,7 +195,7 @@ def build_prompt(subject: str, style: str, settings: Settings, avoid: list[str],
     shorts = settings.height > settings.width
     # Shorts: a new visual every ~3 seconds keeps viewers watching; landscape chapters keep calmer ~5.5 s cuts
     n_scenes = max(6, min(14, round(settings.target_seconds / 3.2))) if shorts else max(4, min(10, round(settings.target_seconds / 5.5)))
-    max_words = int(words * 1.3)
+    max_words = int(words * (1.15 if settings.height > settings.width else 1.3))  # Shorts: keep them tight
     per_scene = -(-words // n_scenes)  # words each scene needs so the total reaches the target
     pace_rule = (f"Every scene's narration is ONE punchy sentence of {per_scene}-{per_scene + 4} words (a new visual "
                  f"every ~3 seconds)." if shorts else
