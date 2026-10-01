@@ -192,9 +192,14 @@ def pick_style(settings: Settings, source: str) -> str:
 def build_prompt(subject: str, style: str, settings: Settings, avoid: list[str], context: str = "") -> tuple[str, str]:
     lang = LANGUAGES.get(settings.language, settings.language)
     words = int(settings.target_seconds * (getattr(settings, "speech_wps", 0) or WORDS_PER_SECOND))
-    n_scenes = max(4, min(10, round(settings.target_seconds / 5.5)))
+    shorts = settings.height > settings.width
+    # Shorts: a new visual every ~3 seconds keeps viewers watching; landscape chapters keep calmer ~5.5 s cuts
+    n_scenes = max(6, min(14, round(settings.target_seconds / 3.2))) if shorts else max(4, min(10, round(settings.target_seconds / 5.5)))
     max_words = int(words * 1.3)
     per_scene = -(-words // n_scenes)  # words each scene needs so the total reaches the target
+    pace_rule = (f"Every scene's narration is ONE punchy sentence of {per_scene}-{per_scene + 4} words (a new visual "
+                 f"every ~3 seconds)." if shorts else
+                 f"Every scene's narration is exactly 2 full sentences totalling {per_scene}-{per_scene + 5} words.")
     system = (
         "You are a top YouTube Shorts scriptwriter and editor. You write fast, factual, highly "
         "re-watchable vertical videos. You reply with a single JSON object and nothing else."
@@ -216,8 +221,8 @@ Language: {lang} for narration, title, hook_text and description. search_query a
 
 {ctx}{avoid_block}Rules:
 - LENGTH IS MANDATORY: total narration between {words} and {max_words} words (~{settings.target_seconds} seconds spoken). Scripts outside that range are rejected.
-- Write exactly {n_scenes} scenes. Every scene's narration is exactly 2 full sentences totalling {per_scene}-{per_scene + 5} words. Count the words in each scene before replying.
-- Scene 1 is the hook: the single most surprising CONCRETE fact (a number, name, date or place), under 12 words. Never a greeting, never "In this video", never a vague question.
+- Write exactly {n_scenes} scenes. {pace_rule} Count the words in each scene before replying.
+- Scene 1 is the hook: the single most surprising CONCRETE fact (a number, name, date or place), under 12 words. Never a greeting, never "In this video", never a vague question. Scene 1's search_query and image_prompt show the most striking, instantly recognisable visual of the subject (the strongest first frame).
 - EVERY scene contains at least one concrete fact: a specific name, number, date or place. {fact_rule}
 - Never overclaim: for debated or uncertain findings say "suggests" or "may", never "proves"; never contradict the dates or facts in the sources.
 - Keep it non-political: no politicians, political parties, elections or government leaders.
@@ -304,7 +309,7 @@ def _clean_hashtag(tag: str) -> str:
     return f"#{t}" if t else ""
 
 
-MAX_SCENES = 12  # Shorts; the weekly long video raises this
+MAX_SCENES = 14  # Shorts; the weekly long video raises this
 
 
 def normalize(data: dict, subject: str, style: str, language: str) -> Script:

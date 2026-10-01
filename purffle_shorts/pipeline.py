@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import series, ffmpeg, tts, verify, websearch, wiki, youtube
+from . import series, ffmpeg, qc, tts, verify, websearch, wiki, youtube
 from .config import Settings
 from .history import History, now_iso
 from .llm import LLM, LLMConfigError
@@ -86,6 +86,24 @@ def final_description(script: Script, credits: set[str], settings: Settings) -> 
     if settings.credit_footage and credits:
         parts.append("Footage: " + ", ".join(sorted(credits)))
     return "\n\n".join(p for p in parts if p)
+
+
+REAL_PHOTO_SERIES = {"temple", "lost", "places", "festival"}  # real photos of the actual place come first
+
+
+def commons_subject(sources: list[tuple[str, str]], fallback: str) -> str:
+    """Short, named search subject for Wikimedia Commons: the matched Wikipedia article title if there is one
+    (e.g. "Kailasa temple, Ellora"), otherwise the topic's distinctive words."""
+    from urllib.parse import unquote
+    for name, url in sources or []:
+        if name == "Wikipedia" and "/wiki/" in (url or ""):
+            t = unquote(url.rsplit("/wiki/", 1)[-1]).replace("_", " ")
+            return " ".join(re.sub(r"\s*\([^)]*\)", "", t).replace(",", " ").split())
+    words = [w for w in re.findall(r"[A-Za-z']+", fallback or "")
+             if w.lower() not in {"the", "a", "an", "of", "and", "in", "on", "why", "how", "what", "who", "this",
+                                  "that", "is", "was", "were", "are", "its", "it", "to", "for", "with", "from"}]
+    caps = [w for w in words if w[0].isupper()]
+    return " ".join((caps if len(caps) >= 2 else words)[:3])
 
 
 class Studio:
@@ -266,6 +284,10 @@ class Studio:
             visuals = Visuals(s, self.history.used_media())
             if visuals.prefer_ai(f"{pick.subject} {script.topic} {script.title}"):
                 log.info("Visuals: AI images first (topic has little real stock footage)")
+            visuals.topic = commons_subject(sources, script.topic or pick.subject)
+            if series_key in REAL_PHOTO_SERIES:
+                visuals.prefer_commons(visuals.topic)
+                log.info("Visuals: real Wikimedia Commons photos first (%s)", visuals.topic)
             media = visuals.for_scenes(jobs, script.topic, work / "media")
 
             chunks = caption_chunks(speech.words, s.caption_max_words, total=total)
@@ -277,6 +299,9 @@ class Studio:
             if (info["width"], info["height"]) != s.resolution or abs(info["duration"] - total) > 0.5:
                 raise RuntimeError(f"Render check failed: got {info['width']}x{info['height']} "
                                    f"{info['duration']:.2f}s, expected {s.width}x{s.height} {total:.2f}s")
+            if s.quality_check:
+                qc.check(video, min_seconds=s.min_seconds, max_seconds=62 if s.height > s.width else 0,
+                         scene_kinds=None if (s.offline or s.width > s.height) else [m.kind for m in media], end_pad=END_PAD)
             extract_frame(video, min(1.2, total / 3), folder / "cover.jpg")
             (folder / "captions.srt").write_text(srt(chunks), encoding="utf-8")
 
@@ -288,7 +313,11 @@ class Studio:
                     if u and u not in seen:
                         seen.add(u)
                         links.append(f"- {u}")
-                description = (description + "\n\nSources:\n" + "\n".join(links[:3]))[:4900]
+                description = description + "\n\nSources:\n" + "\n".join(links[:3])
+            if visuals.photo_credits:
+                description += "\n\nPhotos (Wikimedia Commons):\n" + "\n".join(
+                    f"- {c}" for c in dict.fromkeys(visuals.photo_credits))
+            description = description[:4900]
             meta = {
                 "title": title, "description": description, "tags": script.tags,
                 "category_id": script.category_id, "language": s.language,
@@ -322,6 +351,15 @@ class Studio:
             raise  # setup problems stop the run instead of failing every video the same way
         except Exception as e:
             log.error("Video failed: %s", redact(e), exc_info=log.isEnabledFor(logging.DEBUG))
+            try:  # for the run summary on GitHub: which videos were skipped and why
+                what = locals().get("script")
+                what = getattr(what, "title", "") or getattr(locals().get("pick"), "subject", "") or "?"
+                (self.s.data_path / "logs").mkdir(parents=True, exist_ok=True)
+                why = " ".join(str(redact(e)).split())[:300]
+                with open(self.s.data_path / "logs" / "skipped.log", "a", encoding="utf-8") as fh:
+                    fh.write(f"{now_iso()}\t{' '.join(str(what).split())[:80]}\t{why}\n")
+            except Exception:
+                pass
             return Result(False, folder=folder, status="failed", error=redact(e), seconds=time.time() - t0)
 
     def _verify(self, script: Script, ctx: str, subject: str) -> Script:

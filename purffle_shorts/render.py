@@ -80,8 +80,10 @@ def prepare_segment(item: MediaItem, seconds: float, idx: int, settings: Setting
 
     if item.kind == "image" and item.path:
         if settings.ken_burns:
-            z = random.choice(["in", "out", "pan"])
-            zoom = {"in": f"min(1+0.16*on/{frames},1.16)", "out": f"1.16-0.16*on/{frames}", "pan": "1.12"}[z]
+            z = "punch" if idx == 0 else random.choice(["in", "out", "pan"])
+            zoom = {"in": f"min(1+0.16*on/{frames},1.16)", "out": f"1.16-0.16*on/{frames}", "pan": "1.12",
+                    # first frame: a quick, noticeable push-in so the video starts with motion, not a still
+                    "punch": f"min(1+0.28*on/{frames},1.28)"}[z]
             x = "(iw-iw/zoom)*on/" + str(frames) if z == "pan" else "iw/2-(iw/zoom/2)"
             y = "ih/2-(ih/zoom/2)"
             vf = (f"scale={2 * W}:{2 * H}:force_original_aspect_ratio=increase,crop={2 * W}:{2 * H},"

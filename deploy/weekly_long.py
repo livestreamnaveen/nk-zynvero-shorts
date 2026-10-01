@@ -302,6 +302,7 @@ def main() -> int:
         lines.append(f"{stamp(0 if k == 0 else duration * acc / total_words)} {c['heading']}")
         acc += counts[k]
     footage = re.search(r"Footage: .*", rec.get("description") or "")
+    photos = re.search(r"Photos \(Wikimedia Commons\):(\n- .*)+", rec.get("description") or "")
     tags_ = [t for t in (plan.get("tags") or []) if "short" not in str(t).lower()]
     hashtags = [("#" + re.sub(r"[^\w]", "", str(h).lstrip("#"))) for h in (plan.get("hashtags") or [])][:3]
     title = re.sub(r"#\w+", "", str(plan["title"])).strip()[:100]
@@ -309,7 +310,7 @@ def main() -> int:
         str(plan.get("description", "")).strip(), "Chapters:\n" + "\n".join(lines),
         " ".join(h for h in hashtags if len(h) > 1), footage.group(0) if footage else "",
         ("Sources:\n" + "\n".join(f"- {u}" for u in list(dict.fromkeys(u for _, u in SOURCES if u))[:6]))
-        if SOURCES else ""] if p)
+        if SOURCES else "", photos.group(0) if photos else ""] if p)[:4900]
     folder = Path(res.folder)
     video = folder / "video.mp4"
     Path(res.video).rename(video)

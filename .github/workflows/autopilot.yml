@@ -58,6 +58,9 @@ jobs:
       # Content mix = the channel's series/pillars (see purffle_shorts/series.py). Edit here on github.com.
       NICHES: "mysteries of ancient Indian temples,hidden secrets and lesser-known details in Indian mythology,legendary weapons and astras in Indian mythology,lost cities and ancient ruins of India,unsolved archaeological mysteries of ancient India,mysterious natural wonders and unusual places in India,forgotten gaming history and scandals,lost and cancelled video games,hidden secrets in famous video games"
       TOPIC_SOURCES: "niche:5,file:2"
+      TARGET_SECONDS: "40"          # 35-45 s Shorts, a new visual every ~3 s
+      USE_COMMONS: "true"           # real Wikimedia Commons photos (credited in the description)
+      QUALITY_CHECK: "true"         # black / frozen / dark / silent videos are skipped, never uploaded
     steps:
       - name: Get the code, topics, music and history
         uses: actions/checkout@v4

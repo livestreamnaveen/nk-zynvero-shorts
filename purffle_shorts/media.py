@@ -134,6 +134,54 @@ def pixabay_photos(query: str, key: str, orientation: str = "vertical") -> list[
             for h in r.json().get("hits", []) if h.get("largeImageURL")]
 
 
+# ------------------------------------------------------------------------------------------ Wikimedia Commons
+COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+_OK_LICENSE = re.compile(r"^(cc[ -]by(-sa)?([ -][\d.]+)?|cc0|public domain|pd\b.*|no restrictions)", re.I)
+_BAD_FILE = re.compile(r"\b(map|logo|flag|coat of arms|emblem|diagram|plan|chart|stamp|coin|signature|seal|"
+                       r"icon|locator|svg|scan|page|manuscript|text|inscription|newspaper|poster)\b", re.I)
+
+
+def _plain(html: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html or "")).strip()
+
+
+def commons_photos(query: str, landscape: bool = False, limit: int = 30) -> list[MediaItem]:
+    """Real photos of named places/monuments from Wikimedia Commons, only freely reusable licences
+    (CC BY, CC BY-SA, CC0, public domain); never NC/ND. Each keeps its own author + licence for the credits."""
+    params = {
+        "action": "query", "format": "json", "formatversion": "2", "generator": "search", "gsrnamespace": "6",
+        "gsrsearch": f"{query} filetype:bitmap", "gsrlimit": str(limit), "prop": "imageinfo",
+        "iiprop": "url|size|mime|extmetadata", "iiurlwidth": "1920" if landscape else "1600",
+        "iiextmetadatafilter": "LicenseShortName|Artist|ImageDescription|Restrictions",
+    }
+    r = http().get(COMMONS_API, params=params, timeout=30)
+    raise_for_status(r, "Wikimedia Commons search")
+    pages = (r.json().get("query") or {}).get("pages") or []
+    if isinstance(pages, dict):
+        pages = list(pages.values())
+    items = []
+    for pg in sorted(pages, key=lambda x: x.get("index", 0)):
+        info = (pg.get("imageinfo") or [{}])[0]
+        meta = info.get("extmetadata") or {}
+        lic = _plain((meta.get("LicenseShortName") or {}).get("value", ""))
+        title = pg.get("title", "")
+        name = re.sub(r"^File:", "", title)
+        name = re.sub(r"\.(jpe?g|png|tiff?|webp)$", "", name, flags=re.I)
+        w, h = int(info.get("width") or 0), int(info.get("height") or 0)
+        url = info.get("thumburl") or info.get("url")
+        if (not url or info.get("mime") not in ("image/jpeg", "image/png", "image/webp")
+                or not _OK_LICENSE.match(lic) or re.search(r"\b(nc|nd)\b", lic, re.I)
+                or (meta.get("Restrictions") or {}).get("value") or min(w, h) < 900
+                or _BAD_FILE.search(name)):
+            continue
+        artist = _plain((meta.get("Artist") or {}).get("value", "")) or "Unknown author"
+        desc = f"{name} {_plain((meta.get('ImageDescription') or {}).get('value', ''))[:300]}"
+        items.append(MediaItem("commons", str(pg.get("pageid") or name), "image", url, w, h,
+                               credit=f"{name} by {artist[:60]} ({lic}) {info.get('descriptionurl', '')}".strip(),
+                               query=query, extra={"desc": desc}))
+    return items
+
+
 # ------------------------------------------------------------------------------------------ AI images
 def openai_image(prompt: str, dest: Path, key: str, model: str) -> Path:
     body = {"model": model, "prompt": prompt, "n": 1}
@@ -157,6 +205,7 @@ def openai_image(prompt: str, dest: Path, key: str, model: str) -> Path:
 
 
 _POLLINATIONS_LOCK = threading.Lock()
+AI_SOURCES = ("openai-images", "ai", "dalle", "gpt-image", "pollinations")
 
 
 def _strip_badge(path: Path, width: int, height: int) -> Path:
@@ -239,7 +288,12 @@ class Visuals:
         if settings.offline:
             self.sources = ["local"]
         self.credits: set[str] = set()
+        self.photo_credits: list[str] = []   # per-photo attribution (Wikimedia Commons licences require it)
         self.ai_first = False
+        self.topic = ""
+        if not settings.offline and getattr(settings, "use_commons", True) and "commons" not in self.sources:
+            ai = [i for i, x in enumerate(self.sources) if x in AI_SOURCES]
+            self.sources.insert(ai[0] if ai else len(self.sources), "commons")  # real photos before AI art
         self.landscape = settings.width > settings.height
 
     def prefer_ai(self, subject: str) -> bool:
@@ -250,6 +304,12 @@ class Visuals:
             self.sources = ai + [x for x in self.sources if x not in ai]
             self.ai_first = True
         return self.ai_first
+
+    def prefer_commons(self, topic: str) -> None:
+        """Named places, temples, ruins, festivals: real photos of the actual place beat stock and AI art."""
+        self.topic = topic
+        if "commons" in self.sources:
+            self.sources = ["commons"] + [x for x in self.sources if x != "commons"]
 
     # -- search per source (cached per query) --
     def _search(self, source: str, query: str) -> list[MediaItem]:
@@ -274,6 +334,8 @@ class Visuals:
                          or pixabay_photos(query, s.pixabay_api_key, pix_orient))
             elif source == "pixabay-photos" and s.pixabay_api_key:
                 items = pixabay_photos(query, s.pixabay_api_key, pix_orient)
+            elif source == "commons":
+                items = commons_photos(query, self.landscape)
             elif source == "local":
                 items = self._local(query)
             seen: set[str] = set()
@@ -356,7 +418,12 @@ class Visuals:
                 if item:
                     return item
                 continue
-            for q in queries:
+            qs = queries
+            if source == "commons":
+                # Commons is searched by the named subject (e.g. "Kailasa temple Ellora"), not generic stock words
+                base = (self.topic or topic or "").strip()
+                qs = [x for x in dict.fromkeys([f"{base} {simplify_query(query)}".strip(), base]) if x]
+            for q in qs:
                 cand = self._search(source, q)
                 item = self._claim(cand, need)
                 if not item:
@@ -370,6 +437,9 @@ class Visuals:
                     self.credits.add("Pexels")
                 elif item.source.startswith("pixabay"):
                     self.credits.add("Pixabay")
+                elif item.source == "commons":
+                    with self.lock:
+                        self.photo_credits.append(item.credit)
                 log.info("Scene %d: %s %s (%r)", idx + 1, item.source, item.kind, q)
                 return item
         log.info("Scene %d: no footage found for %r — using an animated background", idx + 1, query)

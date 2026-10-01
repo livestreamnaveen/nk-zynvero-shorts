@@ -111,6 +111,8 @@ class Settings:
                             r"navratri|dussehra|\bastras?\b|vedic|\bvedas?\b|puran|\bdeit|goddess|\bgods?\b|\bsage\b|"
                             r"rishi|krishna|\brama\b|\bram\b|\bsita\b|shiva|vishnu|brahma|hanuman|arjun|\bkarna\b|bhishma|"
                             r"ravana|valmiki|vyasa|ganesh|durga|\bkali\b|lakshmi|avatar")
+    quality_check: bool = True      # black/frozen/dark/silent videos are skipped instead of uploaded
+    use_commons: bool = True        # real, freely-licensed photos from Wikimedia Commons (credited in the description)
     prefer_4k: bool = False
 
     # --- render ---------------------------------------------------------------------------
@@ -237,6 +239,8 @@ class Settings:
             image_model=_env("IMAGE_MODEL", d.image_model),
             visual_style=_env("VISUAL_STYLE", d.visual_style),
             visual_ai_first=_env("VISUAL_AI_FIRST", d.visual_ai_first),
+            quality_check=_env("QUALITY_CHECK", "true").lower() not in ("0", "false", "no", "off"),
+            use_commons=_env("USE_COMMONS", "true").lower() not in ("0", "false", "no", "off"),
             prefer_4k=_bool(_env("PREFER_4K", "false")),
             resolution=parse_resolution(_env("RESOLUTION", "1080x1920", "SHORTS_RESOLUTION")),
             fps=int(_env("FPS", str(d.fps), "SHORTS_FPS")),

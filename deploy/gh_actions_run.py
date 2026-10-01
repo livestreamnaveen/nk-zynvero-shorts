@@ -82,7 +82,7 @@ def main() -> int:
 
 
 def write_summary(studio: Studio, since: str, produced: int, wanted: int) -> None:
-    """data/logs/summary.txt - sent to your phone by the workflow (ntfy)."""
+    """data/logs/summary.txt + the GitHub run summary: what was scheduled and what was skipped (and why)."""
     from datetime import datetime, timezone
     from zoneinfo import ZoneInfo
     tz = ZoneInfo(studio.s.timezone or "Asia/Kolkata")
@@ -95,7 +95,17 @@ def write_summary(studio: Studio, since: str, produced: int, wanted: int) -> Non
             dt = datetime.fromisoformat(r["publish_at"].replace("Z", "+00:00")).astimezone(tz)
             when = dt.strftime(" -> %a %H:%M")
         lines.append(f"- {(r.get('title') or '').replace(' #shorts', '')[:70]}{when}")
+    skipped = studio.s.data_path / "logs" / "skipped.log"
+    if skipped.exists():
+        for row in skipped.read_text(encoding="utf-8").splitlines():
+            parts = row.split("\t")
+            if len(parts) == 3 and parts[0] >= since:
+                lines.append(f"- SKIPPED: {parts[1]} - {parts[2]}")
     (studio.s.data_path / "logs" / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    gh = os.getenv("GITHUB_STEP_SUMMARY")
+    if gh:  # shown on the run's page on github.com (works on the phone too)
+        with open(gh, "a", encoding="utf-8") as fh:
+            fh.write("### Today's Shorts\n\n" + "\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":
