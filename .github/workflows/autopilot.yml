@@ -57,7 +57,7 @@ jobs:
       TTS_VOICE: en-US-AndrewMultilingualNeural   # voice used by the best-performing videos (Sep 26-28)
       # Content mix = the channel's series/pillars (see purffle_shorts/series.py). Edit here on github.com.
       NICHES: "mysteries of ancient Indian temples,hidden secrets and lesser-known details in Indian mythology,legendary weapons and astras in Indian mythology,lost cities and ancient ruins of India,unsolved archaeological mysteries of ancient India,mysterious natural wonders and unusual places in India,forgotten gaming history and scandals,lost and cancelled video games,hidden secrets in famous video games"
-      TOPIC_SOURCES: "niche:5,file:2"
+      TOPIC_SOURCES: "niche:6,file:1"
       TARGET_SECONDS: "38"          # 38-48 s Shorts, a new visual every ~3 s
       SPEECH_WPS: "2.3"             # measured speed of the Andrew voice (words/second); sets script length
       USE_COMMONS: "true"           # real Wikimedia Commons photos (credited in the description)

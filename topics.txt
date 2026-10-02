@@ -72,9 +72,7 @@
 @2026-11-02 Why lamps are lit on Diwali: Rama's return to Ayodhya and Lakshmi Puja on the new-moon night of Kartika
 @2026-11-03 Ayodhya's Deepotsav: how the city set Guinness World Records for lighting the most oil lamps at once
 @2026-11-04 One festival, different stories: why Bengal worships Kali on Diwali night and South India marks Naraka Chaturdashi
-# planned: durga-ashtami-2026  (Durga Ashtami, 04 Oct 2026)
-@2026-10-01 Durga Ashtami – discover the hidden story of Mahagauri, the serene form of Durga worshipped only on this day
-@2026-10-01 Durga Ashtami – the little‑known tradition of ‘Bodhon’ in West Bengal, where a secret temple idol is unveiled at midnight
+# planned: durga-ashtami-2026  (Durga Ashtami, 19 Oct 2026)
 
 # === AUTO: trending gaming (refreshed daily by Claude — everything below this line is replaced) ===
 The Legend of Zelda: Echoes of Hyrule officially announced – new mainline Zelda title revealed on Oct 1, 2026 (Polygon).

@@ -154,7 +154,7 @@ Check every line against the sources and well-established knowledge.
 - Keep lines that are fine EXACTLY as they are. Keep each line about the same length and in the same style.
 - Keep exactly {len(lines)} lines, same order. Line 1 must stay a punchy hook.
 - Also check the Title and Description: they must not contradict the corrected lines or the sources
-  (fix wrong numbers or exaggerations). Title max 60 characters, no hashtags. Description 2-3 sentences plus one
+  (fix wrong numbers or exaggerations). Title max 42 characters, no hashtags. Description 2-3 sentences plus one
   question, no hashtags. Return them unchanged if they are fine.
 Return JSON: {{"lines": [ ...{len(lines)} strings... ], "title": "...", "description": "...", "changed": [line numbers you changed]}}""")
     try:
@@ -237,7 +237,7 @@ Language: {lang} for narration, title, hook_text and description. search_query a
 - The subject must be a documented fact or a well-known documented mystery. Never build a video on a speculative or fringe claim (one the sources only say "may", "might" or "some researchers suggest"), and never present a legend or a hypothesis as a discovery.
 - REACH: when choosing what to focus on, prefer (only if the facts support it): a documented superlative ("world's only", "oldest", "largest", "wettest"), a "how was this possible?" engineering or natural puzzle, or a proud, verifiable India angle (e.g. how early or advanced something was). Never inflate a fact to make it a superlative.
 - ANGLE: build the whole video around ONE specific surprising, little-known or puzzling detail of the subject (a hidden feature, an unexplained design, a forgotten event, a record, a strange fact) and answer it with facts. Never a plain retelling of a well-known story, never a news summary. For mythology, pick the lesser-known detail (a place that still exists, a hidden meaning, a surprising link to history or science) and label legends as legends.
-- title: max 60 characters, names the specific subject and opens a curiosity gap: a question or a surprising claim (e.g. "Who Built This Sahara Fortress?", "The Temple Whose Wheels Tell Time"). Honest and factual, no clickbait lies, no hashtags, no quotes.
+- title: SHORT - max 42 characters (our best Shorts have ~30). Name ONE specific thing and open a curiosity gap with a question or a bold claim, e.g. "Who Built This Sahara Fortress?", "Lost Nintendo Console", "The Atari Cartel Scandal", "The Temple Whose Wheels Tell Time". Never start with a number or a measurement ("How a 32-meter..."), never "What X Revealed About Y". Honest and factual, no clickbait lies, no hashtags, no quotes.
 - hook_text: max 6 words shown on screen from second 0: a question or a surprising claim that makes the viewer stay (e.g. "This temple tells time?").
 - description: 2-3 sentences plus one question that invites comments. No hashtags.
 - hashtags: 3-5 relevant hashtags. tags: 8-15 search keywords.
