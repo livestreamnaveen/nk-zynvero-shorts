@@ -337,7 +337,7 @@ class Studio:
                 raise RuntimeError(f"Render check failed: got {info['width']}x{info['height']} "
                                    f"{info['duration']:.2f}s, expected {s.width}x{s.height} {total:.2f}s")
             if s.quality_check:
-                qc.check(video, min_seconds=s.min_seconds, max_seconds=62 if s.height > s.width else 0,
+                qc.check(video, min_seconds=s.min_seconds, max_seconds=70 if s.height > s.width else 0,
                          scene_kinds=None if (s.offline or s.width > s.height) else [m.kind for m in media], end_pad=END_PAD)
             extract_frame(video, min(1.2, total / 3), folder / "cover.jpg")
             (folder / "captions.srt").write_text(srt(chunks), encoding="utf-8")

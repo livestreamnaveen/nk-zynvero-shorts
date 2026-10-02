@@ -44,11 +44,13 @@ def main() -> int:
         recent = [r[0] for r in c.execute("SELECT title FROM videos ORDER BY id DESC LIMIT 60")]
     except Exception:
         pass
+    tried = [t for t in (os.getenv("AI_NEWS_EXCLUDE") or "").split(" || ") if t]
+    recent = tried + recent
     system = "You pick the daily AI news story for a YouTube Shorts channel. Reply with a single JSON object only."
     user = f"""Today is {date.today():%d %B %Y}. AI news search results:
 {news[:10000]}
 
-Already covered (do not repeat these stories): {"; ".join(recent[:60]) or "none"}
+Already covered or rejected (pick a DIFFERENT story): {"; ".join(recent[:60]) or "none"}
 
 Pick the ONE most important and interesting CONFIRMED artificial-intelligence story from the last 3 days in the
 results, for a general audience. Good: a data breach, leak or security incident involving an AI company or AI tool,

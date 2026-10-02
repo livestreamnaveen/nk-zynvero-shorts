@@ -15,6 +15,31 @@ GENERIC = {"lost", "city", "cities", "ancient", "india", "indian", "hidden", "te
 
 
 def lookup(query: str, max_chars: int = 3500) -> tuple[str, str]:
+    """Try the full query, then shorter forms: long topic lines ("Kailasa Temple at Ellora: how a whole temple was
+    carved...") rarely match a Wikipedia search, but their named subject before the colon does."""
+    q = (query or "").replace("\u2019", "'")
+    variants = [q]
+    head = re.split(r"[:\u2013\u2014|]| - ", q)[0].strip()
+    variants.append(head)
+    plain = re.sub(r"'s\b", "", head)
+    variants.append(plain)
+    words = re.sub(r"^(?:(?:why|how|what|who|when|where|did|does|do|is|was|the|a|an)\s+)+", "", plain, flags=re.I).split()
+    for n in (3, 2):  # the named subject usually leads: "Konark Sun Temple Hidden Wheel Secrets" -> "Konark Sun Temple"
+        if len(words) > n:
+            variants.append(" ".join(words[:n]))
+    seen = set()
+    for v in variants:
+        v = v.strip()
+        if len(v) < 4 or v.lower() in seen:
+            continue
+        seen.add(v.lower())
+        txt, url = _lookup(v, max_chars)
+        if txt:
+            return txt, url
+    return "", ""
+
+
+def _lookup(query: str, max_chars: int = 3500) -> tuple[str, str]:
     """Best-matching English Wikipedia article for `query` -> (plain-text extract, article URL)."""
     q = re.sub(r"[#|\"]", " ", query or "").strip()[:200]
     if not q:
