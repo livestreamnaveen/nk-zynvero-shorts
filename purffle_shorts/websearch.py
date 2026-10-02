@@ -26,6 +26,11 @@ def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+LOW_QUALITY = ("ancient-origins.net", "ancientpages.com", "ancient-code.com", "gaia.com", "quora.com", "pinterest.",
+               "speakingtree.in", "indianastrology.com", "astroyogi.com", "astrosage.com", "boldsky.com",
+               "historicmysteries.com", "mysteriousuniverse.org", "thoughtco.com/conspiracy")
+
+
 def search(query: str, settings: Settings) -> str:
     """Return a compact block of facts about `query`, or "" if search is off or fails."""
     if not (settings.web_search and settings.ollama_api_key and query.strip()):
@@ -47,6 +52,11 @@ def search(query: str, settings: Settings) -> str:
             time.sleep(5)
     if results is None:
         log.warning("Web search failed (%s); writing without it", last)
+        return ""
+    # drop sites known for speculation / pseudo-history / user posts, so they never become a "source"
+    results = [r for r in results if not any(b in str(r.get("url", "")).lower() for b in LOW_QUALITY)]
+    if not results:
+        log.warning("Web search: only low-quality sites found for %r; writing without them", query[:60])
         return ""
     per = max(300, settings.web_search_chars // max(1, len(results)))
     blocks = []

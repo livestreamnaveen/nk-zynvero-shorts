@@ -89,7 +89,8 @@ You are a strict editor. For EACH item decide if every claim in it is clearly su
 - exaggerates (e.g. "only one ever made" when the notes say "only one survives"),
 - uses a number from the notes for a DIFFERENT measure or thing than the notes do (e.g. the notes say the courtyard
   is 46 m wide but the item says the temple is 46 m high; a length stated as a height; a date of one event given
-  for another). Every number must describe exactly what it describes in the notes.
+  for another; a year like "800 CE" turned into "800 bodies"). Every number must describe exactly what it describes in
+  the notes. Check the TITLE's numbers with the same care: a title number that miscounts or mislabels is a flag.
 Return JSON: {"flags": [{"item": "L3", "reason": "short reason"}]}  (empty list if everything is accurate)"""
     data = llm.complete_json("You are a meticulous fact-checking editor. Reply with a single JSON object.", user, {})
     out = []
