@@ -75,10 +75,10 @@
 # planned: durga-ashtami-2026  (Durga Ashtami, 19 Oct 2026)
 
 # === AUTO: trending gaming (refreshed daily by Claude — everything below this line is replaced) ===
-Persona 4 Revival ‘Shadow’ trailer released Oct 3 2026; shows new music/gameplay for PS5, PC, Switch, Xbox – game slated for Feb 2027 launch
-Sony adds QSSR AI upscaling to standard PS5; Wolverine and Ghost of Yōtei patched Oct 1 2026 with new graphics option
-Sony Pictures reported as frontrunner to produce a Battlefield film starring Michael B. Jordan, per Deadline/TheWrap Oct 3 2026
-Ember Lab pushes Kena: Scars of Kosmora launch from 2026 to 2027 to allow extra polish, announced Oct 3 2026
-Escape From Playtime open beta announced for Oct 2‑4 2026 as part of 28 Games Later showcase, early access launch Oct 21 2026
-RoboGAL, a Mega Man‑style platformer by TwinkleSoft, set for Steam launch Oct 29 2026 on PC with demo already live
-Signal Veil, a 90s anime‑inspired survival‑horror game, announced Oct 2 2026 for PS5, Xbox Series X|S and Switch
+Persona 4 Revival “Shadow” trailer released Oct 3 2026, showing new music and gameplay for PS5, Xbox Series X|S, PC – launch Feb 2027
+Capcom announces AI‑generation upgrade for its RE Engine, aiming to co‑create games with AI – details revealed Oct 3 2026
+Wolverine and Ghost of Yōtei receive QSSR AI upscaling on standard PS5, adding a new graphics option – patch released Oct 1 2026
+Ember Lab pushes Kena: Scars of Kosmora launch to 2027 to allow extra polishing – delay announced Oct 3 2026
+Escape From Playtime beta announced for limited run Oct 2‑4 2026 as part of 28 Games Later showcase – early access on Steam Oct 21
+Signal Veil, a 90s anime‑style survival horror, announced for PS5, Xbox Series X|S, Switch – release details pending, announced Oct 2 2026
+RoboGAL, a Mega‑Man‑style 2D platformer, slated for Steam launch Oct 29 2026 with free demo available now
