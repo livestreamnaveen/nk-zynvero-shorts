@@ -1,11 +1,12 @@
 name: NK_Zynvero first comments
 
 # Posts the channel's own first comment (the video's question) on Shorts that went public today.
-# The daily autopilot run does the 06:00 and 12:30 videos; this small evening job does 17:30, 19:30 and 21:30.
+# Runs twice a day: 09:17 IST (06:00 and 08:30 Shorts) and 21:40 IST (17:30, 19:30 and 21:30 Shorts).
 # About 1 minute of GitHub Actions time per day.
 on:
   schedule:
-    - cron: "10 16 * * *"   # 21:40 IST
+    - cron: "47 3 * * *"    # 09:17 IST - for the 06:00 and 08:30 Shorts
+    - cron: "10 16 * * *"   # 21:40 IST - for the 17:30, 19:30 and 21:30 Shorts
   workflow_dispatch:
 
 concurrency:
