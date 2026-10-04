@@ -7,9 +7,14 @@ name: NK_Zynvero autopilot
 on:
   schedule:
     # YouTube's quota resets at midnight Pacific: 12:30 IST in summer (PDT), 13:30 IST in winter (PST).
-    - cron: "10 7 * * *"   # 12:40 IST - does the work while the US is on daylight time
-    - cron: "10 8 * * *"   # 13:40 IST - does the work in winter; otherwise finds nothing to do and exits in ~1 min
-    - cron: "50 10 * * *"  # 16:20 IST - safety net: GitHub sometimes skips scheduled runs; exits in ~1 min if done
+    # GitHub may delay or drop scheduled runs when it is busy, so the day is checked 6 times at odd minutes.
+    # The first run that starts does the work; the others see today's Shorts are done and exit in ~15 s.
+    - cron: "13 7 * * *"   # 12:43 IST
+    - cron: "17 8 * * *"   # 13:47 IST
+    - cron: "47 9 * * *"   # 15:17 IST
+    - cron: "23 11 * * *"  # 16:53 IST
+    - cron: "53 12 * * *"  # 18:23 IST
+    - cron: "43 14 * * *"  # 20:13 IST - last chance of the day
   workflow_dispatch:
     inputs:
       count:

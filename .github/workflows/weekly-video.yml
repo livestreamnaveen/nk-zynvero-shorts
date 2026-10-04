@@ -4,8 +4,10 @@ name: NK_Zynvero weekly video
 
 on:
   schedule:
-    - cron: "30 9 * * 0"   # Sunday 15:00 IST
-    - cron: "15 10 * * 0"  # Sunday 15:45 IST - safety net if GitHub skips the first; exits if already made
+    # Checked 3 times on Sunday in case GitHub skips a scheduled run; later ones exit in ~15 s once it's made.
+    - cron: "37 9 * * 0"   # Sunday 15:07 IST
+    - cron: "23 10 * * 0"  # Sunday 15:53 IST
+    - cron: "7 11 * * 0"   # Sunday 16:37 IST - last chance to publish at 18:00
   workflow_dispatch:
     inputs:
       topic:
@@ -50,7 +52,27 @@ jobs:
       - name: Get the code, topics, music and history
         uses: actions/checkout@v4
 
+      - name: Quick check - is this week's video already made?
+        id: quick
+        if: github.event_name == 'schedule'
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3
+          from datetime import datetime, timedelta, timezone
+          since = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat(timespec="seconds")[:19]
+          try:
+              n = sqlite3.connect("data/history.db").execute(
+                  "SELECT COUNT(*) FROM videos WHERE style = 'long' AND status IN ('scheduled','uploaded') "
+                  "AND created_at >= ?", (since,)).fetchone()[0]
+          except Exception as e:
+              print("check skipped:", e); n = 0
+          print("Weekly videos made in the last 3 days:", n)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"skip={'true' if n else 'false'}\n")
+          PY
+
       - name: Set up Python 3.12
+        if: steps.quick.outputs.skip != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -58,15 +80,18 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Install ffmpeg and fonts
+        if: steps.quick.outputs.skip != 'true'
         run: |
           sudo apt-get update -y -qq
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libass9 > /dev/null
           ffmpeg -version | head -1
 
       - name: Install PurffleShorts
+        if: steps.quick.outputs.skip != 'true'
         run: pip install -q -e .
 
       - name: Write keys from GitHub Secrets
+        if: steps.quick.outputs.skip != 'true'
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
           YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
@@ -84,6 +109,7 @@ jobs:
           echo "Music tracks: $(ls music/*.mp3 2>/dev/null | wc -l)"
 
       - name: Make the weekly video
+        if: steps.quick.outputs.skip != 'true'
         env:
           LONG_TOPIC: ${{ github.event.inputs.topic }}
           LONG_MINUTES: ${{ github.event.inputs.minutes || '8' }}
@@ -93,7 +119,7 @@ jobs:
         run: python deploy/weekly_long.py
 
       - name: Attach the test video to this run
-        if: always() && github.event.inputs.test_video == 'true'
+        if: (always() && github.event.inputs.test_video == 'true') && steps.quick.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: weekly-test-${{ github.run_number }}
@@ -105,7 +131,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Save history to the repo
-        if: always() && github.event.inputs.test_video != 'true'
+        if: (always() && github.event.inputs.test_video != 'true') && steps.quick.outputs.skip != 'true'
         run: |
           rm -f .env token.json credentials.json
           git config user.name "nk-zynvero-autopilot"
@@ -121,7 +147,7 @@ jobs:
           exit 1
 
       - name: Keep the log for 14 days
-        if: always()
+        if: (always()) && steps.quick.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: weekly-log-${{ github.run_number }}
