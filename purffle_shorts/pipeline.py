@@ -388,6 +388,16 @@ class Studio:
             raise  # setup problems stop the run instead of failing every video the same way
         except Exception as e:
             log.error("Video failed: %s", redact(e), exc_info=log.isEnabledFor(logging.DEBUG))
+            try:  # a topics.txt line that fails twice is set aside, so it can't block the rest of the day
+                p_ = locals().get("pick")
+                if p_ is not None and getattr(p_, "key", "") and getattr(p_, "source", "") == "file" and not topic:
+                    if self.history.topic_used("fail:" + p_.key):
+                        self.history.mark_topic(p_.key)
+                        log.warning("Topic set aside after 2 failed tries: %s", p_.subject[:80])
+                    else:
+                        self.history.mark_topic("fail:" + p_.key)
+            except Exception:
+                pass
             try:  # for the run summary on GitHub: which videos were skipped and why
                 what = locals().get("script")
                 what = getattr(what, "title", "") or getattr(locals().get("pick"), "subject", "") or "?"
@@ -558,8 +568,8 @@ class Studio:
                 empty_batches = empty_batches + 1 if ok == 0 else 0
                 if once or (count is not None and produced >= count):
                     break
-                if empty_batches >= 3:
-                    log.error("Three batches in a row produced nothing — stopping. Check the log above.")
+                if empty_batches >= 5:
+                    log.error("Five batches in a row produced nothing — stopping. Check the log above.")
                     break
                 if s.batch_delay:
                     log.info("Next batch in %ds", s.batch_delay)

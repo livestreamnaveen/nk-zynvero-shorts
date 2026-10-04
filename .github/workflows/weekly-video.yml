@@ -16,6 +16,12 @@ on:
         description: "Length in minutes"
         required: false
         default: "8"
+      format:
+        description: "Video style (blank = the default below)"
+        required: false
+        default: ""
+        type: choice
+        options: ["", survival, trending]
       test_video:
         description: "TEST ONLY: render, do NOT upload - download it from the run page"
         required: false
@@ -82,6 +88,8 @@ jobs:
           LONG_TOPIC: ${{ github.event.inputs.topic }}
           LONG_MINUTES: ${{ github.event.inputs.minutes || '8' }}
           TEST_ONLY: ${{ github.event.inputs.test_video }}
+          # default style for the Sunday video: "trending" (explainer) until the illustrated "survival" story is approved
+          WEEKLY_FORMAT: ${{ github.event.inputs.format || 'trending' }}
         run: python deploy/weekly_long.py
 
       - name: Attach the test video to this run

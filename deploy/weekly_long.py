@@ -38,7 +38,36 @@ log = logging.getLogger("purffle")
 IST = ZoneInfo("Asia/Kolkata")
 CHAPTERS = 8
 SOURCES: list[tuple[str, str]] = []   # links shown under "Sources:" in the description
-REAL_WPS = 1.9          # measured speaking speed of the Prabhat voice at +8% (words per second)
+REAL_WPS = 2.25         # measured speaking speed of the Andrew voice (words per second)
+FORMAT = (os.getenv("WEEKLY_FORMAT") or "trending").lower()   # survival = illustrated "1 year in ..." story; trending = old
+# One topic per Sunday, in order (skipped once made). Documented places/eras with enough Wikipedia material.
+STORY_TOPICS = [
+    "Surviving 1 year in Harappa, a city of the Indus Valley Civilisation",
+    "1 year in Hampi, the capital of the Vijayanagara Empire, at its peak",
+    "1 year as a student at ancient Nalanda university",
+    "1 year as a worker building the Taj Mahal",
+    "1 year in Muziris, ancient India's Roman-era trading port",
+    "1 year at Lothal, the Harappan dockyard town in Gujarat",
+    "1 year as a monk at the Ajanta Caves while they were being carved",
+    "1 year on a Chola merchant ship sailing to Southeast Asia",
+    "1 year building the Konark Sun Temple",
+    "1 year on the Grand Trunk Road as a Mughal-era traveller",
+    "1 year in Pataliputra, the capital of the Maurya Empire",
+    "1 year as a pilgrim on the Roopkund trail in the 9th century",
+]
+ILLUSTRATION = ("flat vector illustration, clean white background, thick black outlines, soft muted colours, simple "
+                "shapes, minimal detail, educational explainer style; any people are small simple figures without "
+                "facial features")
+STORY_RULES = """- Write in SECOND PERSON, present tense: the viewer lives this year ("You arrive at the gate at dawn...").
+  The viewer's personal moments are IMAGINED scenes; every historical detail around them (places, buildings, food,
+  work, tools, trade, numbers, names, dates) must come from the research notes.
+- Never present a guess as fact: if historians don't know something, say so plainly ("No one has decoded their
+  writing"). Label legends as legends.
+- Each scene shows ONE concrete thing the viewer sees, does or faces (an object, a place, a task, a problem).
+- No modern items or ideas that did not exist then. No graphic violence or gore.
+- image_prompt: one English sentence describing ONE simple scene to illustrate this moment: the objects, place and
+  era (e.g. "a narrow brick-paved street with a covered drain beside small brick houses in an ancient Indus city").
+  No text, letters or numbers in the image. People only as small simple figures."""
 RULES = """- Every scene contains at least one concrete fact: a specific name, number, date or place. Only facts from the research notes or well-established knowledge; never invent.
 - BANNED filler: "some claim", "some say", "many believe", "it is said", "remains a mystery", "shrouded in mystery", "you won't believe". Label legends as legends. Say "suggests"/"may" for uncertain findings.
 - Non-political: no politicians, parties, elections. No graphic detail about deaths or violence.
@@ -72,6 +101,64 @@ def trending_candidates(s: Settings) -> str:
         if res:
             out.append(f"[web: {q}]\n{res}")
     return "\n".join(out)
+
+
+def plan_story(llm: LLM, s: Settings, topic: str, done: list[str]) -> dict:
+    """Illustrated survival-timeline video: research several Wikipedia articles, then plan time-stamped chapters."""
+    research = websearch.search(topic, s)
+    seed = wiki.lookup(topic, max_chars=6000)
+    notes = "\n".join(x for x in (seed[0], research) if x)
+    if seed[1]:
+        SOURCES.append(("Wikipedia", seed[1]))
+    user = f"""Topic: {topic}
+Research notes:
+{notes[:9000]}
+
+Already made (do not repeat): {"; ".join(done) or "none"}
+
+Plan an {CHAPTERS}-chapter illustrated YouTube story in which the VIEWER lives through this year, in time order.
+Each chapter = one time marker + one problem or experience + the real facts that explain it (housing, water, food,
+work, trade, beliefs, dangers, daily life, what we still don't know). The last chapter jumps to today: what remains
+of this place and what historians still debate.
+Return JSON:
+{{"topic": "short topic name",
+  "title": "max 60 characters, 'Surviving/1 Year In ...' style, curiosity gap, honest, no hashtags",
+  "hook_text": "max 6 words for the opening screen",
+  "description": "3 sentences about what viewers will experience and learn, then one question inviting comments. No hashtags.",
+  "hashtags": ["3 relevant hashtags"],
+  "tags": ["12-15 search keywords"],
+  "category": "education",
+  "wiki_articles": ["4-6 exact English Wikipedia article titles that document this topic"],
+  "chapters": [{CHAPTERS} x {{"heading": "time marker + short title, max 40 characters, e.g. 'Day 1: The City Gate'",
+                 "focus": "the problem/experience and the real facts it covers, one sentence",
+                 "research": "a web search query to research this chapter's facts"}}]}}"""
+    plan = llm.complete_json("You plan factual, illustrated history story videos. Reply with a single JSON object.", user, {})
+    chapters = [c for c in (plan.get("chapters") or []) if isinstance(c, dict) and c.get("heading")]
+    if len(chapters) < 5 or not plan.get("title"):
+        raise RuntimeError("Planner returned an incomplete plan")
+    plan["chapters"] = chapters[:CHAPTERS]
+    plan["topic"] = plan.get("topic") or topic
+    plan["story_topic"] = topic
+    extra = []
+    for art in (plan.get("wiki_articles") or [])[:6]:
+        txt, url = wiki.lookup(str(art), max_chars=3500)
+        if txt and url not in [u for _, u in SOURCES]:
+            extra.append(txt)
+            SOURCES.append(("Wikipedia", url))
+    plan["notes"] = "\n".join([seed[0]] + extra) if seed[0] else "\n".join(extra)
+    log.info("Story research: %d Wikipedia articles, %d characters", len(extra) + bool(seed[0]), len(plan["notes"]))
+    if len(plan["notes"]) < 2000:
+        raise RuntimeError("Not enough documented research for this story topic")
+    return plan
+
+
+def next_story_topic(studio: Studio) -> str:
+    made = {(r.get("subject") or r.get("topic") or "").strip().lower() for r in studio.history.recent(400)
+            if r.get("style") == "long"}
+    for t in STORY_TOPICS:
+        if t.lower() not in made:
+            return t
+    return STORY_TOPICS[0]
 
 
 def plan_video(llm: LLM, s: Settings, forced: str, done: list[str]) -> dict:
@@ -126,12 +213,24 @@ def write_chapter(llm: LLM, s: Settings, plan: dict, i: int, words: int) -> list
     n = len(plan["chapters"])
     notes = websearch.search(ch.get("research") or f"{plan['topic']} {ch['heading']}", s)
     SOURCES.extend(websearch.LAST_SOURCES[:1])
-    wtxt, wurl = wiki.lookup(f"{plan['topic']} {ch['heading']}" if i else plan["topic"])
-    if wtxt:
-        notes = f"{notes}\n{wtxt}".strip()
-        SOURCES.append(("Wikipedia", wurl))
+    if plan.get("notes"):  # story mode: the multi-article Wikipedia research is shared by every chapter
+        notes = f"{notes}\n{plan['notes']}".strip()
+    else:
+        wtxt, wurl = wiki.lookup(f"{plan['topic']} {ch['heading']}" if i else plan["topic"])
+        if wtxt:
+            notes = f"{notes}\n{wtxt}".strip()
+            SOURCES.append(("Wikipedia", wurl))
     heads = "; ".join(f"{k + 1}. {c['heading']}" for k, c in enumerate(plan["chapters"]))
-    role = ("This is the OPENING chapter: the first sentence is the single most surprising fact (a hook); then say in one "
+    story = bool(plan.get("notes"))
+    if story:
+        role = ("This is the OPENING chapter: start with a short spoken time marker taken from the heading (e.g. "
+                "'Day one.'), then drop the viewer straight into a vivid, surprising moment of this place." if i == 0 else
+                "This is the FINAL chapter: start with its time marker, show what remains today and what historians "
+                "still debate, then one short line asking viewers in the comments if they would have survived." if i == n - 1 else
+                "Start with this chapter's spoken time marker taken from the heading (e.g. 'Month three.').")
+    else:
+        role = None
+    role = role or ("This is the OPENING chapter: the first sentence is the single most surprising fact (a hook); then say in one "
             "sentence what the video will reveal." if i == 0 else
             "This is the FINAL chapter: end with the most memorable fact and one short line asking viewers which fact "
             "surprised them most in the comments." if i == n - 1 else
@@ -141,11 +240,12 @@ def write_chapter(llm: LLM, s: Settings, plan: dict, i: int, words: int) -> list
 Write chapter {i + 1} of {n}: "{ch['heading']}" - {ch.get('focus', '')}
 {role}
 Research notes:
-{notes[:4000] or "(none - use only well-established facts)"}
+{notes[:(7000 if story else 4000)] or "(none - use only well-established facts)"}
 
 LENGTH IS MANDATORY: {words} to {int(words * 1.15)} words in total, split into exactly {scenes_n} scenes of 1-2 sentences
 (15-22 words each).
 {RULES}
+{STORY_RULES if story else ""}
 Return JSON: {{"scenes": [{{"narration": "...", "search_query": "...", "image_prompt": "..."}}]}}"""
     best = []
     for attempt in range(2):
@@ -275,7 +375,15 @@ def main() -> int:
 
     done = [r["title"] for r in studio.history.recent(200) if r.get("style") == "long"][:12]
     forced = (os.getenv("LONG_TOPIC") or "").strip()
-    plan = plan_video(llm, s, forced, done)
+    if FORMAT == "survival":
+        topic = forced or next_story_topic(studio)
+        plan = plan_story(llm, s, topic, done)
+        # illustrations first (one consistent style), real photos/stock only as a fallback
+        s = s.with_overrides(visual_sources=["pollinations", "pexels-photos", "pixabay-photos"], use_commons=False,
+                             visual_style=ILLUSTRATION, visual_ai_first="")
+        studio.s = s
+    else:
+        plan = plan_video(llm, s, forced, done)
     log.info("Weekly video: %s  (topic: %s; %s)", plan["title"], plan["topic"], plan.get("why_trending", ""))
     for k, c in enumerate(plan["chapters"]):
         log.info("  %d. %s - %s", k + 1, c["heading"], c.get("focus", ""))
@@ -290,7 +398,7 @@ def main() -> int:
     work.mkdir(parents=True, exist_ok=True)
     sfile = work / "weekly_script.json"
     sfile.write_text(json.dumps({
-        "topic": plan["topic"], "title": plan["title"], "hook_text": plan.get("hook_text") or plan["title"],
+        "topic": plan.get("story_topic") or plan["topic"], "title": plan["title"], "hook_text": plan.get("hook_text") or plan["title"],
         "scenes": scenes, "description": plan.get("description", ""), "hashtags": plan.get("hashtags") or [],
         "tags": plan.get("tags") or [], "category": plan.get("category") or "education"}, ensure_ascii=False, indent=2))
 
