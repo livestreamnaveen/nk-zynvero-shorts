@@ -53,6 +53,8 @@ jobs:
     steps:
       - name: Get the code, topics, music and history
         uses: actions/checkout@v4
+        with:
+          ref: main   # a queued run must start from the LATEST history, not the one from when it was queued
 
       - name: Quick check - is this week's video already made?
         id: quick
@@ -151,7 +153,15 @@ jobs:
           for i in 1 2 3; do
             if git pull -q --rebase --autostash && git push -q; then echo "Saved"; exit 0; fi
             git rebase --abort 2>/dev/null || true
-            sleep 5
+            # both sides changed history.db (a binary file): merge the two databases row by row, then retry
+            cp data/history.db /tmp/ours.db
+            git fetch -q origin main
+            git show origin/main:data/history.db > /tmp/theirs.db
+            python3 deploy/merge_history.py /tmp/ours.db /tmp/theirs.db data/history.db
+            git reset -q --soft origin/main
+            git add data/history.db
+            git commit -q -m "Weekly video $(date '+%Y-%m-%d') (merged)"
+            sleep 3
           done
           exit 1
 
