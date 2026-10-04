@@ -53,7 +53,7 @@ jobs:
       PYTHONUNBUFFERED: "1"
       # Server overrides (these win over the values in the ENV_FILE secret)
       VIDEO_ENCODER: libx264
-      PRESET: veryfast
+      PRESET: superfast    # faster final encode (saves Actions minutes; no visible difference on phones)
       LLM_FALLBACKS: groq:openai/gpt-oss-20b
       TTS_VOICE: en-US-AndrewMultilingualNeural   # voice used by the best-performing videos (Sep 26-28)
       # Content mix = the channel's series/pillars (see purffle_shorts/series.py). Edit here on github.com.
@@ -68,7 +68,31 @@ jobs:
       - name: Get the code, topics, music and history
         uses: actions/checkout@v4
 
+      # Backup triggers: if today's Shorts are already uploaded, stop here (~15 s) instead of installing everything
+      - name: Quick check - anything left to do today?
+        id: quick
+        if: github.event_name == 'schedule'
+        run: |
+          python3 - <<'PY'
+          import os, sqlite3
+          from datetime import datetime, timezone
+          from zoneinfo import ZoneInfo
+          pt = datetime.now(ZoneInfo("America/Los_Angeles")).replace(hour=0, minute=0, second=0, microsecond=0)
+          since = pt.astimezone(timezone.utc).isoformat(timespec="seconds")
+          try:
+              n = sqlite3.connect("data/history.db").execute(
+                  "SELECT COUNT(*) FROM videos WHERE uploaded_at >= ? AND (style IS NULL OR style != 'long')",
+                  (since,)).fetchone()[0]
+          except Exception as e:
+              print("check skipped:", e); n = 0
+          limit = 4 if datetime.now(ZoneInfo("Asia/Kolkata")).weekday() == 6 else 5
+          print(f"Shorts uploaded since the quota reset: {n} of {limit}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"skip={'true' if n >= limit else 'false'}\n")
+          PY
+
       - name: Set up Python 3.12
+        if: steps.quick.outputs.skip != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -76,15 +100,18 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Install ffmpeg and fonts
+        if: steps.quick.outputs.skip != 'true'
         run: |
           sudo apt-get update -y -qq
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core libass9 > /dev/null
           ffmpeg -version | head -1
 
       - name: Install PurffleShorts
+        if: steps.quick.outputs.skip != 'true'
         run: pip install -q -e .
 
       - name: Write keys from GitHub Secrets
+        if: steps.quick.outputs.skip != 'true'
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
           YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
@@ -118,7 +145,7 @@ jobs:
           retention-days: 3
 
       - name: Make and schedule today's Shorts
-        if: github.event.inputs.test_video != 'true'
+        if: github.event.inputs.test_video != 'true' && steps.quick.outputs.skip != 'true'
         env:
           COUNT: ${{ github.event.inputs.count }}
           TOPIC: ${{ github.event.inputs.topic }}
@@ -127,7 +154,7 @@ jobs:
         run: python deploy/gh_actions_run.py
 
       - name: Save history and topics to the repo
-        if: always() && github.event.inputs.test_video != 'true'
+        if: always() && github.event.inputs.test_video != 'true' && steps.quick.outputs.skip != 'true'
         run: |
           rm -f .env token.json credentials.json
           git config user.name "nk-zynvero-autopilot"

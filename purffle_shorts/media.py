@@ -68,7 +68,7 @@ def pexels_videos(query: str, key: str, prefer_4k: bool = False, orientation: st
     params = {"query": query, "per_page": 15, "size": "medium"}
     if orientation:
         params["orientation"] = orientation
-    r = http().get("https://api.pexels.com/videos/search", params=params, headers={"Authorization": key}, timeout=30)
+    r = http().get("https://api.pexels.com/videos/search", params=params, headers={"Authorization": key}, timeout=20)
     raise_for_status(r, "Pexels video search")
     items = []
     for v in r.json().get("videos", []):
@@ -91,7 +91,7 @@ def pexels_photos(query: str, key: str, orientation: str = "portrait") -> list[M
     params = {"query": query, "per_page": 15}
     if orientation:
         params["orientation"] = orientation
-    r = http().get("https://api.pexels.com/v1/search", params=params, headers={"Authorization": key}, timeout=30)
+    r = http().get("https://api.pexels.com/v1/search", params=params, headers={"Authorization": key}, timeout=20)
     raise_for_status(r, "Pexels photo search")
     items = []
     for p in r.json().get("photos", []):
@@ -108,7 +108,7 @@ def pexels_photos(query: str, key: str, orientation: str = "portrait") -> list[M
 
 # ------------------------------------------------------------------------------------------ Pixabay
 def pixabay_videos(query: str, key: str, prefer_4k: bool = False) -> list[MediaItem]:
-    r = http().get("https://pixabay.com/api/videos/", timeout=30, params={
+    r = http().get("https://pixabay.com/api/videos/", timeout=20, params={
         "key": key, "q": query[:100], "per_page": 20, "safesearch": "true"})
     raise_for_status(r, "Pixabay video search")
     order = ["large", "medium", "small"] if prefer_4k else ["medium", "large", "small"]
@@ -125,7 +125,7 @@ def pixabay_videos(query: str, key: str, prefer_4k: bool = False) -> list[MediaI
 
 
 def pixabay_photos(query: str, key: str, orientation: str = "vertical") -> list[MediaItem]:
-    r = http().get("https://pixabay.com/api/", timeout=30, params={
+    r = http().get("https://pixabay.com/api/", timeout=20, params={
         "key": key, "q": query[:100], "image_type": "photo", "orientation": orientation,
         "per_page": 20, "safesearch": "true"})
     raise_for_status(r, "Pixabay photo search")
@@ -168,7 +168,7 @@ def commons_photos(query: str, landscape: bool = False, limit: int = 30) -> list
         "iiprop": "url|size|mime|extmetadata", "iiurlwidth": "1920" if landscape else "1600",
         "iiextmetadatafilter": "LicenseShortName|Artist|ImageDescription|Restrictions",
     }
-    r = http().get(COMMONS_API, params=params, timeout=30)
+    r = http().get(COMMONS_API, params=params, timeout=20)
     raise_for_status(r, "Wikimedia Commons search")
     pages = (r.json().get("query") or {}).get("pages") or []
     if isinstance(pages, dict):
@@ -399,7 +399,8 @@ class Visuals:
         if item.source == "local":
             return item
         ext = ".mp4" if item.kind == "video" else ".jpg"
-        item.path = download(item.url, dest_dir / f"scene{idx:02d}_{item.source}_{item.id}{ext}")
+        # a slow source gives up after 30 s (instead of 60) and the scene moves on to the next candidate
+        item.path = download(item.url, dest_dir / f"scene{idx:02d}_{item.source}_{item.id}{ext}", timeout=30)
         return item
 
     def _ai(self, source: str, prompt: str, dest_dir: Path, idx: int) -> MediaItem | None:

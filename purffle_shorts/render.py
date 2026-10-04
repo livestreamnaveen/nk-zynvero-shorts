@@ -39,7 +39,7 @@ def _grade(settings: Settings) -> str:
 
 def _encode_args(settings: Settings, final: bool) -> list[str]:
     if not final:  # intermediates: fast, visually lossless
-        return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p"]
+        return ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "15", "-pix_fmt", "yuv420p"]  # temp files only
     enc = settings.video_encoder
     if enc == "auto":
         enc = "h264_videotoolbox" if sys.platform == "darwin" and ffmpeg.has_encoder("h264_videotoolbox") else "libx264"

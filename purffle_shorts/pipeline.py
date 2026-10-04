@@ -311,6 +311,8 @@ class Studio:
                 raise RuntimeError(f"Voiceover is {speech.duration + END_PAD:.1f}s, shorter than MIN_SECONDS="
                                    f"{s.min_seconds}; video skipped (not uploaded)")
             total = round(speech.duration + END_PAD, 3)
+            if s.quality_check and s.height > s.width and total > 70:  # skip BEFORE spending minutes on visuals/render
+                raise RuntimeError(f"Voiceover is {total:.1f}s, longer than the 70s limit; video skipped (not uploaded)")
             timeline = scene_timeline([sc.narration for sc in script.scenes], speech.words, total, s.language)
             T = s.transition_seconds if s.transition != "none" else 0.0
             jobs = [(script.scenes[st.index].search_query, script.scenes[st.index].image_prompt, st.duration + T)
