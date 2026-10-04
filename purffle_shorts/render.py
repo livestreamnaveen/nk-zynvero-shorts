@@ -79,6 +79,10 @@ def prepare_segment(item: MediaItem, seconds: float, idx: int, settings: Setting
         return out
 
     if item.kind == "image" and item.path:
+        if getattr(settings, "parallax", False):
+            from . import parallax
+            if parallax.render(item.path, out, W, H, F, seconds, enc, ffmpeg.ffmpeg_bin(), grade):
+                return out
         if settings.ken_burns:
             z = "punch" if idx == 0 else random.choice(["in", "out", "pan"])
             zoom = {"in": f"min(1+0.16*on/{frames},1.16)", "out": f"1.16-0.16*on/{frames}", "pan": "1.12",

@@ -8,13 +8,11 @@ on:
   schedule:
     # Morning window (IST), when GitHub is usually less busy. YouTube's upload quota resets at midnight Pacific
     # (12:30 IST summer / 13:30 IST winter), so every run in this window counts against the same quota day.
-    # GitHub may delay or drop scheduled runs, so the morning is checked 5 times at odd minutes:
+    # GitHub may delay or drop scheduled runs, so the morning is checked 3 times at odd minutes:
     # the first run that starts makes the day's Shorts, the others see they're done and exit in ~15 s.
     - cron: "13 0 * * *"   # 05:43 IST
-    - cron: "17 1 * * *"   # 06:47 IST
-    - cron: "47 2 * * *"   # 08:17 IST
-    - cron: "23 4 * * *"   # 09:53 IST
-    - cron: "43 5 * * *"   # 11:13 IST - last check of the morning
+    - cron: "17 2 * * *"   # 07:47 IST
+    - cron: "43 4 * * *"   # 10:13 IST - last check of the morning
   workflow_dispatch:
     inputs:
       count:
@@ -36,6 +34,12 @@ on:
         required: false
         default: false
         type: boolean
+      format:
+        description: "TEST ONLY: force a format (e.g. story)"
+        required: false
+        default: ""
+        type: choice
+        options: ["", story]
       refresh_topics:
         description: "Refresh the gaming topics in topics.txt first"
         required: false
@@ -71,6 +75,7 @@ jobs:
       MAX_REWRITES: "3"             # one more chance to fix a weak script before it is skipped
       BATCH_DELAY: "0"              # no pause between videos on GitHub (each 60 s pause was billed minutes)
       PUBLISH_TIMES: "06:00,08:30,17:30,19:30,21:30"   # IST: US evening (06:00, 08:30) + India/UK evening
+      PARALLAX: "true"              # 2.5D depth motion on still pictures
       AI_NEWS_DAILY: "true"         # 1 of the daily Shorts is the day's biggest AI story ("AI Watch")
     steps:
       - name: Get the code, topics, music and history
@@ -118,6 +123,13 @@ jobs:
         if: steps.quick.outputs.skip != 'true'
         run: pip install -q -e .
 
+      - name: Cache the depth model (parallax)
+        if: steps.quick.outputs.skip != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/purffle-depth
+          key: depth-anything-v2-small-v1
+
       - name: Write keys from GitHub Secrets
         if: steps.quick.outputs.skip != 'true'
         env:
@@ -140,6 +152,7 @@ jobs:
         if: github.event.inputs.test_video == 'true'
         env:
           TOPIC: ${{ github.event.inputs.topic }}
+          FORCE_FORMAT: ${{ github.event.inputs.format }}
         run: |
           if [ -n "$TOPIC" ]; then python -m purffle_shorts make --no-upload --topic "$TOPIC"
           else python -m purffle_shorts make --no-upload; fi

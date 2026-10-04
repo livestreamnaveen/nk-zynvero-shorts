@@ -125,6 +125,7 @@ class Settings:
     transition_seconds: float = 0.35
     color_grade: str = "vivid"        # none|vivid|cinematic|warm|cool|bw
     ken_burns: bool = True
+    parallax: bool = False          # 2.5D depth parallax on still pictures (needs onnxruntime + opencv)
     progress_bar: bool = True
     hook_overlay: bool = True
     watermark: str = ""               # blank = channel name; "none" = off
@@ -253,6 +254,7 @@ class Settings:
             transition_seconds=float(_env("TRANSITION_SECONDS", str(d.transition_seconds))),
             color_grade=_env("COLOR_GRADE", d.color_grade).lower(),
             ken_burns=_bool(_env("KEN_BURNS", "true")),
+            parallax=_bool(_env("PARALLAX", "false")),
             progress_bar=_bool(_env("PROGRESS_BAR", "true")),
             hook_overlay=_bool(_env("HOOK_OVERLAY", "true")),
             watermark=_env("WATERMARK"),

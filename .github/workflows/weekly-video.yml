@@ -48,6 +48,7 @@ jobs:
       VIDEO_ENCODER: libx264
       PRESET: veryfast     # full-quality encode (minutes budget allows it)
       LLM_FALLBACKS: groq:openai/gpt-oss-20b
+      PARALLAX: "true"              # 2.5D depth motion on still pictures and illustrations
       TTS_VOICE: en-US-AndrewMultilingualNeural   # voice used by the best-performing videos (Sep 26-28)
     steps:
       - name: Get the code, topics, music and history
@@ -90,6 +91,13 @@ jobs:
       - name: Install PurffleShorts
         if: steps.quick.outputs.skip != 'true'
         run: pip install -q -e .
+
+      - name: Cache the depth model (parallax)
+        if: steps.quick.outputs.skip != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/purffle-depth
+          key: depth-anything-v2-small-v1
 
       - name: Write keys from GitHub Secrets
         if: steps.quick.outputs.skip != 'true'
