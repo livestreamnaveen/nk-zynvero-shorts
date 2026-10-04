@@ -53,7 +53,7 @@ jobs:
       PYTHONUNBUFFERED: "1"
       # Server overrides (these win over the values in the ENV_FILE secret)
       VIDEO_ENCODER: libx264
-      PRESET: superfast    # faster final encode (saves Actions minutes; no visible difference on phones)
+      PRESET: veryfast     # full-quality encode (minutes budget allows it)
       LLM_FALLBACKS: groq:openai/gpt-oss-20b
       TTS_VOICE: en-US-AndrewMultilingualNeural   # voice used by the best-performing videos (Sep 26-28)
       # Content mix = the channel's series/pillars (see purffle_shorts/series.py). Edit here on github.com.
@@ -63,6 +63,7 @@ jobs:
       SPEECH_WPS: "2.3"             # measured speed of the Andrew voice (words/second); sets script length
       USE_COMMONS: "true"           # real Wikimedia Commons photos (credited in the description)
       QUALITY_CHECK: "true"         # black / frozen / dark / silent videos are skipped, never uploaded
+      MAX_REWRITES: "3"             # one more chance to fix a weak script before it is skipped
       BATCH_DELAY: "0"              # no pause between videos on GitHub (each 60 s pause was billed minutes)
       AI_NEWS_DAILY: "true"         # 1 of the daily Shorts is the day's biggest AI story ("AI Watch")
     steps:

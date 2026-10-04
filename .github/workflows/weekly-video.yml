@@ -43,7 +43,7 @@ jobs:
       TZ: Asia/Kolkata
       PYTHONUNBUFFERED: "1"
       VIDEO_ENCODER: libx264
-      PRESET: superfast    # faster final encode (saves Actions minutes; no visible difference on phones)
+      PRESET: veryfast     # full-quality encode (minutes budget allows it)
       LLM_FALLBACKS: groq:openai/gpt-oss-20b
       TTS_VOICE: en-US-AndrewMultilingualNeural   # voice used by the best-performing videos (Sep 26-28)
     steps:

@@ -235,7 +235,7 @@ def write_chapter(llm: LLM, s: Settings, plan: dict, i: int, words: int) -> list
             "This is the FINAL chapter: end with the most memorable fact and one short line asking viewers which fact "
             "surprised them most in the comments." if i == n - 1 else
             "Open with a smooth one-sentence transition that names this chapter's subject.")
-    scenes_n = max(5, round(words / 18))
+    scenes_n = max(5, round(words / (15 if plan.get("notes") else 18)))  # story mode: a new illustration every ~6-7 s
     user = f"""Video: "{plan['title']}" (topic: {plan['topic']}). Chapters: {heads}
 Write chapter {i + 1} of {n}: "{ch['heading']}" - {ch.get('focus', '')}
 {role}
