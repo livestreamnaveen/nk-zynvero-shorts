@@ -5,6 +5,7 @@ name: NK_Zynvero weekly video
 on:
   schedule:
     - cron: "30 9 * * 0"   # Sunday 15:00 IST
+    - cron: "15 10 * * 0"  # Sunday 15:45 IST - safety net if GitHub skips the first; exits if already made
   workflow_dispatch:
     inputs:
       topic:

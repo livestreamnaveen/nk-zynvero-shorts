@@ -82,7 +82,8 @@ def main() -> int:
     started = now_iso()
     produced = 0
     # One AI news Short every day ("AI Watch" series), made first so it gets the earliest publish slot today
-    if (os.getenv("AI_NEWS_DAILY", "true").lower() == "true" and not topic and not source and count > 0):
+    if (os.getenv("AI_NEWS_DAILY", "true").lower() == "true" and not topic and not source and count > 0
+            and not ai_video_made_today(studio)):
         tried: list[str] = []
         for attempt in range(2):  # if the editor rejects the first story, pick a different one once
             log.info("Picking today's AI news story ...")
@@ -103,6 +104,17 @@ def main() -> int:
     log.info("Done: %d of %d video(s) made and scheduled", produced, count)
     write_summary(studio, started, produced, count)
     return 0 if produced else 1
+
+
+def ai_video_made_today(studio: Studio) -> bool:
+    """Only one AI Watch Short per day: the backup run must not make a second one."""
+    from datetime import datetime, timedelta, timezone
+    since = (datetime.now(timezone.utc) - timedelta(hours=20)).isoformat(timespec="seconds")  # history is UTC
+    for r in studio.history.recent(20):
+        if r.get("series") == "ainews" and (r.get("created_at") or "") >= since[:19] and r.get("status") != "failed":
+            log.info("AI news: today's AI Watch Short is already made")
+            return True
+    return False
 
 
 def write_summary(studio: Studio, since: str, produced: int, wanted: int) -> None:

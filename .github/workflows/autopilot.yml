@@ -9,6 +9,7 @@ on:
     # YouTube's quota resets at midnight Pacific: 12:30 IST in summer (PDT), 13:30 IST in winter (PST).
     - cron: "10 7 * * *"   # 12:40 IST - does the work while the US is on daylight time
     - cron: "10 8 * * *"   # 13:40 IST - does the work in winter; otherwise finds nothing to do and exits in ~1 min
+    - cron: "50 10 * * *"  # 16:20 IST - safety net: GitHub sometimes skips scheduled runs; exits in ~1 min if done
   workflow_dispatch:
     inputs:
       count:

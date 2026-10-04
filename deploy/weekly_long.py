@@ -265,6 +265,14 @@ def main() -> int:
         log.error("No YouTube upload quota left today; weekly video skipped")
         return 1
 
+    if not test_only and not (os.getenv("LONG_TOPIC") or "").strip():  # the backup trigger must not make a 2nd one
+        from datetime import datetime, timedelta, timezone
+        since = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat(timespec="seconds")
+        if any(r.get("style") == "long" and r.get("status") in ("scheduled", "uploaded")
+               and (r.get("created_at") or "") >= since[:19] for r in studio.history.recent(60)):
+            log.info("This week's long video is already made; nothing to do")
+            return 0
+
     done = [r["title"] for r in studio.history.recent(200) if r.get("style") == "long"][:12]
     forced = (os.getenv("LONG_TOPIC") or "").strip()
     plan = plan_video(llm, s, forced, done)
