@@ -198,7 +198,8 @@ class OpenAICompatible(Provider):
             headers["HTTP-Referer"] = "https://github.com/Chamanrajragu/purffle-shorts"
             headers["X-Title"] = "PurffleShorts"
         try:
-            r = http().post(f"{self.base_url}/chat/completions", json=payload, headers=headers, timeout=180)
+            r = http().post(f"{self.base_url}/chat/completions", json=payload, headers=headers,
+                            timeout=float(os.getenv("LLM_TIMEOUT", "90")))  # Groq answers in seconds; don't sit 3 min on a hang
             raise_for_status(r, f"{self}")
         except PermanentError as e:
             if "response_format" in payload and "json_validate_failed" in str(e) and not getattr(self, "_json_retry", False):
