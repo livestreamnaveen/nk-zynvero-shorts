@@ -1,13 +1,14 @@
 # NK_Zynvero weekly ~8-minute LANDSCAPE video on a trending topic (uploaded as a normal video, not a Short).
-# Runs every Sunday at 15:00 IST, after the day's 4 Shorts, and goes public at 18:00 IST.
+# Runs every Sunday morning, after that morning's 4 Shorts, and goes public at 18:00 IST.
 name: NK_Zynvero weekly video
 
 on:
   schedule:
-    # Checked 3 times on Sunday in case GitHub skips a scheduled run; later ones exit in ~15 s once it's made.
-    - cron: "37 9 * * 0"   # Sunday 15:07 IST
-    - cron: "23 10 * * 0"  # Sunday 15:53 IST
-    - cron: "7 11 * * 0"   # Sunday 16:37 IST - last chance to publish at 18:00
+    # Sunday morning (IST), after that morning's Shorts; publishes at 18:00 IST. Checked 3 times in case GitHub
+    # skips a scheduled run; later ones exit in ~15 s once the video is made.
+    - cron: "7 2 * * 0"    # Sunday 07:37 IST
+    - cron: "37 3 * * 0"   # Sunday 09:07 IST
+    - cron: "7 5 * * 0"    # Sunday 10:37 IST
   workflow_dispatch:
     inputs:
       topic:
