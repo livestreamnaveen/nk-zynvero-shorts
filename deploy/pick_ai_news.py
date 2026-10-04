@@ -1,4 +1,8 @@
-"""Pick today's AI news story for the daily "AI Watch" Short.
+"""Pick the topic for the "AI Watch" Short (made on AI_DAYS only, default Tue + Fri).
+
+AI_MODE=history (default): the next untold story from AI history, from the list below (each one is well documented
+on Wikipedia, so the accuracy checks have solid sources). AI_MODE=news: the old behaviour described next.
+
 
 Searches the web for the last few days of AI news (Ollama web search), asks the script LLM to pick ONE confirmed,
 significant story (a security breach/leak involving AI, a major launch, a record, a big company decision...) that
@@ -24,6 +28,59 @@ from purffle_shorts.llm import LLM  # noqa: E402
 QUERIES = ["artificial intelligence news today", "AI data breach security incident this week",
            "AI model launch announced this week", "biggest AI news this week"]
 OUT = ROOT / "data" / "ai_news_topic.txt"
+# Every line ends in "- AI history" so the video lands in the AI series/playlist. Order = posting order.
+HISTORY_TOPICS = [
+    "Deep Blue beats world chess champion Garry Kasparov in 1997 - AI history",
+    "OpenAI Five beats Dota 2 world champions OG in 2019 - AI history",
+    "The Mechanical Turk, the fake chess-playing machine of 1770 - AI history",
+    "AlphaGo defeats Lee Sedol at Go in 2016 and the famous Move 37 - AI history",
+    "Microsoft's Tay chatbot, shut down within a day of launch in 2016 - AI history",
+    "DeepMind's DQN agent that learned to play Atari games in 2013 - AI history",
+    "ELIZA, the 1966 chatbot people confided their secrets to - AI history",
+    "IBM Watson wins Jeopardy! against Ken Jennings and Brad Rutter in 2011 - AI history",
+    "AlphaStar reaches Grandmaster level in StarCraft II in 2019 - AI history",
+    "Alan Turing's imitation game of 1950, the Turing test - AI history",
+    "The 1956 Dartmouth workshop where the name artificial intelligence was coined - AI history",
+    "TD-Gammon, the 1992 program that taught itself backgammon - AI history",
+    "Chinook, the program that solved the game of checkers - AI history",
+    "Frank Rosenblatt's Perceptron machine of 1958 - AI history",
+    "Shakey, the first robot that could reason about its own actions - AI history",
+    "AlexNet wins ImageNet in 2012 and starts the deep learning boom - AI history",
+    "Libratus beats top poker professionals in 2017 - AI history",
+    "AlphaZero teaches itself chess, shogi and Go in 2017 - AI history",
+    "The AI winters, when funding for artificial intelligence collapsed - AI history",
+    "Stanley, the self-driving car that won the 2005 DARPA Grand Challenge - AI history",
+    "Arthur Samuel's checkers program and the birth of the term machine learning - AI history",
+    "AlphaFold cracks protein structure prediction at CASP14 in 2020 - AI history",
+    "Attention Is All You Need, the 2017 paper behind the transformer - AI history",
+    "MYCIN, the 1970s expert system that diagnosed blood infections - AI history",
+    "The Lighthill report of 1973 that froze AI research in Britain - AI history",
+    "Japan's Fifth Generation Computer project of the 1980s - AI history",
+    "Kismet, the MIT robot built to show emotions - AI history",
+    "Honda's ASIMO humanoid robot - AI history",
+    "Siri's launch on the iPhone 4S in 2011 - AI history",
+    "The launch of ChatGPT in November 2022 - AI history",
+]
+
+
+def pick_history() -> int:
+    """Next AI-history topic not made yet (failed attempts and AI_NEWS_EXCLUDE are skipped too)."""
+    done: set[str] = set()
+    try:
+        c = sqlite3.connect(f"file:{ROOT / 'data' / 'history.db'}?mode=ro", uri=True)
+        done = {r[0] for r in c.execute("SELECT topic FROM videos WHERE topic IS NOT NULL")}
+    except Exception:
+        pass
+    done |= {t for t in (os.getenv("AI_NEWS_EXCLUDE") or "").split(" || ") if t}
+    left = [t for t in HISTORY_TOPICS if t not in done]
+    if not left:
+        log.warning("AI history: all %d topics are used - add more to HISTORY_TOPICS in deploy/pick_ai_news.py",
+                    len(HISTORY_TOPICS))
+        return 1
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(left[0] + "\n", encoding="utf-8")
+    log.info("AI history topic: %s  (%d left after this one)", left[0], len(left) - 1)
+    return 0
 log = logging.getLogger("purffle")
 
 
@@ -31,6 +88,9 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s", datefmt="%H:%M:%S")
     os.chdir(ROOT)
     load_env()
+    OUT.unlink(missing_ok=True)
+    if (os.getenv("AI_MODE") or "history").strip().lower() == "history":
+        return pick_history()
     s = Settings.from_env()
     s.web_search_results, s.web_search_chars = 5, 3000
     OUT.unlink(missing_ok=True)

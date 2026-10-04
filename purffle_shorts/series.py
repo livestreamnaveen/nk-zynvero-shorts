@@ -50,7 +50,7 @@ SERIES: dict[str, dict] = {
                   niches=["forgotten gaming history and scandals", "lost and cancelled video games",
                           "hidden secrets in famous video games"],
                   match=r"atari|sega|nintendo|arcade|retro|cancel+ed|lost game|console|gaming history|easter egg"),
-    "ainews": dict(tag="#AINews", name="AI Watch", cta="Follow for the biggest AI story every day!", niches=[],
+    "ainews": dict(tag="#AIHistory", name="AI Watch", cta="Follow for more untold stories from AI history!", niches=[],
                    match=r"(?-i:\bA\.?I\b)|artificial intelligence|openai|chatgpt|\bgemini\b|\bclaude\b|anthropic|deepseek|"
                          r"\bllms?\b|language model|deepfake|copilot|machine learning|\bgpt-?\d|\bgrok\b|midjourney|"
                          r"chatbot|ai model|ai agent"),

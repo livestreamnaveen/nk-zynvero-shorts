@@ -76,7 +76,9 @@ jobs:
       BATCH_DELAY: "0"              # no pause between videos on GitHub (each 60 s pause was billed minutes)
       PUBLISH_TIMES: "06:00,08:30,17:30,19:30,21:30"   # IST: US evening (06:00, 08:30) + India/UK evening
       PARALLAX: "true"              # 2.5D depth motion on still pictures
-      AI_NEWS_DAILY: "true"         # 1 of the daily Shorts is the day's biggest AI story ("AI Watch")
+      AI_NEWS_DAILY: "true"         # 1 "AI Watch" Short on AI_DAYS (one of that day's 5)
+      AI_MODE: "history"            # history = untold stories from AI history; news = the day's AI news
+      AI_DAYS: "Tue,Fri"            # IST days; "all" = every day
     steps:
       - name: Get the code, topics, music and history
         uses: actions/checkout@v4

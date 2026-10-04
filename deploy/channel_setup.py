@@ -49,7 +49,7 @@ PLAYLIST_TEXT = {
     "places": "India's most mysterious natural wonders and unusual places - explained with facts.",
     "games": "Forgotten gaming history: scandals, cancelled games and secrets hidden in famous games.",
     "gamenews": "The biggest gaming news, explained in under a minute.",
-    "ainews": "The biggest artificial-intelligence story of the day - breaches, launches and records - explained in under a minute, with sources.",
+    "ainews": "Untold stories from the history of artificial intelligence - the machines, games and breakthroughs that shaped AI - in under a minute, with sources.",
     "festival": "The stories, meanings and surprising traditions behind India's festivals.",
     series.WEEKLY_KEY: "One in-depth video every Sunday on what's trending, explained with facts.",
 }

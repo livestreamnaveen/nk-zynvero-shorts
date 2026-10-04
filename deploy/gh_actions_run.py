@@ -81,9 +81,9 @@ def main() -> int:
              f", source: {source}" if source else "")
     started = now_iso()
     produced = 0
-    # One AI news Short every day ("AI Watch" series), made first so it gets the earliest publish slot today
+    # One "AI Watch" Short on AI_DAYS only (default Tue + Fri, IST), made first so it gets the earliest slot
     if (os.getenv("AI_NEWS_DAILY", "true").lower() == "true" and not topic and not source and count > 0
-            and not ai_video_made_today(studio)):
+            and is_ai_day(studio) and not ai_video_made_today(studio)):
         tried: list[str] = []
         for attempt in range(2):  # if the editor rejects the first story, pick a different one once
             log.info("Picking today's AI news story ...")
@@ -104,6 +104,20 @@ def main() -> int:
     log.info("Done: %d of %d video(s) made and scheduled", produced, count)
     write_summary(studio, started, produced, count)
     return 0 if produced else 1
+
+
+def is_ai_day(studio: Studio) -> bool:
+    """AI_DAYS (e.g. "Tue,Fri"; "all" = every day), in the channel's time zone."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    days = (os.getenv("AI_DAYS") or "Tue,Fri").strip().lower()
+    if days in ("all", "daily", "*"):
+        return True
+    today = datetime.now(ZoneInfo(studio.s.timezone or "Asia/Kolkata")).strftime("%a").lower()
+    ok = today in {d.strip()[:3] for d in days.split(",")}
+    if not ok:
+        log.info("AI Watch: not an AI day today (%s); all videos are normal ones", days)
+    return ok
 
 
 def ai_video_made_today(studio: Studio) -> bool:
