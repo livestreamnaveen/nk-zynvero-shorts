@@ -40,7 +40,7 @@ permissions:
 
 jobs:
   weekly:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # pinned: ubuntu-latest moves to 26.04 from 19 Oct 2026
     timeout-minutes: 180
     env:
       TZ: Asia/Kolkata
