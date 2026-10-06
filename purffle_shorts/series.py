@@ -40,12 +40,13 @@ SERIES: dict[str, dict] = {
     "lost": dict(tag="#AncientIndia", name="Lost Worlds of India", cta="Follow for more lost worlds of ancient India!",
                  niches=["lost cities and ancient ruins of India", "unsolved archaeological mysteries of ancient India"],
                  match=r"ruins?\b|lost city|harappa|mohenjo|indus valley|dwarka|archaeolog|excavat|stepwell|"
-                       r"ancient india|vijayanagara|hampi|nalanda|fort\b"),
+                       r"ancient india|vijayanagara|\bhampi\b|nalanda|fort\b"),
     "places": dict(tag="#IncredibleIndia", name="Mysterious Places of India",
                    cta="Follow for India's most mysterious places!",
                    niches=["mysterious natural wonders and unusual places in India"],
                    match=r"crater|magnetic hill|kuldhara|shani shingnapur|jatinga|root bridge|loktak|stepwell|baori|"
-                         r"kumbhalgarh|mawsynram|floating|abandoned village|waterfall|cave"),
+                         r"kumbhalgarh|mawsynram|floating|abandoned village|waterfall|cave|unakoti|jantar mantar|dhanushkodi|"
+                         r"kodinhi|majuli|butterball|balancing (?:rock|boulder)|ghost town|river island"),
     "games": dict(tag="#GamingHistory", name="Lost Games", cta="Follow for more forgotten gaming history!",
                   niches=["forgotten gaming history and scandals", "lost and cancelled video games",
                           "hidden secrets in famous video games"],
