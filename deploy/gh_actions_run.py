@@ -71,6 +71,10 @@ def main() -> int:
             r = subprocess.run([sys.executable, str(ROOT / "deploy" / "refresh_topics.py")])
             if r.returncode != 0:
                 log.warning("Topic refresh failed - continuing with the current topics.txt")
+        if (os.getenv("PLAN_TOPICS") or "true").lower() == "true":  # never run out of planned topics
+            r = subprocess.run([sys.executable, str(ROOT / "deploy" / "plan_topics.py")])
+            if r.returncode != 0:
+                log.warning("Topic planning failed - continuing with the current topics.txt")
         log.info("Checking for upcoming Indian festivals ...")
         r = subprocess.run([sys.executable, str(ROOT / "deploy" / "refresh_festivals.py")])
         if r.returncode != 0:

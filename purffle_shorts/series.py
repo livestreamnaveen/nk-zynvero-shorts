@@ -22,6 +22,7 @@ SERIES_MUSIC = {
     "festival": "Floating Lanterns|Drifting Memories",
     "games": "From Here on In|Pulsar", "gamenews": "From Here on In|Pulsar",
     "ainews": "Event Horizon|Pulsar|Laniakea",
+    "engineering": "Grey Room|Event Horizon", "treasure": "Grey Room|Obon Fog",
 }
 
 SERIES: dict[str, dict] = {
@@ -40,17 +41,26 @@ SERIES: dict[str, dict] = {
     "lost": dict(tag="#AncientIndia", name="Lost Worlds of India", cta="Follow for more lost worlds of ancient India!",
                  niches=["lost cities and ancient ruins of India", "unsolved archaeological mysteries of ancient India"],
                  match=r"ruins?\b|lost city|harappa|mohenjo|indus valley|dwarka|archaeolog|excavat|stepwell|"
-                       r"ancient india|vijayanagara|\bhampi\b|nalanda|fort\b"),
+                       r"ancient india|vijayanagara|\bhampi\b|nalanda|fort\b|roopkund|skeleton lake|sarasvati river"),
     "places": dict(tag="#IncredibleIndia", name="Mysterious Places of India",
                    cta="Follow for India's most mysterious places!",
                    niches=["mysterious natural wonders and unusual places in India"],
                    match=r"crater|magnetic hill|kuldhara|shani shingnapur|jatinga|root bridge|loktak|stepwell|baori|"
                          r"kumbhalgarh|mawsynram|floating|abandoned village|waterfall|cave|unakoti|jantar mantar|dhanushkodi|"
-                         r"kodinhi|majuli|butterball|balancing (?:rock|boulder)|ghost town|river island"),
+                         r"kodinhi|majuli|butterball|balancing (?:rock|boulder)|ghost town|river island|dumas beach|red rain|"
+                         r"gol gumbaz|whispering gallery|mysterious place"),
     "games": dict(tag="#GamingHistory", name="Lost Games", cta="Follow for more forgotten gaming history!",
                   niches=["forgotten gaming history and scandals", "lost and cancelled video games",
                           "hidden secrets in famous video games"],
                   match=r"atari|sega|nintendo|arcade|retro|cancel+ed|lost game|console|gaming history|easter egg"),
+    "treasure": dict(tag="#LostTreasures", name="Lost Treasures", cta="Follow for more legendary lost treasures!",
+                     niches=["legendary lost treasures, jewels and royal riches of history"],
+                     match=r"treasure|jewel|diamond|koh-?i-?noor|peacock throne|amber room|tipu'?s tiger|\bhoard\b"),
+    "engineering": dict(tag="#AncientEngineering", name="Ancient Engineering",
+                        cta="Follow for more impossible ancient engineering!",
+                        niches=["ancient engineering marvels around the world that still puzzle experts"],
+                        match=r"ancient engineering|g[öo]bekli|derinkuyu|antikythera|sacsayhuam|\binca\b|roman concrete|"
+                              r"baalbek|angkor|borobudur|sigiriya|nazca|pyramid|stonehenge|\bpetra\b|underground city"),
     "ainews": dict(tag="#AIHistory", name="AI Watch", cta="Follow for more untold stories from AI history!", niches=[],
                    match=r"(?-i:\bA\.?I\b)|artificial intelligence|openai|chatgpt|\bgemini\b|\bclaude\b|anthropic|deepseek|"
                          r"\bllms?\b|language model|deepfake|copilot|machine learning|\bgpt-?\d|\bgrok\b|midjourney|"
@@ -58,7 +68,7 @@ SERIES: dict[str, dict] = {
     "gamenews": dict(tag="#GamingNews", name="Gaming Now", cta="Follow for the biggest gaming news every day!", niches=[],
                      match=r"game|gaming|playstation|ps5|xbox|switch|steam|trailer|dlc|remaster"),
 }
-PILLARS = ("temple", "myth", "lost", "places", "games")      # series that may become two-parters
+PILLARS = ("temple", "myth", "lost", "places", "games", "engineering", "treasure")      # series that may become two-parters
 PART2_RATE = 0.35   # two-parters: 'Part 2 tomorrow' is the strongest reason to subscribe
 PLAYLISTS_FILE = "series_playlists.json"
 WEEKLY_KEY = "weekly"
@@ -80,7 +90,7 @@ def pick_series(subject: str, source: str, key: str = "", title: str = "") -> st
         for k, s in SERIES.items():
             if subject in s["niches"]:
                 return k
-    for k in ("temple", "myth", "lost", "places", "games"):
+    for k in ("temple", "myth", "treasure", "engineering", "lost", "places", "games"):
         if re.search(SERIES[k]["match"], text, re.I):
             return k
     if re.search(SERIES["gamenews"]["match"], text, re.I):
@@ -184,7 +194,7 @@ def pick_format(series_key: str | None, rnd: float) -> tuple[str, str]:
     return "myth-vs-fact", MYTH_FACT_RULES
 
 
-TEASE_SERIES = ("temple", "myth", "lost", "places", "games")
+TEASE_SERIES = ("temple", "myth", "lost", "places", "games", "engineering", "treasure")
 
 
 def next_episode(topics_file: str, history, series_key: str | None, current_key: str = "") -> str:

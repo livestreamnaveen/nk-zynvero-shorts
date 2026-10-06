@@ -73,9 +73,23 @@ def pick_history() -> int:
         pass
     done |= {t for t in (os.getenv("AI_NEWS_EXCLUDE") or "").split(" || ") if t}
     left = [t for t in HISTORY_TOPICS if t not in done]
+    if not left:  # the fixed list is used up: ask the LLM for the next well-documented AI-history story
+        try:
+            from purffle_shorts import wiki
+            s = Settings.from_env()
+            used = [t for t in done if t.endswith("- AI history")]
+            data = LLM(s).complete_json(
+                "You plan topics for a YouTube Shorts channel. Reply with one JSON object only.",
+                "Suggest ONE famous, well-documented story from the history of artificial intelligence, computing or "
+                "robotics (before 2023) that has its own English Wikipedia article and a surprising hook. Not any of: "
+                + "; ".join(used)[:5000] + '\nReturn JSON: {"topic": "<subject>: <hook, max 90 characters>"}', {})
+            cand = " ".join(str((data or {}).get("topic") or "").split()).strip('"')
+            if cand and wiki.lookup(cand)[0]:
+                left = [f"{cand} - AI history"]
+        except Exception as e:
+            log.warning("AI history: could not plan a new topic (%s)", e)
     if not left:
-        log.warning("AI history: all %d topics are used - add more to HISTORY_TOPICS in deploy/pick_ai_news.py",
-                    len(HISTORY_TOPICS))
+        log.warning("AI history: no topic left - add more to HISTORY_TOPICS in deploy/pick_ai_news.py")
         return 1
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(left[0] + "\n", encoding="utf-8")

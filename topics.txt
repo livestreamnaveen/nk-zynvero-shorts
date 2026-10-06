@@ -55,7 +55,7 @@
 @2026-10-18 Pong's first arcade machine 'broke' because its coin box overflowed (gaming history)
 @2026-10-19 Myth vs fact: does the shadow of the Brihadeeswarar Temple in Thanjavur never fall on the ground?
 @2026-10-19 Bhimbetka rock shelters: some of the oldest rock paintings in India (archaeology)
-@2026-10-19 Polybius: the arcade game urban legend that may never have existed (gaming history)
+@2026-10-19 The Nintendo Entertainment System's 1985 US launch that rescued video games after the crash (gaming history)
 @2026-10-20 Ranakpur Jain Temple: the marble temple with 1,444 carved pillars, no two alike
 @2026-10-20 Dwarka: the underwater ruins off Gujarat, legend versus archaeology
 @2026-10-20 The Minus World glitch in Super Mario Bros. (gaming history)
@@ -76,11 +76,52 @@
 @2026-10-25 Nintendo World Championships 1990: one of the rarest game cartridges (gaming history)
 @2026-10-26 Dhanushkodi: the town destroyed overnight by the 1964 Rameswaram cyclone
 @2026-10-26 Can it run Doom? How Doom ended up on calculators and other devices (gaming history)
-@2026-10-26 Bhangarh Fort in Rajasthan: the 'most haunted' legend versus the history
+@2026-10-26 PlayStation 2's US launch in October 2000 and the shortage that followed (gaming history)
 @2026-10-27 Nintendo's Ultra Hand: the 1966 toy that came before its video games (gaming history)
 @2026-10-27 Kodinhi in Kerala: the village with an unusually high number of twins
 @2026-10-27 Majuli in Assam: one of the world's largest river islands, and it is shrinking
 @2026-10-28 Belum Caves in Andhra Pradesh: one of the longest cave systems in India
+@2026-10-28 Göbekli Tepe: the stone temple built thousands of years before Stonehenge (ancient engineering)
+@2026-10-28 The Tengen cartridges: how Atari's Tengen got around Nintendo's lockout chip (gaming history)
+@2026-10-29 Dumas Beach in Surat: the black-sand beach and its haunted legend
+@2026-10-29 Part 2 of "What DNA Revealed About Roopkund’s Skeleton Lake": who the different groups of skeletons were and how they died
+@2026-10-29 The Amber Room: the treasure room that vanished in World War II (lost treasure)
+@2026-10-30 Bhangarh Fort in Rajasthan: the 'most haunted' legend versus the history
+@2026-10-30 Ben Drowned: the haunted Majora's Mask cartridge internet legend (gaming history)
+@2026-10-30 Derinkuyu: the underground city in Turkey that could shelter thousands (ancient engineering)
+@2026-10-31 Polybius: the arcade game urban legend that may never have existed (gaming history)
+@2026-10-31 Kuldhara and other abandoned places of Rajasthan: legend versus history
+@2026-10-31 The Koh-i-Noor: the diamond's journey from Golconda to the Crown Jewels (lost treasure)
+@2026-11-01 The Antikythera mechanism: the 2,000-year-old Greek computer (ancient engineering)
+@2026-11-01 Chausath Yogini Temple at Mitaoli: the circular temple linked to India's old Parliament House
+@2026-11-01 Adventure on the Atari 2600: the first famous video game Easter egg (gaming history)
+@2026-11-02 The Peacock Throne of the Mughals: where the jewelled throne went (lost treasure)
+@2026-11-02 The red rain of Kerala in 2001: what turned the rain red
+@2026-11-02 The video game crash of 1983: how the industry nearly collapsed (gaming history)
+@2026-11-03 Sacsayhuaman and Inca stonework: walls fitted without mortar (ancient engineering)
+@2026-11-03 Hoysaleswara Temple at Halebidu: some of the most detailed stone carvings in India
+@2026-11-03 Night Trap and the 1993 US Senate hearings that led to video game ratings (gaming history)
+@2026-11-04 Tipu's Tiger: the mechanical tiger of Tipu Sultan (lost treasure)
+@2026-11-04 Gol Gumbaz in Bijapur: the whispering gallery where a whisper carries across the dome
+@2026-11-04 Sega's Blast Processing: the famous console marketing claim (gaming history)
+@2026-11-05 Roman concrete: why ancient Roman harbour concrete lasted 2,000 years (ancient engineering)
+@2026-11-05 Somnath Temple: the temple that was destroyed and rebuilt many times
+@2026-11-05 Super Mario Bros. 2: why the American version was a different Japanese game (gaming history)
+@2026-11-06 Baalbek: the giant stone blocks of the Roman temple in Lebanon (ancient engineering)
+@2026-11-06 The lost Sarasvati river: legend versus what geologists and satellites show
+@2026-11-06 The Tetris rights battle: how a Soviet game was licensed to Nintendo (gaming history)
+@2026-11-07 The Jacob Diamond: the Nizam of Hyderabad's diamond used as a paperweight (lost treasure)
+@2026-11-07 Meenakshi Temple in Madurai: the temple with 14 towering gopurams
+@2026-11-07 Stadium Events: one of the rarest NES games (gaming history)
+@2026-11-08 Angkor Wat in Cambodia: how the largest religious monument was built (ancient engineering)
+@2026-11-08 Golconda diamond mines: where some of history's most famous diamonds came from (lost treasure)
+@2026-11-08 Sonic the Hedgehog 3 and the Michael Jackson music mystery (gaming history)
+@2026-11-09 Borobudur in Indonesia: the giant Buddhist monument hidden under volcanic ash (ancient engineering)
+@2026-11-09 Brihadeeswarar Temple: how the granite tower of Thanjavur was built about 1,000 years ago
+@2026-11-09 Nintendo's Seal of Quality: why it was created after the 1983 crash (gaming history)
+@2026-11-10 Sigiriya in Sri Lanka: the palace built on top of a giant rock (ancient engineering)
+@2026-11-10 The Nazca Lines in Peru: giant drawings only seen from the air (ancient engineering)
+@2026-11-10 The Nintendo Game Boy and Tetris: the bundle that sold a console (gaming history)
 
 # === AUTO: festivals (added automatically before each Indian festival; @date = made on/after that day) ===
 # planned: navratri-2026

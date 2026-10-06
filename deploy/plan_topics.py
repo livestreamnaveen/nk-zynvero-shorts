@@ -1,0 +1,143 @@
+"""Keep the planned-topics list (dated lines in topics.txt) from running out.
+
+When fewer than PLAN_MIN_DAYS days of planned topics are left, the script LLM proposes a new batch in the
+channel's best-performing series (temple mysteries, ancient India, mysterious places, retro gaming history,
+ancient engineering, lost treasures). Every proposal must have an English Wikipedia article (so the accuracy
+checks have a solid source), must land in the intended series and must not repeat an earlier topic or video.
+The accepted lines are dated 3 per day after the last planned day and inserted above the AUTO sections.
+Any failure leaves topics.txt unchanged; the daily run then simply uses niche topics as before.
+"""
+from __future__ import annotations
+
+import logging
+import os
+import re
+import sys
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from purffle_shorts import series, wiki  # noqa: E402
+from purffle_shorts.config import Settings, load_env  # noqa: E402
+from purffle_shorts.history import History  # noqa: E402
+from purffle_shorts.llm import LLM  # noqa: E402
+from purffle_shorts.topics import DATED  # noqa: E402
+
+log = logging.getLogger("purffle")
+PER_DAY = 3
+# what one week (21 topics) should contain - mirrors what gets the most views
+MIX = {"temple": 5, "games": 5, "lost": 3, "places": 3, "engineering": 3, "treasure": 2}
+DESCRIBE = {
+    "temple": "mysteries of real Indian temples (architecture, legends vs facts, unexplained features)",
+    "games": "retro gaming history: secrets, glitches, scandals, rare cartridges, famous flops (1970s-2000s); "
+             "end the line with (gaming history)",
+    "lost": "lost cities, ruins and archaeological discoveries of ancient India; end the line with (archaeology)",
+    "places": "mysterious natural wonders and unusual places in India (villages, caves, lakes, forts); end the line "
+              "with (mysterious place)",
+    "engineering": "ancient engineering marvels outside India; end the line with (ancient engineering)",
+    "treasure": "legendary jewels, treasures and royal riches of history; end the line with (lost treasure)",
+}
+
+
+def norm(s: str) -> str:
+    s = re.sub(r"\((?:gaming history|archaeology|ancient engineering|lost treasure|mysterious place)\)", "", s.lower())
+    return " ".join(re.findall(r"[a-z0-9]+", s.split(":")[0]))[:40]
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s", datefmt="%H:%M:%S")
+    os.chdir(ROOT)
+    load_env()
+    s = Settings.from_env()
+    min_days = int(os.getenv("PLAN_MIN_DAYS") or 7)
+    tz = ZoneInfo(s.timezone or "Asia/Kolkata")
+    today = datetime.now(tz).date()
+    p = Path(s.topics_file)
+    lines = p.read_text(encoding="utf-8").splitlines()
+    hist = History(s.data_path / "history.db")
+
+    seen, last_day, left = set(), today, 0
+    for line in lines:
+        raw = line[len("# set aside (mythology gets few views): "):] if line.startswith("# set aside") else line
+        m = DATED.match(raw.strip())
+        if not m:
+            continue
+        seen.add(norm(m.group(2)))
+        if line.startswith("#") or m.group(2).startswith("Part 2 of "):
+            continue
+        d = date.fromisoformat(m.group(1))
+        last_day = max(last_day, d)
+        if d >= today and not hist.topic_used(f"file:{raw.strip()}"):
+            left += 1
+    days_left = left / PER_DAY
+    if days_left >= min_days:
+        log.info("Planned topics: %d left (~%.0f days) - no new topics needed", left, days_left)
+        return 0
+    titles = hist.recent_titles(200)
+    seen |= {norm(t) for t in titles}
+
+    want = "\n".join(f"- {n} x {k}: {DESCRIBE[k]}" for k, n in MIX.items())
+    user = f"""Plan the next week of topics for a YouTube Shorts channel about mysteries (Indian temples, ancient India,
+mysterious places in India, retro gaming history, ancient engineering, lost treasures). Its best Shorts:
+"Ancient Pinhole Camera Inside Hampi Temple", "What DNA Revealed About Roopkund's Skeleton Lake",
+"Who Built This Sahara Fortress?", "What Really Buried 700,000 Atari Cartridges?", "Why Only One Nintendo
+PlayStation Survives". Each topic is ONE real, specific subject with its own English Wikipedia article,
+and a curious, checkable hook.
+
+Write exactly these topics:
+{want}
+
+Format of each topic: "<Wikipedia article subject>: <short hook, max 90 characters>" plus the ending noted above.
+Rules: only well-documented facts (no conspiracy theories, aliens, or claims Wikipedia calls false), no politics,
+no religion disputes, no living private people, no numbers you are not sure of.
+Do NOT repeat any of these subjects: {"; ".join(sorted(seen))[:6000]}
+Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
+    try:
+        data = LLM(s).complete_json("You plan topics for a YouTube Shorts channel. Reply with one JSON object only.",
+                                    user, {})
+    except Exception as e:
+        log.error("Topic planning: LLM failed (%s); topics.txt unchanged", e)
+        return 1
+    accepted: list[str] = []
+    for item in (data or {}).get("topics") or []:
+        line = " ".join(str(item.get("line") or "").split()).strip().strip('"')
+        want_key = str(item.get("series") or "")
+        if len(line) < 15 or len(line) > 200 or ":" not in line or norm(line) in seen:
+            continue
+        if series.pick_series(line, "file") != want_key:
+            log.info("Planner: skipped (series %s != %s): %s", series.pick_series(line, "file"), want_key, line)
+            continue
+        text, url = wiki.lookup(line)
+        if not text:
+            log.info("Planner: skipped (no Wikipedia article): %s", line)
+            continue
+        seen.add(norm(line))
+        accepted.append(line)
+    if len(accepted) < 6:
+        log.warning("Topic planning: only %d usable topics; topics.txt unchanged", len(accepted))
+        return 1
+    # interleave so each day mixes series, then date them 3 per day after the last planned day
+    by: dict[str, list[str]] = {}
+    for l in accepted:
+        by.setdefault(series.pick_series(l, "file") or "", []).append(l)
+    order: list[str] = []
+    while any(by.values()):
+        for k in list(by):
+            if by[k]:
+                order.append(by[k].pop(0))
+    start = max(last_day + timedelta(days=1), today)
+    new = [f"@{(start + timedelta(days=i // PER_DAY)).isoformat()} {l}" for i, l in enumerate(order)]
+    at = next((i for i, l in enumerate(lines) if l.startswith("# === AUTO:")), len(lines))
+    while at > 0 and not lines[at - 1].strip():
+        at -= 1
+    lines[at:at] = [f"# auto-planned on {today.isoformat()} ({len(new)} topics)"] + new
+    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    log.info("Planned %d new topics from %s", len(new), start.isoformat())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
