@@ -192,7 +192,7 @@ class Studio:
                 subject, ctx = pick.subject, pick.context
                 series_key = series.pick_series(pick.subject, pick.source, pick.key)
                 is_part2 = pick.subject.startswith("Part 2 of ")
-                is_part1 = (not is_part2 and series_key in series.PILLARS and pick.source == "niche"
+                is_part1 = (not is_part2 and series_key in series.PILLARS and pick.source in ("niche", "file")
                             and not topic and random.random() < series.PART2_RATE)
                 if is_part1 or is_part2:
                     s = s.with_overrides(extra_prompt=series.PART1_RULES if is_part1 else series.PART2_RULES)
@@ -290,11 +290,22 @@ class Studio:
                     is_part1 = False
             elif is_part2:
                 script.title = f"{base_title} (Part 2)"
+            tease_line = ""
             if series_key:
                 episode = self.history.series_count(series_key) + 1
                 script.title = series.series_title(script.title, series_key, episode)
                 script.description = f"{script.description.rstrip()}\n\n{series.SERIES[series_key]['name']} #{episode}"
                 cta = "Part 2 tomorrow - follow so you don't miss it!" if is_part1 else series.SERIES[series_key]["cta"]
+                if not is_part1 and not script_file:  # "Next in <series>: ..." gives viewers a reason to follow
+                    nxt_topic = series.next_episode(s.topics_file, self.history, series_key, pick.key)
+                    tease = series.tease_text(nxt_topic, self.llm) if nxt_topic else ""
+                    if tease:
+                        sname = series.SERIES[series_key]["name"]
+                        tease_line = f"Next in {sname}: {tease}. Follow so you don't miss it."
+                        script.scenes[-1].narration = f"{script.scenes[-1].narration.rstrip()} {tease_line}"
+                        script.description = f"{script.description.rstrip()}\nNext in {sname}: {tease}"
+                        cta = "Follow for the next one!"
+                        log.info("Next-episode tease: %s", tease)
                 s = s.with_overrides(end_cta=cta, music_pick=series.SERIES_MUSIC.get(series_key, ""))
                 script.hashtags = arrange_hashtags(script.hashtags, pick.subject, pick.source,
                                                    theme=series.SERIES[series_key]["tag"])
@@ -312,6 +323,13 @@ class Studio:
                                    f"{s.min_seconds}; video skipped (not uploaded)")
             total = round(speech.duration + END_PAD, 3)
             max_short = float(os.getenv("MAX_SHORT_SECONDS") or 55)  # best Shorts are 40-50 s; long ones get swiped
+            if tease_line and s.height > s.width and total > max_short:  # the tease made it too long: drop the tease
+                script.scenes[-1].narration = script.scenes[-1].narration.replace(" " + tease_line, "").rstrip()
+                script.description = "\n".join(l for l in script.description.split("\n") if not l.startswith("Next in "))
+                s = s.with_overrides(end_cta=series.SERIES[series_key]["cta"] if series_key else s.end_cta)
+                log.info("Dropped the next-episode tease to stay under %.0fs", max_short)
+                speech = self._speak(script.narration, work)
+                total = round(speech.duration + END_PAD, 3)
             if s.quality_check and s.height > s.width and total > max_short:  # skip BEFORE spending minutes on visuals
                 raise RuntimeError(f"Voiceover is {total:.1f}s, longer than the {max_short:.0f}s limit; video skipped "
                                    "(not uploaded)")

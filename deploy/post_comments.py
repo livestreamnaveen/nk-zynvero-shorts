@@ -28,7 +28,14 @@ def comment_text(rec: dict) -> str:
     desc = (rec.get("description") or "").split("\n\n")[0]  # the script's own description (before hashtags/sources)
     questions = [q.strip() for q in re.findall(r"[^.!?\n]*\?", desc) if len(q.strip()) > 12]
     q = questions[-1] if questions else "Which fact surprised you the most?"
-    cta = (series.SERIES.get(rec.get("series") or "") or {}).get("cta", "")
+    full = rec.get("description") or ""
+    nxt = re.search(r"^Next in [^:\n]+: (.+)$", full, re.M)
+    if "(Part 1)" in (rec.get("title") or "") or "Part 2 tomorrow" in full:
+        cta = "Part 2 is out tomorrow - follow so you don't miss it! 🔔"
+    elif nxt:
+        cta = f"Next up: {nxt.group(1).strip()}. Follow so you don't miss it! 🔔"
+    else:
+        cta = (series.SERIES.get(rec.get("series") or "") or {}).get("cta", "")
     return f"{q} Tell us in the replies 👇" + (f"\n\n{cta}" if cta else "")
 
 

@@ -59,7 +59,7 @@ SERIES: dict[str, dict] = {
                      match=r"game|gaming|playstation|ps5|xbox|switch|steam|trailer|dlc|remaster"),
 }
 PILLARS = ("temple", "myth", "lost", "places", "games")      # series that may become two-parters
-PART2_RATE = 0.2
+PART2_RATE = 0.35   # two-parters: 'Part 2 tomorrow' is the strongest reason to subscribe
 PLAYLISTS_FILE = "series_playlists.json"
 WEEKLY_KEY = "weekly"
 WEEKLY_NAME = "Weekly Deep Dives"
@@ -182,3 +182,54 @@ def pick_format(series_key: str | None, rnd: float) -> tuple[str, str]:
     if series_key in ("temple", "lost") and rnd < FORMAT_RATE / 2:
         return "guess-the-place", GUESS_PLACE_RULES
     return "myth-vs-fact", MYTH_FACT_RULES
+
+
+TEASE_SERIES = ("temple", "myth", "lost", "places", "games")
+
+
+def next_episode(topics_file: str, history, series_key: str | None, current_key: str = "") -> str:
+    """The next planned (dated, unused) topics.txt line in the same series, or "" - used for the 'Next in ...' tease."""
+    if series_key not in TEASE_SERIES:
+        return ""
+    try:
+        from .topics import DATED
+        p = Path(topics_file)
+        if not p.exists():
+            return ""
+        today = date.today().isoformat()
+        for line in p.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            m = DATED.match(line)
+            if not m or m.group(1) < today or line.startswith("#"):
+                continue
+            key = f"file:{line}"
+            subject = m.group(2).strip()
+            if key.lower() == (current_key or "").lower() or subject.startswith("Part 2 of ") or history.topic_used(key) \
+                    or history.topic_used("fail:" + key):  # a topic that already failed once may never be made
+                continue
+            if pick_series(subject, "file") == series_key:
+                return subject
+    except Exception:
+        return ""
+    return ""
+
+
+def tease_text(topic: str, llm=None) -> str:
+    """Short spoken teaser (max ~9 words) for a planned topic; never adds facts that are not in the topic."""
+    t = re.sub(r"\s*\((?:gaming history|archaeology)\)\s*$", "", topic).strip()
+    t = re.sub(r"^myth vs fact( in [^:]+)?:\s*", "", t, flags=re.I)
+    if llm is not None:
+        try:
+            r = llm.complete_json(
+                "You write teasers for YouTube Shorts. Reply with a single JSON object and nothing else.",
+                f"Upcoming video topic: \"{t}\"\nWrite a spoken teaser of 4 to 9 words that names the subject and makes "
+                "viewers curious, e.g. \"the temple whose shadow never touches the ground\". Use ONLY facts in the "
+                "topic, add no numbers, no claims, no exclamation marks. Return JSON: {\"tease\": \"...\"}", {})
+            tease = " ".join(str((r or {}).get("tease") or "").split()).strip(" .!\"'")
+            digits_ok = all(d in t for d in re.findall(r"\d+", tease))
+            if 2 <= len(tease.split()) <= 10 and digits_ok:
+                return tease
+        except Exception:
+            pass
+    head = t.split(":")[0].strip() if ":" in t else ""
+    return head if head and len(head.split()) <= 8 else ""
