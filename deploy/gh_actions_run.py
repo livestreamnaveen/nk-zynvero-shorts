@@ -66,10 +66,11 @@ def main() -> int:
     count = min(left, int(want)) if want.isdigit() and int(want) > 0 else left
 
     if (os.getenv("REFRESH_TOPICS") or "true").lower() == "true":
-        log.info("Refreshing the gaming topics in topics.txt ...")
-        r = subprocess.run([sys.executable, str(ROOT / "deploy" / "refresh_topics.py")])
-        if r.returncode != 0:
-            log.warning("Topic refresh failed - continuing with the current topics.txt")
+        if (os.getenv("REFRESH_GAMING") or "true").lower() == "true":  # gaming NEWS lines (weak views): off by default in the workflow
+            log.info("Refreshing the gaming topics in topics.txt ...")
+            r = subprocess.run([sys.executable, str(ROOT / "deploy" / "refresh_topics.py")])
+            if r.returncode != 0:
+                log.warning("Topic refresh failed - continuing with the current topics.txt")
         log.info("Checking for upcoming Indian festivals ...")
         r = subprocess.run([sys.executable, str(ROOT / "deploy" / "refresh_festivals.py")])
         if r.returncode != 0:

@@ -311,8 +311,10 @@ class Studio:
                 raise RuntimeError(f"Voiceover is {speech.duration + END_PAD:.1f}s, shorter than MIN_SECONDS="
                                    f"{s.min_seconds}; video skipped (not uploaded)")
             total = round(speech.duration + END_PAD, 3)
-            if s.quality_check and s.height > s.width and total > 70:  # skip BEFORE spending minutes on visuals/render
-                raise RuntimeError(f"Voiceover is {total:.1f}s, longer than the 70s limit; video skipped (not uploaded)")
+            max_short = float(os.getenv("MAX_SHORT_SECONDS") or 55)  # best Shorts are 40-50 s; long ones get swiped
+            if s.quality_check and s.height > s.width and total > max_short:  # skip BEFORE spending minutes on visuals
+                raise RuntimeError(f"Voiceover is {total:.1f}s, longer than the {max_short:.0f}s limit; video skipped "
+                                   "(not uploaded)")
             timeline = scene_timeline([sc.narration for sc in script.scenes], speech.words, total, s.language)
             T = s.transition_seconds if s.transition != "none" else 0.0
             jobs = [(script.scenes[st.index].search_query, script.scenes[st.index].image_prompt, st.duration + T)
@@ -339,7 +341,7 @@ class Studio:
                 raise RuntimeError(f"Render check failed: got {info['width']}x{info['height']} "
                                    f"{info['duration']:.2f}s, expected {s.width}x{s.height} {total:.2f}s")
             if s.quality_check:
-                qc.check(video, min_seconds=s.min_seconds, max_seconds=70 if s.height > s.width else 0,
+                qc.check(video, min_seconds=s.min_seconds, max_seconds=max_short + 1 if s.height > s.width else 0,
                          scene_kinds=None if (s.offline or s.width > s.height) else [m.kind for m in media], end_pad=END_PAD)
             extract_frame(video, min(1.2, total / 3), folder / "cover.jpg")
             (folder / "captions.srt").write_text(srt(chunks), encoding="utf-8")

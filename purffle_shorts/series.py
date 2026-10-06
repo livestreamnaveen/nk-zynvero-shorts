@@ -153,16 +153,19 @@ name; the place is named only in the last scene, which asks viewers if they gues
 search_query and image_prompt must show the place itself."""
 
 
-STORY_RATE = 0.30   # share of pillar Shorts told as a "you are there" story (about 1 a day)
+STORY_RATE = 0.15   # share of pillar Shorts told as a "you are there" story (cut from 0.30: weaker hooks)
 STORY_RULES = """
 FORMAT - You Were There (story): tell this as a short second-person story in the present tense. The viewer is a
 believable person of that time and place (a stone carver, a trader, a pilgrim, a dock worker, a game developer...)
-living one key moment, with time markers ("Dawn, 1520.", "Three weeks later."). Scene 1 drops the viewer into a
-vivid moment with the most surprising concrete fact. Every historical detail (place, year, names, numbers, how
+living one key moment, with time markers ("Dawn, 1520.", "Three weeks later."). Scene 1 (the first 2 seconds)
+must NOT open with a date or scene-setting: it is a short curiosity question or a shocking claim about the mystery
+itself, e.g. "Could one arcade game empty a country's coin vaults?" Scene 2 then drops the viewer into a vivid
+moment ("Tokyo, 1978. You're...") with the most surprising concrete fact. Keep the whole story under 45 seconds
+of narration: fewer, punchier scenes, no slow build-up. Every historical detail (place, year, names, numbers, how
 things were built or done) must come from the research notes; only the viewer's own feelings and actions are
 imagined, and nothing they "see" may contradict the sources. The last scene steps out to today ("Today, ...") with
 a real fact and loops back to the hook. Never invent quotes from real people. Label legends as legends.
-hook_text: drop the viewer in, e.g. "You're carving Kailasa, 760 CE"."""
+hook_text: the mystery as a question, max 5 words, e.g. "Carving a whole mountain?"."""
 
 
 def pick_format(series_key: str | None, rnd: float) -> tuple[str, str]:

@@ -13,7 +13,7 @@
 @2026-10-04 Lothal: ancient India's Harappan dockyard, one of the earliest in the world (archaeology)
 @2026-10-04 Duke Nukem Forever: the game that took about 15 years to release (gaming history)
 @2026-10-05 Vittala Temple at Hampi: the stone pillars that ring like musical instruments
-@2026-10-05 Ashwatthama in the Mahabharata: the legend of the immortal wanderer and his curse
+# set aside (mythology gets few views): @2026-10-05 Ashwatthama in the Mahabharata: the legend of the immortal wanderer and his curse
 @2026-10-05 The Half-Life 2 source code leak of 2003 and how it was traced (gaming history)
 @2026-10-06 Ramappa Temple: the UNESCO World Heritage temple whose roof bricks are said to float on water
 @2026-10-06 Dholavira: how this Harappan city of ancient India engineered water in the desert (archaeology)
@@ -23,12 +23,12 @@
 @2026-10-07 The Konami Code: how a cheat code from a Nintendo game became pop culture (gaming history)
 @2026-10-08 The Iron Pillar of Delhi: ancient India's iron pillar that has barely rusted in about 1,600 years
 @2026-10-08 Muziris: ancient India's lost Roman-era trading port on the Kerala coast (archaeology)
-@2026-10-08 Sudarshana Chakra: what the Puranas and the Mahabharata actually say about Vishnu's discus
+# set aside (mythology gets few views): @2026-10-08 Sudarshana Chakra: what the Puranas and the Mahabharata actually say about Vishnu's discus
 @2026-10-09 Lonar Crater Lake in India: the lake formed by a meteorite impact whose water once turned pink
-@2026-10-09 Ganesha writing the Mahabharata with his broken tusk: what the Mahabharata's opening says
+# set aside (mythology gets few views): @2026-10-09 Ganesha writing the Mahabharata with his broken tusk: what the Mahabharata's opening says
 @2026-10-09 Nintendo began in 1889 as a playing card company in Kyoto (gaming history)
 @2026-10-10 Magnetic Hill in Ladakh: why cars seem to roll uphill (an optical illusion)
-@2026-10-10 Hanuman carrying the Dronagiri mountain: what Valmiki's Ramayana says about the Sanjeevani herb
+# set aside (mythology gets few views): @2026-10-10 Hanuman carrying the Dronagiri mountain: what Valmiki's Ramayana says about the Sanjeevani herb
 @2026-10-10 The Nintendo Game Boy that survived a bombing in the Gulf War and still works (gaming history)
 @2026-10-11 Kuldhara: the Rajasthan village abandoned overnight, and the legend versus the history
 @2026-10-11 Tetris was created in the Soviet Union by Alexey Pajitnov in 1984 (gaming history)
@@ -38,15 +38,15 @@
 @2026-10-12 Street Fighter II: how combos began as an unintended bug (gaming history)
 @2026-10-13 Jatinga in Assam: the valley where birds mysteriously fall at night
 @2026-10-13 PlayStation 2: how it became one of the best-selling game consoles ever (gaming history)
-@2026-10-13 Draupadi's Akshaya Patra: the never-empty vessel in the Mahabharata
+# set aside (mythology gets few views): @2026-10-13 Draupadi's Akshaya Patra: the never-empty vessel in the Mahabharata
 @2026-10-14 Loktak Lake: Keibul Lamjao, the world's only floating national park
-@2026-10-14 Why Ravana has ten heads: what the Ramayana and later traditions say
+# set aside (mythology gets few views): @2026-10-14 Why Ravana has ten heads: what the Ramayana and later traditions say
 @2026-10-14 Why Nintendo's Mario is named Mario: the warehouse landlord story (gaming history)
 @2026-10-15 Chand Baori stepwell in Rajasthan: thousands of steps carved more than 1,000 years ago (archaeology)
 @2026-10-15 Kumbhalgarh fort wall: the Great Wall of India in Rajasthan
 @2026-10-15 Mawsynram in Meghalaya: one of the wettest places on Earth
 @2026-10-16 The Atari 2600 Pac-Man port: why the arcade hit flopped at home (gaming history)
-@2026-10-16 Kumbhakarna in the Ramayana: why Ravana's brother slept for months
+# set aside (mythology gets few views): @2026-10-16 Kumbhakarna in the Ramayana: why Ravana's brother slept for months
 @2026-10-16 Borra Caves in Andhra Pradesh: limestone caves formed over millions of years
 @2026-10-17 Mahishasura in the Devi Mahatmya: the buffalo demon Durga defeated, before Navratri's final days
 @2026-10-17 Sega vs Nintendo: the 1990s console war that shaped gaming history
@@ -73,15 +73,6 @@
 @2026-11-03 Ayodhya's Deepotsav: how the city set Guinness World Records for lighting the most oil lamps at once
 @2026-11-04 One festival, different stories: why Bengal worships Kali on Diwali night and South India marks Naraka Chaturdashi
 # planned: durga-ashtami-2026  (Durga Ashtami, 19 Oct 2026)
-# planned: sharad-purnima-2026  (Sharad Purnima, 25 Oct 2026)
-@2026-10-19 Sharad Purnima – the secret moon‑lit rice‑cake (payasam) recipe guarded by a Kerala temple priest for centuries
-@2026-10-21 Sharad Purnima – the rare tradition of kite‑flying over the Himalayas to greet the full moon, recorded in ancient texts
 
 # === AUTO: trending gaming (refreshed daily by Claude — everything below this line is replaced) ===
-Call of Duty: Modern Warfare 4 – DMZ mode deep‑dive video reveals new extraction gameplay in Hajin City, releasing with MW4 on 2026‑11‑10 (PC/PS5/Xbox Series X).
-Gears of War: E‑Day – First patch out Oct 6 2026 fixes giant frog error codes, improves stability across campaign, multiplayer and Horde Siege (Xbox/PC).
-Grand Theft Auto VI – Game Informer reveals 10 new details including playable Jason start and Lucia’s prison break, expected 2026 release (PS5/Xbox Series X/PC).
-Zelda: Majora’s Mask – Nintendo quashes rumors, drops three free classic releases on Switch as a response (Oct 6 2026).
-First‑Person Soulslike – New indie title slated for launch Oct 13 2026 on PC and consoles, announced with gameplay trailer (Steam, Xbox, PlayStation).
-Blood Covenant – Co‑op horror job‑sim demo launches Oct 8 2026, Steam release with 1‑4 player online co‑op (Windows).
-Siege of Akanor – Hybrid tower‑defense/third‑person combat game launches Nov 6 2026 on Windows PC via Steam, priced $8.99 with launch discount.
+# (gaming news refresh is off: REFRESH_GAMING=false in autopilot.yml)
