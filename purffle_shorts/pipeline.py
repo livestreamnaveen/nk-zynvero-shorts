@@ -165,7 +165,9 @@ class Studio:
         last: Exception | None = None
         for eng in dict.fromkeys(engines):
             try:
-                cfg = self.s if eng == self.s.tts_engine else replace(self.s, tts_engine=eng, tts_voice="")
+                keep = eng == "edge" and "Neural" in (self.s.tts_voice or "")  # keep the channel's Edge voice
+                cfg = self.s if eng == self.s.tts_engine else replace(self.s, tts_engine=eng,
+                                                                      tts_voice=self.s.tts_voice if keep else "")
                 return tts.synthesize(text, work, cfg)
             except Exception as e:
                 last = e

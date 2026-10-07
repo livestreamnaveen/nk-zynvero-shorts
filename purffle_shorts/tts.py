@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import base64
 import logging
+import os
+import re
 import random
 import subprocess
 import sys
@@ -233,7 +235,38 @@ def _silent(text: str, out: Path, settings: Settings) -> tuple[Path, list[Word],
     return path, [], "silent"
 
 
-_ENGINE_FUNCS = {"edge": _edge, "openai": _openai, "elevenlabs": _elevenlabs, "kokoro": _kokoro,
+def _gemini(text: str, out: Path, settings: Settings) -> tuple[Path, list[Word], str]:
+    """Google Gemini TTS (free tier with a GEMINI_API_KEY). Returns 24 kHz PCM, converted to WAV; no word timings,
+    so captions are aligned afterwards (faster-whisper). Any failure -> the pipeline falls back to Edge."""
+    key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if not key:
+        raise PermanentError("TTS_ENGINE=gemini needs GEMINI_API_KEY")
+    model = os.getenv("GEMINI_TTS_MODEL") or "gemini-3.8-flash-tts"
+    voice = os.getenv("GEMINI_TTS_VOICE") or "Charon"
+    style = os.getenv("GEMINI_TTS_STYLE") or ("Read this like a gripping documentary narrator on YouTube Shorts: "
+                                              "confident, curious and energetic, at a brisk pace, with no long pauses")
+    body = {"contents": [{"parts": [{"text": f"{style}:\n\n{text}"}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"],
+                                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
+    pcm = out / "voice.pcm"
+    path = out / "voice.wav"
+
+    def _do():
+        r = http().post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                        json=body, timeout=180, headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+        raise_for_status(r, "Gemini TTS")
+        part = r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]
+        pcm.write_bytes(base64.b64decode(part["data"]))
+        rate = re.search(r"rate=(\d+)", part.get("mimeType", "")) or None
+        sr = rate.group(1) if rate else "24000"
+        subprocess.run([ffmpeg.ffmpeg_bin(), "-hide_banner", "-loglevel", "error", "-y", "-f", "s16le", "-ar", sr,
+                        "-ac", "1", "-i", str(pcm), str(path)], check=True)
+
+    with_retries(_do, attempts=2, label="Gemini TTS")
+    return path, [], f"gemini:{voice}"
+
+
+_ENGINE_FUNCS = {"edge": _edge, "gemini": _gemini, "openai": _openai, "elevenlabs": _elevenlabs, "kokoro": _kokoro,
                  "coqui": _coqui, "system": _system, "silent": _silent}
 
 

@@ -34,6 +34,12 @@ on:
         required: false
         default: false
         type: boolean
+      voice:
+        description: "TEST ONLY: narration voice (gemini = Google Gemini TTS, blank = the normal Edge voice)"
+        required: false
+        default: ""
+        type: choice
+        options: ["", gemini]
       format:
         description: "TEST ONLY: force a format (e.g. story)"
         required: false
@@ -66,8 +72,8 @@ jobs:
       # Each model has its OWN free daily limit: when gpt-oss-120b runs out, Qwen (equally strong) takes over,
       # then Gemini if a GEMINI_API_KEY is in ENV_FILE (skipped otherwise). gpt-oss-20b is the last resort and
       # never fact-checks (videos it would check are skipped to keep accuracy).
-      LLM_FALLBACKS: groq:qwen/qwen3.8-27b,gemini:gemini-2.5-flash,groq:openai/gpt-oss-20b
-      LLM_TRUSTED: openai/gpt-oss-120b,qwen/qwen3.8-27b,gemini-2.5-flash
+      LLM_FALLBACKS: groq:qwen/qwen3.8-27b,gemini:gemini-3.8-flash,gemini:gemini-2.5-flash,groq:openai/gpt-oss-20b
+      LLM_TRUSTED: openai/gpt-oss-120b,qwen/qwen3.8-27b,gemini-3.8-flash,gemini-2.5-flash
       TTS_VOICE: en-US-AndrewMultilingualNeural   # voice used by the best-performing videos (Sep 26-28)
       # Content mix = the channel's series/pillars (see purffle_shorts/series.py). Edit here on github.com.
       NICHES: "mysteries of ancient Indian temples,hidden secrets and lesser-known details in Indian mythology,legendary weapons and astras in Indian mythology,lost cities and ancient ruins of India,unsolved archaeological mysteries of ancient India,mysterious natural wonders and unusual places in India,forgotten gaming history and scandals,lost and cancelled video games,hidden secrets in famous video games"
@@ -131,7 +137,12 @@ jobs:
 
       - name: Install PurffleShorts
         if: steps.quick.outputs.skip != 'true'
-        run: pip install -q -e .
+        run: |
+          pip install -q -e .
+          # Gemini's voice has no word timings: faster-whisper lines the captions up with the speech
+          if [ "${{ github.event.inputs.voice }}" = "gemini" ] || [ "$TTS_ENGINE" = "gemini" ]; then
+            pip install -q faster-whisper
+          fi
 
       - name: Cache the depth model (parallax)
         if: steps.quick.outputs.skip != 'true'
@@ -163,6 +174,7 @@ jobs:
         env:
           TOPIC: ${{ github.event.inputs.topic }}
           FORCE_FORMAT: ${{ github.event.inputs.format }}
+          TTS_ENGINE: ${{ github.event.inputs.voice || env.TTS_ENGINE || 'edge' }}
         run: |
           if [ -n "$TOPIC" ]; then python -m purffle_shorts make --no-upload --topic "$TOPIC"
           else python -m purffle_shorts make --no-upload; fi
