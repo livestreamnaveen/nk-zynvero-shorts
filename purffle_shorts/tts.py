@@ -335,6 +335,8 @@ def synthesize(text: str, out_dir: Path, settings: Settings) -> Speech:
         words, timing = estimate_timings(tokens, dur), "estimated"
     else:
         aligned, timing = _align(audio, settings)
+        if not aligned and engine == "gemini":  # never publish captions that drift from the voice
+            raise RuntimeError("Gemini voice: caption alignment failed; using the Edge voice instead")
         words = transfer_timings(tokens, aligned, dur) if aligned else estimate_timings(tokens, dur)
     log.info("Voice: %s/%s, %.1fs, %d words (%s timing)", engine, voice, dur, len(words), timing)
     return Speech(audio=audio, words=words, duration=dur, engine=engine, voice=voice, timing=timing)
