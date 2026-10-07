@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import random
+import os
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -104,6 +105,16 @@ def due_dated(settings: Settings, history: History) -> Topic | None:
     return None
 
 
+def next_planned(settings: Settings, history: History) -> Topic | None:
+    """The earliest FUTURE dated topic (planned and Wikipedia-checked) - used instead of an open-ended niche topic,
+    which fails the accuracy checks far more often. Skips lines that already failed once and part-2 lines."""
+    today = _today(settings)
+    for subject, key, day in sorted(_file_topics(settings, history), key=lambda x: x[2] or "9999"):
+        if day and day > today and not subject.startswith("Part 2 of ") and not history.topic_used("fail:" + key):
+            return Topic(subject, "file", key=key)
+    return None
+
+
 def from_file(settings: Settings, history: History) -> Topic | None:
     today = _today(settings)
     for subject, key, day in _file_topics(settings, history):
@@ -177,6 +188,11 @@ def pick_topic(settings: Settings, history: History, explicit: str | None = None
             if due:
                 log.info("Dated topic is due today: %s", due.subject)
                 return due
+            if (os.getenv("PULL_AHEAD") or "true").lower() == "true":
+                ahead = next_planned(settings, history)
+                if ahead:
+                    log.info("Using the next planned topic early: %s", ahead.subject)
+                    return ahead
         except Exception as e:
             log.warning("Could not check dated topics: %s", e)
     choices = [(source, 1.0)] if source else _weighted_sources(settings)

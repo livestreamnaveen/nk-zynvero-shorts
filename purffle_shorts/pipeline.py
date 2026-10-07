@@ -559,7 +559,8 @@ class Studio:
                   topic: str | None = None, source: str | None = None) -> int:
         s = self.s
         upload = s.upload if upload is None else upload
-        produced, batch, empty_batches = 0, 0, 0
+        produced, batch, empty_batches, failed, llm_limited = 0, 0, 0, 0, 0
+        max_failed = int(os.getenv("MAX_FAILED_PER_RUN") or 6)  # protects the free LLM's daily token limit
         mode = "upload" if upload else "no-upload"
         _ = self.llm  # fail fast on LLM configuration problems
         log.info("Autopilot started (%s, batch %d, workers %d%s)", mode, s.batch_size, s.workers,
@@ -588,6 +589,15 @@ class Studio:
                 produced += ok
                 log.info("Batch %d: %d/%d succeeded (total %d)", batch, ok, n, produced)
                 empty_batches = empty_batches + 1 if ok == 0 else 0
+                failed += n - ok
+                llm_limited += sum(1 for r in results if not r.ok and "backup model" in (r.error or ""))
+                if llm_limited >= 2:
+                    log.error("The main AI model has hit its free daily limit - stopping; the next run will continue")
+                    break
+                if failed >= max_failed and not (count is not None and produced >= count):
+                    log.error("%d videos failed the checks in this run - stopping to save the AI's daily limit; "
+                              "the next run will continue", failed)
+                    break
                 if once or (count is not None and produced >= count):
                     break
                 if empty_batches >= 5:
