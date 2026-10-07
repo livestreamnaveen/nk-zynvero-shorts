@@ -277,7 +277,13 @@ def _align_faster_whisper(audio: Path, language: str) -> list[Word]:
         model = _model_cache.get("whisper")
         if model is None:
             model = _model_cache["whisper"] = WhisperModel("base", device="auto", compute_type="int8")
-        segments, _ = model.transcribe(str(audio), language=language, word_timestamps=True)
+        # decode with our own ffmpeg (16 kHz mono float) instead of faster-whisper's PyAV reader, which breaks
+        # with newer PyAV versions ("open() got an unexpected keyword argument 'metadata_errors'")
+        import numpy as np
+        raw = subprocess.run([ffmpeg.ffmpeg_bin(), "-hide_banner", "-loglevel", "error", "-i", str(audio), "-f", "s16le",
+                              "-ac", "1", "-ar", "16000", "-"], capture_output=True, check=True).stdout
+        samples = np.frombuffer(raw, np.int16).astype(np.float32) / 32768.0
+        segments, _ = model.transcribe(samples, language=language, word_timestamps=True)
         return [Word(w.word.strip(), w.start, w.end) for seg in segments for w in (seg.words or [])]
 
 
