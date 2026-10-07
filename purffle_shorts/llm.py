@@ -189,6 +189,10 @@ class OpenAICompatible(Provider):
             # otherwise the reply is cut off (tiny scripts / Groq "json_validate_failed").
             payload["reasoning_effort"] = "low"
             payload["max_tokens"] = max(max_tokens, 8000)
+        if self.name == "groq" and "qwen" in self.model and not getattr(self, "_no_reasoning_fmt", False):
+            payload["reasoning_format"] = "hidden"  # Qwen thinks first: hide the thinking, keep room for the JSON
+            payload["max_tokens"] = max(max_tokens, 8000)
+            payload.pop("temperature", None)
         if schema is not None and self._json_mode:
             payload["response_format"] = {"type": "json_object"}
         headers = {"Content-Type": "application/json"}
@@ -202,6 +206,9 @@ class OpenAICompatible(Provider):
                             timeout=float(os.getenv("LLM_TIMEOUT", "90")))  # Groq answers in seconds; don't sit 3 min on a hang
             raise_for_status(r, f"{self}")
         except PermanentError as e:
+            if "reasoning_format" in payload and "reasoning_format" in str(e):
+                self._no_reasoning_fmt = True  # this model doesn't take the option: ask again without it
+                return self.complete(system, user, schema=schema, temperature=temperature, max_tokens=max_tokens)
             if "response_format" in payload and "json_validate_failed" in str(e) and not getattr(self, "_json_retry", False):
                 self._json_retry = True  # provider rejected its own JSON once: retry without strict JSON mode
                 try:
@@ -318,7 +325,12 @@ class LLM:
                     raise
                 log.warning("Skipping fallback %s: %s", n, e)
 
-    fallback_used = False  # set when any call had to use a fallback model (reset per video by the pipeline)
+        # LLM_TRUSTED: models as good as the primary for fact-checking (each has its OWN free daily limit), so using
+        # one of them is not a "backup" - the video is still made. Anything else (small models) still counts as backup.
+        self.trusted = {m.strip() for m in (os.getenv("LLM_TRUSTED") or "").split(",") if m.strip()}
+        self.exhausted: set[str] = set()  # providers that hit their DAILY limit: skipped for the rest of the run
+
+    fallback_used = False  # set when any call had to use a non-trusted fallback model (reset per video)
 
     @property
     def label(self) -> str:
@@ -328,6 +340,8 @@ class LLM:
                       max_tokens: int = 4000) -> dict[str, Any]:
         errors = []
         for p in self.providers:
+            if str(p) in self.exhausted:
+                continue
             def _call(p=p):
                 # Per-minute rate limits (HTTP 429 "try again in 6.84s", e.g. Groq free tier): wait it out and retry
                 # instead of burning the attempt, so the fast primary model is used rather than the slow fallback.
@@ -350,10 +364,16 @@ class LLM:
             try:
                 result = with_retries(_call, attempts=2, base_delay=3, label=f"LLM {p}")
                 if p is not self.providers[0]:
-                    log.info("Used fallback LLM %s", p)
-                    self.fallback_used = True
+                    if getattr(p, "model", "") in self.trusted:
+                        log.info("Used LLM %s (equally strong; the main model is at its daily limit)", p)
+                    else:
+                        log.info("Used fallback LLM %s", p)
+                        self.fallback_used = True
                 return result
             except Exception as e:  # try the next provider
+                if "per day" in str(e).lower() or "(TPD)" in str(e) or "(RPD)" in str(e):
+                    self.exhausted.add(str(p))
+                    log.warning("LLM %s reached its free daily limit; using the next model for the rest of this run", p)
                 errors.append(f"{p}: {e}")
                 log.warning("LLM %s failed: %s", p, e)
         raise LLMError("All LLM providers failed:\n  " + "\n  ".join(errors))
