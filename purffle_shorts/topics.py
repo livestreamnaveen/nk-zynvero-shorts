@@ -105,12 +105,18 @@ def due_dated(settings: Settings, history: History) -> Topic | None:
     return None
 
 
+def _is_festival(subject: str) -> bool:
+    from .series import pick_series
+    return pick_series(subject, "file") == "festival"
+
+
 def next_planned(settings: Settings, history: History) -> Topic | None:
     """The earliest FUTURE dated topic (planned and Wikipedia-checked) - used instead of an open-ended niche topic,
     which fails the accuracy checks far more often. Skips lines that already failed once and part-2 lines."""
     today = _today(settings)
     for subject, key, day in sorted(_file_topics(settings, history), key=lambda x: x[2] or "9999"):
-        if day and day > today and not subject.startswith("Part 2 of ") and not history.topic_used("fail:" + key):
+        if day and day > today and not subject.startswith("Part 2 of ") and not history.topic_used("fail:" + key) \
+                and not _is_festival(subject):  # festivals stay on their own day
             return Topic(subject, "file", key=key)
     return None
 

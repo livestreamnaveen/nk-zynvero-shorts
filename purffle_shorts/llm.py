@@ -191,7 +191,7 @@ class OpenAICompatible(Provider):
             payload["max_tokens"] = max(max_tokens, 8000)
         if self.name == "groq" and "qwen" in self.model and not getattr(self, "_no_reasoning_fmt", False):
             payload["reasoning_format"] = "hidden"  # Qwen thinks first: hide the thinking, keep room for the JSON
-            payload["max_tokens"] = max(max_tokens, 8000)
+            payload["max_tokens"] = min(max(max_tokens, 3000), 4500)  # free tier: 8K tokens/min incl. the prompt
             payload.pop("temperature", None)
         if schema is not None and self._json_mode:
             payload["response_format"] = {"type": "json_object"}

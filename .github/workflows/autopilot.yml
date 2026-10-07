@@ -157,6 +157,7 @@ jobs:
           ENV_FILE: ${{ secrets.ENV_FILE }}
           YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
           YT_CLIENT_SECRETS: ${{ secrets.YT_CLIENT_SECRETS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           missing=""
           [ -n "$ENV_FILE" ] || missing="$missing ENV_FILE"
@@ -165,6 +166,8 @@ jobs:
           if [ -n "$missing" ]; then echo "::error::Missing GitHub secret(s):$missing"; exit 1; fi
           umask 077
           printf '%s\n' "$ENV_FILE" > .env
+          # optional separate secret for Google Gemini (backup AI + voice); ENV_FILE may also contain it
+          if [ -n "$GEMINI_API_KEY" ]; then printf '\nGEMINI_API_KEY=%s\n' "$GEMINI_API_KEY" >> .env; fi
           printf '%s' "$YT_TOKEN_JSON" > token.json
           printf '%s' "$YT_CLIENT_SECRETS" > credentials.json
           echo "Music tracks: $(ls music/*.mp3 2>/dev/null | wc -l)"
