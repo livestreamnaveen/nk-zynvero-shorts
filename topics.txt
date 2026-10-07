@@ -123,6 +123,10 @@
 @2026-11-10 The Nazca Lines in Peru: giant drawings only seen from the air (ancient engineering)
 @2026-11-10 The Nintendo Game Boy and Tetris: the bundle that sold a console (gaming history)
 
+# === AUTO: part 2 (continuations, added automatically) ===
+@2026-10-08 Part 2 of "What hides inside India's giant underground tunnel?": Exploring the hidden chambers of East Jaintia Hills: What ancient artifacts and mysteries lie deeper within the underground tunnel?
+@2026-10-08 Part 2 of "The Secret of Pushpaka Vimana": The Secret of Pushpaka Vimana – How did the ancient anti‑gravity engine work? Exploring the hidden propulsion mechanism behind the legendary flying chariot
+
 # === AUTO: festivals (added automatically before each Indian festival; @date = made on/after that day) ===
 # planned: navratri-2026
 # planned: mysore-dasara-2026
@@ -145,6 +149,9 @@
 @2026-11-03 Ayodhya's Deepotsav: how the city set Guinness World Records for lighting the most oil lamps at once
 @2026-11-04 One festival, different stories: why Bengal worships Kali on Diwali night and South India marks Naraka Chaturdashi
 # planned: durga-ashtami-2026  (Durga Ashtami, 19 Oct 2026)
+# planned: sharad-purnima-2026  (Sharad Purnima, 25 Oct 2026)
+@2026-10-19 Sharad Purnima – why the moonlit night is considered the best time to harvest “khoya” sweets in North India
+@2026-10-21 Sharad Purnima – the secret rooftop observatory in Varanasi where astronomers track the lunar calendar
 
 # === AUTO: trending gaming (refreshed daily by Claude — everything below this line is replaced) ===
 # (gaming news refresh is off: REFRESH_GAMING=false in autopilot.yml)
