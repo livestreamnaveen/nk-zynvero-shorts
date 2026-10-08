@@ -152,6 +152,9 @@
 # planned: sharad-purnima-2026  (Sharad Purnima, 25 Oct 2026)
 @2026-10-19 Sharad Purnima – why the moonlit night is considered the best time to harvest “khoya” sweets in North India
 @2026-10-21 Sharad Purnima – the secret rooftop observatory in Varanasi where astronomers track the lunar calendar
+# planned: karva-chauth-2026  (Karva Chauth, 29 Oct 2026)
+@2026-10-23 Karva Chauth: the surprising origin of the fasting fast‑track in ancient merchant guilds
+@2026-10-25 Karva Chauth: a hidden hill‑top temple where couples exchange secret moon‑lit vows
 
 # === AUTO: trending gaming (refreshed daily by Claude — everything below this line is replaced) ===
 # (gaming news refresh is off: REFRESH_GAMING=false in autopilot.yml)
