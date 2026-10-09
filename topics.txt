@@ -124,6 +124,9 @@
 @2026-11-10 The Nintendo Game Boy and Tetris: the bundle that sold a console (gaming history)
 
 # === AUTO: part 2 (continuations, added automatically) ===
+@2026-10-10 Part 2 of "Did Rama really build a 30‑mile bridge?": Uncovering the truth: Was the bridge a natural land bridge, a myth, or a massive engineering feat? What evidence reveals Rama’s real construction method?
+@2026-10-10 Part 2 of "Why Shani Shingnapur Has No Doors": The Mystery of the First Theft: Who finally broke the invincible seal of Shani Shingnapur and why?
+@2026-10-10 Part 2 of "The Secret Design Behind Tetris": The hidden scoring algorithm: How Tetris's scoring system keeps players hooked
 @2026-10-08 Part 2 of "What hides inside India's giant underground tunnel?": Exploring the hidden chambers of East Jaintia Hills: What ancient artifacts and mysteries lie deeper within the underground tunnel?
 @2026-10-08 Part 2 of "The Secret of Pushpaka Vimana": The Secret of Pushpaka Vimana – How did the ancient anti‑gravity engine work? Exploring the hidden propulsion mechanism behind the legendary flying chariot
 
@@ -155,6 +158,8 @@
 # planned: karva-chauth-2026  (Karva Chauth, 29 Oct 2026)
 @2026-10-23 Karva Chauth: the surprising origin of the fasting fast‑track in ancient merchant guilds
 @2026-10-25 Karva Chauth: a hidden hill‑top temple where couples exchange secret moon‑lit vows
+# planned: karwa-chauth-2026  (Karwa Chauth, 29 Oct 2026)
+@2026-10-23 Karwa Chauth - the rare tradition of fasting on a silver moon‑shaped plate in Punjab's villages","Karwa Chauth - the historic fort in Rajasthan where women once lit 10,000 lamps for their husbands' safety
 
 # === AUTO: trending gaming (refreshed daily by Claude — everything below this line is replaced) ===
 # (gaming news refresh is off: REFRESH_GAMING=false in autopilot.yml)
