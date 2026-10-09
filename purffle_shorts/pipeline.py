@@ -269,6 +269,25 @@ class Studio:
 
             script.hashtags = arrange_hashtags(script.hashtags, pick.subject, pick.source)
 
+            # hook check: flat statement titles ("Nintendo's 1889 Kyoto Card Shop") get far fewer views than a
+            # question or a named mystery ("What Really Buried 700,000 Atari Cartridges?") - rewrite them once
+            if not script_file and self.llm and not series.hook_title_ok(script.title):
+                try:
+                    r = self.llm.complete_json(
+                        "You write YouTube Shorts titles. Reply with a single JSON object and nothing else.",
+                        f"Title: {script.title}\nScript: {script.narration[:1500]}\n\nRewrite the title (max 42 characters) as "
+                        "a curiosity question or a named mystery about the ONE specific thing in the script, like "
+                        "\"Who Built This Sahara Fortress?\" or \"Why Doesn't This Iron Pillar Rust?\". Use only facts "
+                        "that are in the script, no numbers that are not in it, no clickbait lies, no hashtags. "
+                        'Return JSON: {"title": "..."}', {})
+                    nt = re.sub(r"[<>\"“”]|#\w+", "", str((r or {}).get("title") or "")).strip(" '-:")
+                    nums_ok = all(n in script.narration for n in re.findall(r"\d[\d,.]*", nt))
+                    if nt and len(nt) <= 50 and nums_ok and series.hook_title_ok(nt):
+                        log.info("Hook check: title '%s' -> '%s'", script.title, nt)
+                        script.title = nt
+                except Exception as e:
+                    log.warning("Hook check skipped: %s", str(e)[:120])
+
             # series: numbered title, series call-to-action, playlist; two-parters queue tomorrow's part 2
             if script_file:
                 series_key, is_part1, is_part2 = None, False, False
@@ -592,6 +611,13 @@ class Studio:
                 log.info("Batch %d: %d/%d succeeded (total %d)", batch, ok, n, produced)
                 empty_batches = empty_batches + 1 if ok == 0 else 0
                 failed += n - ok
+                max_backup = int(os.getenv("MAX_ON_BACKUP") or 3)
+                llm = self._llm
+                if (llm is not None and llm.providers and str(llm.providers[0]) in getattr(llm, "exhausted", set())
+                        and produced >= max_backup and not once):
+                    log.warning("Main AI model is at its daily limit: stopping at %d videos today (quality first); "
+                                "tomorrow's run makes the full set", produced)
+                    break
                 llm_limited += sum(1 for r in results if not r.ok and "backup model" in (r.error or ""))
                 if llm_limited >= 2:
                     log.error("The main AI model has hit its free daily limit - stopping; the next run will continue")

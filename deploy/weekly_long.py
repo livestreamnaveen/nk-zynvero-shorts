@@ -346,6 +346,31 @@ def make_thumbnail(video: Path, title: str, s: Settings, dest: Path) -> Path | N
         return None
 
 
+def best_short_topic(studio: Studio, s: Settings, done: list[str]) -> str:
+    """Topic of the most-viewed Short of the last 7 days (not already a long video); "" if unavailable."""
+    try:
+        from datetime import datetime, timedelta, timezone
+        from purffle_shorts import youtube
+        since = (datetime.now(timezone.utc) - timedelta(days=8)).isoformat(timespec="seconds")[:19]
+        recs = [r for r in studio.history.recent(80) if r.get("youtube_id") and r.get("style") != "long"
+                and r.get("status") in ("scheduled", "uploaded") and (r.get("created_at") or "") >= since
+                and r.get("series") in ("temple", "lost", "places", "games", "engineering", "treasure")]
+        if not recs:
+            return ""
+        yt = youtube.service(s, interactive=False)
+        resp = yt.videos().list(part="statistics", id=",".join(r["youtube_id"] for r in recs[:50])).execute()
+        views = {it["id"]: int(it["statistics"].get("viewCount", 0)) for it in resp.get("items", [])}
+        best = max(recs, key=lambda r: views.get(r["youtube_id"], 0))
+        topic = re.sub(r'^Part 2 of "[^"]*":\s*', "", best.get("subject") or best.get("topic") or "")
+        if views.get(best["youtube_id"], 0) < 200 or not topic or any(topic[:25].lower() in d.lower() for d in done):
+            return ""
+        log.info("Weekly video: expanding this week's best Short (%d views): %s", views[best["youtube_id"]], topic)
+        return topic
+    except Exception as e:
+        log.warning("Could not pick the week's best Short (%s); using a trending topic", str(e)[:120])
+        return ""
+
+
 def main() -> int:
     load_env()
     base = Settings.from_env()
@@ -375,6 +400,8 @@ def main() -> int:
 
     done = [r["title"] for r in studio.history.recent(200) if r.get("style") == "long"][:12]
     forced = (os.getenv("LONG_TOPIC") or "").strip()
+    if not forced and FORMAT == "trending" and (os.getenv("WEEKLY_FROM_BEST") or "true").lower() == "true":
+        forced = best_short_topic(studio, s, done)  # long videos turn viewers into subscribers: expand a proven hit
     if FORMAT == "survival":
         topic = forced or next_story_topic(studio)
         plan = plan_story(llm, s, topic, done)

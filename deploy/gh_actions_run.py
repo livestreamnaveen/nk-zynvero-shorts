@@ -75,6 +75,10 @@ def main() -> int:
             r = subprocess.run([sys.executable, str(ROOT / "deploy" / "plan_topics.py")])
             if r.returncode != 0:
                 log.warning("Topic planning failed - continuing with the current topics.txt")
+        if (os.getenv("PART2_ON_DEMAND") or "true").lower() == "true":  # follow-up on a Short that already did well
+            r = subprocess.run([sys.executable, str(ROOT / "deploy" / "part2_on_demand.py")])
+            if r.returncode != 0:
+                log.warning("Part 2 by demand failed - continuing")
         log.info("Checking for upcoming Indian festivals ...")
         r = subprocess.run([sys.executable, str(ROOT / "deploy" / "refresh_festivals.py")])
         if r.returncode != 0:

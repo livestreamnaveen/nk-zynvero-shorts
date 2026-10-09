@@ -47,7 +47,7 @@ jobs:
       PYTHONUNBUFFERED: "1"
       VIDEO_ENCODER: libx264
       PRESET: veryfast     # full-quality encode (minutes budget allows it)
-      LLM_FALLBACKS: groq:qwen/qwen3.8-27b,gemini:gemini-3.8-flash,gemini:gemini-2.5-flash,groq:openai/gpt-oss-20b
+      LLM_FALLBACKS: gemini:gemini-3.8-flash,groq:qwen/qwen3.8-27b,gemini:gemini-2.5-flash,groq:openai/gpt-oss-20b
       LLM_TRUSTED: openai/gpt-oss-120b,qwen/qwen3.8-27b,gemini-3.8-flash,gemini-2.5-flash
       PARALLAX: "true"              # 2.5D depth motion on still pictures and illustrations
       TTS_VOICE: en-US-AndrewMultilingualNeural   # voice used by the best-performing videos (Sep 26-28)

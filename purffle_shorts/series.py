@@ -69,7 +69,8 @@ SERIES: dict[str, dict] = {
                      match=r"game|gaming|playstation|ps5|xbox|switch|steam|trailer|dlc|remaster"),
 }
 PILLARS = ("temple", "myth", "lost", "places", "games", "engineering", "treasure")      # series that may become two-parters
-PART2_RATE = 0.35   # two-parters: 'Part 2 tomorrow' is the strongest reason to subscribe
+PART2_RATE = float(__import__('os').getenv('PART2_RATE') or 0)  # automatic Part 1s got few views; Part 2s are
+# now made only for Shorts that already did well (deploy/part2_on_demand.py)
 PLAYLISTS_FILE = "series_playlists.json"
 WEEKLY_KEY = "weekly"
 WEEKLY_NAME = "Weekly Deep Dives"
@@ -243,3 +244,14 @@ def tease_text(topic: str, llm=None) -> str:
             pass
     head = t.split(":")[0].strip() if ":" in t else ""
     return head if head and len(head.split()) <= 8 else ""
+
+
+QUESTION_START = re.compile(r"^(how|why|what|who|where|when|did|does|do|is|was|are|were|can|could|which)\b", re.I)
+MYSTERY_WORDS = re.compile(r"\?|mystery|mysterious|secret|hidden|lost|impossible|unsolved|strange|forgotten|legend|"
+                           r"scandal|cursed|vanish|never|banned|buried", re.I)
+
+
+def hook_title_ok(title: str) -> bool:
+    """Our best Shorts' titles ask a question or name a mystery about one real thing."""
+    t = re.sub(r"\s*\(Part \d\)\s*$", "", title or "").strip()
+    return bool(QUESTION_START.match(t) or MYSTERY_WORDS.search(t))
