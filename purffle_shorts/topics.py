@@ -93,7 +93,10 @@ def _file_topics(settings: Settings, history: History):
         if history.topic_used(key):
             continue
         m = DATED.match(line)
-        yield (m.group(2).strip(), key, m.group(1)) if m else (line, key, "")
+        subject = m.group(2).strip() if m else line
+        if subject.startswith("Part 2 of ") and (os.getenv("PARTS") or "false").lower() != "true":
+            continue  # two-part Shorts are switched off (they got far fewer views); leftover part-2 lines are ignored
+        yield (subject, key, m.group(1)) if m else (line, key, "")
 
 
 def due_dated(settings: Settings, history: History) -> Topic | None:
