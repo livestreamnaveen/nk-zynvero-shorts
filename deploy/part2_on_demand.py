@@ -89,13 +89,17 @@ def main() -> int:
                 f"DIFFERENT surprising angle of the same subject that this Wikipedia text documents (not repeating "
                 f"the first video's main point, no speculation, no fringe theories, no numbers that are not in the "
                 f"text).\nWikipedia:\n{wtxt[:5000]}\n\nReturn JSON: {{\"topic\": \"<subject>: <the new angle, max 140 "
-                f"characters>\"}}", {})
+                f"characters>\", \"quote\": \"<one sentence copied EXACTLY from the Wikipedia text that documents "
+                f"this angle>\"}}", {})
         except Exception as e:
             log.warning("Part 2 by demand: LLM failed (%s)", e)
             return 0
         topic = " ".join(str((data or {}).get("topic") or "").split())
-        if len(topic) < 20:
+        quote = " ".join(str((data or {}).get("quote") or "").split()).strip(' ."')
+        if len(topic) < 20 or len(quote) < 30 or quote[:60].lower() not in " ".join(wtxt.split()).lower():
+            log.info("Part 2 by demand: angle for %s not backed by Wikipedia; trying the next hit", title)
             continue
+        topic = f"{topic} (documented: {quote[:200]})"
         line = series.queue_part2(s.topics_file, title, topic, when=date.today())
         hist.mark_topic(f"part2:{r['youtube_id']}")
         hist.mark_topic(f"part2day:{today}")

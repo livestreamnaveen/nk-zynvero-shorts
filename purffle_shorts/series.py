@@ -128,8 +128,8 @@ cliffhanger with the words "Part 2 tomorrow." The title must make sense on its o
 
 PART2_RULES = """
 IMPORTANT - this video is PART 2, continuing an earlier video named in the topic. Overrides the hook rule above:
-the first scene recaps part 1 in one sentence and restates its open question; the rest answers it with new
-facts. Do not repeat facts from part 1. The title must make sense on its own (no "Part 2" in it)."""
+the first scene recaps part 1 in under 10 words; the rest answers it with new facts. Same length as a normal
+Short (no longer). Do not repeat facts from part 1. The title must make sense on its own (no "Part 2" in it)."""
 
 
 def queue_part2(topics_file: str, part1_title: str, part2_topic: str, when: date | None = None) -> str:

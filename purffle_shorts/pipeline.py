@@ -351,6 +351,29 @@ class Studio:
                 log.info("Dropped the next-episode tease to stay under %.0fs", max_short)
                 speech = self._speak(script.narration, work)
                 total = round(speech.duration + END_PAD, 3)
+            if s.quality_check and s.height > s.width and total > max_short and self.llm and not script_file:
+                # too long: cut words (never add facts) instead of throwing the whole video away
+                want = int(sum(len(sc.narration.split()) for sc in script.scenes) * (max_short - 4) / total)
+                try:
+                    lines = [sc.narration for sc in script.scenes]
+                    r = self.llm.complete_json(
+                        "You edit YouTube Shorts scripts. Reply with a single JSON object and nothing else.",
+                        "Shorten this script to about %d words in total. Keep exactly %d lines in the same order, keep "
+                        "line 1 as the hook, only REMOVE or tighten words - never add a fact, name or number.\n%s\n"
+                        'Return JSON: {"lines": [...]}' % (want, len(lines), "\n".join(
+                            f"{i + 1}. {l}" for i, l in enumerate(lines))), {})
+                    new = [" ".join(str(x).split()) for x in (r or {}).get("lines") or []]
+                    ok = len(new) == len(lines) and all(n for n in new) and all(
+                        set(re.findall(r"\d[\d,.]*", n)) <= set(re.findall(r"\d[\d,.]*", o)) for n, o in zip(new, lines))
+                    if ok and sum(len(n.split()) for n in new) < sum(len(o.split()) for o in lines):
+                        for sc, n in zip(script.scenes, new):
+                            sc.narration = n
+                        log.info("Voiceover was %.1fs; shortened the script to %d words", total,
+                                 sum(len(n.split()) for n in new))
+                        speech = self._speak(script.narration, work)
+                        total = round(speech.duration + END_PAD, 3)
+                except Exception as e:
+                    log.warning("Could not shorten the script: %s", str(e)[:120])
             if s.quality_check and s.height > s.width and total > max_short:  # skip BEFORE spending minutes on visuals
                 raise RuntimeError(f"Voiceover is {total:.1f}s, longer than the {max_short:.0f}s limit; video skipped "
                                    "(not uploaded)")
