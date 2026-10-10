@@ -79,7 +79,7 @@ def prepare_segment(item: MediaItem, seconds: float, idx: int, settings: Setting
         return out
 
     if item.kind == "image" and item.path:
-        if getattr(settings, "parallax", False):
+        if getattr(settings, "parallax", False) and idx != 0:  # scene 1 keeps the fast punch-in: it is the hook
             from . import parallax
             if parallax.render(item.path, out, W, H, F, seconds, enc, ffmpeg.ffmpeg_bin(), grade):
                 return out

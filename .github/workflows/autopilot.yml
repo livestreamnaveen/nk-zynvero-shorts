@@ -87,7 +87,7 @@ jobs:
       MAX_REWRITES: "3"             # one more chance to fix a weak script before it is skipped
       BATCH_DELAY: "0"              # no pause between videos on GitHub (each 60 s pause was billed minutes)
       PUBLISH_TIMES: "06:00,08:30,17:30,19:30,21:30"   # IST: US evening (06:00, 08:30) + India/UK evening
-      PARALLAX: "true"              # 2.5D depth motion on still pictures
+      PARALLAX: "false"          # TEST Oct 11-14: back to the Oct 1-4 look (views dropped after parallax); scene 1 never uses it
       AI_NEWS_DAILY: "true"         # 1 "AI Watch" Short on AI_DAYS (one of that day's 5)
       AI_MODE: "history"            # history = untold stories from AI history; news = the day's AI news
       AI_DAYS: "Tue,Fri"            # IST days; "all" = every day
