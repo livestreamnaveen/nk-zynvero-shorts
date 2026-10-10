@@ -87,7 +87,11 @@ def prepare_segment(item: MediaItem, seconds: float, idx: int, settings: Setting
                 stretch = min(1.4, max(1.0, seconds / src))  # slow it down a little if it is shorter than the scene
                 try:
                     ffmpeg.run(["-i", str(clip), "-an", "-vf",
-                                f"setpts={stretch:.3f}*PTS,{cover},fps={F},tpad=stop_mode=clone:stop_duration=5{grade}",
+                                f"setpts={stretch:.3f}*PTS,fps={F},tpad=stop_mode=clone:stop_duration=5,"
+                                f"scale={2 * W}:{2 * H}:force_original_aspect_ratio=increase,crop={2 * W}:{2 * H},"
+                                # keep the punch-in on top of the AI motion: the first second must MOVE
+                                f"zoompan=z='min(1+0.22*on/{frames},1.22)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+                                f":d=1:s={W}x{H}:fps={F},setsar=1{grade}",
                                 *enc, "-frames:v", str(frames), str(out)], label="segment 0 (hook clip)")
                     (work / "HOOK_CLIP_USED").write_text("1")
                     return out

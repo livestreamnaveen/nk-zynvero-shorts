@@ -13,8 +13,9 @@ from pathlib import Path
 
 log = logging.getLogger("purffle")
 SPACE = os.getenv("HOOK_SPACE") or "zerogpu-aoti/wan2-2-fp8da-aoti-faster"
-PROMPT = ("slow cinematic camera push-in, gentle natural motion only (drifting clouds, moving light, mist, leaves), "
-          "the building and landscape stay exactly the same, no new objects, no people appearing, no text")
+PROMPT = ("dynamic cinematic drone shot: the camera moves forward and slightly rises toward the subject, clear "
+          "visible parallax, with natural motion (drifting clouds, moving sunlight and shadows, birds, mist). The "
+          "buildings, carvings and landscape stay exactly the same, no new objects, no people appearing, no text")
 DISCLOSURE = "Opening shot: AI-animated from a real photo (Wan 2.2)."
 _lock = threading.Lock()
 _used = 0
