@@ -420,6 +420,9 @@ class Studio:
             if visuals.photo_credits:
                 description += "\n\nPhotos (Wikimedia Commons):\n" + "\n".join(
                     f"- {c}" for c in dict.fromkeys(visuals.photo_credits))
+            if (work / "HOOK_CLIP_USED").exists():
+                from . import hookclip
+                description += "\n\n" + hookclip.DISCLOSURE
             description = description[:4900]
             meta = {
                 "title": title, "description": description, "tags": script.tags,
@@ -553,7 +556,10 @@ class Studio:
         folder = Path(rec["folder"])
         meta = json.loads((folder / "metadata.json").read_text()) if (folder / "metadata.json").exists() else {}
         publish = youtube.next_publish_slot(self.s, self.history.scheduled_times())
-        body = youtube.build_body(self.s, rec["title"], rec["description"] or "",
+        from . import hookclip  # an AI-animated opening shot must be declared as altered/synthetic content
+        upload_s = self.s.with_overrides(synthetic_media=True) if hookclip.DISCLOSURE in (rec["description"] or "") \
+            else self.s
+        body = youtube.build_body(upload_s, rec["title"], rec["description"] or "",
                                   json.loads(rec["tags"] or "[]"), meta.get("category_id", "27"),
                                   meta.get("language", self.s.language), publish)
         pid = series.playlists().get(rec.get("series") or "", "")

@@ -40,6 +40,11 @@ on:
         default: ""
         type: choice
         options: ["", gemini]
+      hook_clip:
+        description: "TEST ONLY: animate scene 1's real photo with free AI video (needs HF_TOKEN secret)"
+        required: false
+        default: false
+        type: boolean
       format:
         description: "TEST ONLY: force a format (e.g. story)"
         required: false
@@ -88,6 +93,7 @@ jobs:
       BATCH_DELAY: "0"              # no pause between videos on GitHub (each 60 s pause was billed minutes)
       PUBLISH_TIMES: "06:00,08:30,17:30,19:30,21:30"   # IST: US evening (06:00, 08:30) + India/UK evening
       PARALLAX: "false"          # TEST Oct 11-14: back to the Oct 1-4 look (views dropped after parallax); scene 1 never uses it
+      HOOK_CLIP: "false"         # AI "living photo" opening (free HF Wan 2.2): test first, then turn on
       AI_NEWS_DAILY: "true"         # 1 "AI Watch" Short on AI_DAYS (one of that day's 5)
       AI_MODE: "history"            # history = untold stories from AI history; news = the day's AI news
       AI_DAYS: "Tue,Fri"            # IST days; "all" = every day
@@ -140,6 +146,9 @@ jobs:
         run: |
           pip install -q -e .
           # Gemini's voice has no word timings: faster-whisper lines the captions up with the speech
+          if [ "${{ github.event.inputs.hook_clip }}" = "true" ] || [ "$HOOK_CLIP" = "true" ]; then
+            pip install -q gradio_client
+          fi
           if [ "${{ github.event.inputs.voice }}" = "gemini" ] || [ "$TTS_ENGINE" = "gemini" ]; then
             pip install -q faster-whisper
           fi
@@ -158,6 +167,7 @@ jobs:
           YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
           YT_CLIENT_SECRETS: ${{ secrets.YT_CLIENT_SECRETS }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           missing=""
           [ -n "$ENV_FILE" ] || missing="$missing ENV_FILE"
@@ -168,6 +178,7 @@ jobs:
           printf '%s\n' "$ENV_FILE" > .env
           # optional separate secret for Google Gemini (backup AI + voice); ENV_FILE may also contain it
           if [ -n "$GEMINI_API_KEY" ]; then printf '\nGEMINI_API_KEY=%s\n' "$GEMINI_API_KEY" >> .env; fi
+          if [ -n "$HF_TOKEN" ]; then printf 'HF_TOKEN=%s\n' "$HF_TOKEN" >> .env; fi
           printf '%s' "$YT_TOKEN_JSON" > token.json
           printf '%s' "$YT_CLIENT_SECRETS" > credentials.json
           echo "Music tracks: $(ls music/*.mp3 2>/dev/null | wc -l)"
@@ -178,6 +189,7 @@ jobs:
           TOPIC: ${{ github.event.inputs.topic }}
           FORCE_FORMAT: ${{ github.event.inputs.format }}
           TTS_ENGINE: ${{ github.event.inputs.voice || env.TTS_ENGINE || 'edge' }}
+          HOOK_CLIP: ${{ github.event.inputs.hook_clip == 'true' && 'true' || env.HOOK_CLIP || 'false' }}
         run: |
           if [ -n "$TOPIC" ]; then python -m purffle_shorts make --no-upload --topic "$TOPIC"
           else python -m purffle_shorts make --no-upload; fi

@@ -79,6 +79,20 @@ def prepare_segment(item: MediaItem, seconds: float, idx: int, settings: Setting
         return out
 
     if item.kind == "image" and item.path:
+        if idx == 0:  # optional AI "living photo" for the hook (real photo, gentle motion; see hookclip.py)
+            from . import hookclip
+            clip = hookclip.animate(item.path, work, seconds) if hookclip.available() else None
+            if clip:
+                src = max(ffmpeg.duration(clip), 0.5)
+                stretch = min(1.4, max(1.0, seconds / src))  # slow it down a little if it is shorter than the scene
+                try:
+                    ffmpeg.run(["-i", str(clip), "-an", "-vf",
+                                f"setpts={stretch:.3f}*PTS,{cover},fps={F},tpad=stop_mode=clone:stop_duration=5{grade}",
+                                *enc, "-frames:v", str(frames), str(out)], label="segment 0 (hook clip)")
+                    (work / "HOOK_CLIP_USED").write_text("1")
+                    return out
+                except Exception as e:
+                    log.warning("Hook clip could not be used (%s); using the punch-in", str(e)[:120])
         if getattr(settings, "parallax", False) and idx != 0:  # scene 1 keeps the fast punch-in: it is the hook
             from . import parallax
             if parallax.render(item.path, out, W, H, F, seconds, enc, ffmpeg.ffmpeg_bin(), grade):
