@@ -79,10 +79,11 @@ def main() -> int:
             r = subprocess.run([sys.executable, str(ROOT / "deploy" / "part2_on_demand.py")])
             if r.returncode != 0:
                 log.warning("Part 2 by demand failed - continuing")
-        log.info("Checking for upcoming Indian festivals ...")
-        r = subprocess.run([sys.executable, str(ROOT / "deploy" / "refresh_festivals.py")])
-        if r.returncode != 0:
-            log.warning("Festival refresh failed - continuing with the current topics.txt")
+        if (os.getenv("REFRESH_FESTIVALS") or "false").lower() == "true":  # off: festival Shorts got few views
+            log.info("Checking for upcoming Indian festivals ...")
+            r = subprocess.run([sys.executable, str(ROOT / "deploy" / "refresh_festivals.py")])
+            if r.returncode != 0:
+                log.warning("Festival refresh failed - continuing with the current topics.txt")
 
     topic = (os.getenv("TOPIC") or "").strip() or None
     source = (os.getenv("SOURCE") or "").strip() or None

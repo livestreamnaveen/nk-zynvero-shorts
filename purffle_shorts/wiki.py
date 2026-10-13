@@ -69,3 +69,20 @@ def _lookup(query: str, max_chars: int = 3500) -> tuple[str, str]:
     except Exception as e:
         log.warning("Wikipedia lookup failed (%s)", type(e).__name__)
         return "", ""
+
+
+def daily_readers(url: str) -> int:
+    """Average daily English-Wikipedia readers of the article at `url` over the last 30 days (-1 if unknown).
+    Used as a floor: subjects almost nobody looks up (under ~100 readers a day) got almost no Shorts views."""
+    title = (url or "").rsplit("/wiki/", 1)[-1].replace("_", " ")
+    if not title:
+        return -1
+    try:
+        r = http().get(API, timeout=20, params={"action": "query", "prop": "pageviews", "pvipdays": 30,
+                                                "titles": title, "redirects": 1, "format": "json"})
+        page = next(iter(r.json().get("query", {}).get("pages", {}).values()), {})
+        days = [v for v in (page.get("pageviews") or {}).values() if v is not None]
+        return round(sum(days) / len(days)) if days else -1
+    except Exception as e:
+        log.warning("Wikipedia pageviews failed (%s)", type(e).__name__)
+        return -1

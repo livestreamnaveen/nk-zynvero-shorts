@@ -36,7 +36,7 @@
 @2026-10-12 Shani Shingnapur: the village in Maharashtra where houses traditionally have no doors
 @2026-10-12 Ram Setu (Adam's Bridge): the Ramayana legend versus what geologists say
 @2026-10-12 Street Fighter II: how combos began as an unintended bug (gaming history)
-@2026-10-13 Jatinga in Assam: the valley where birds mysteriously fall at night
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-13 Jatinga in Assam: the valley where birds mysteriously fall at night
 @2026-10-13 PlayStation 2: how it became one of the best-selling game consoles ever (gaming history)
 # set aside (mythology gets few views): @2026-10-13 Draupadi's Akshaya Patra: the never-empty vessel in the Mahabharata
 @2026-10-14 Loktak Lake: Keibul Lamjao, the world's only floating national park
@@ -47,8 +47,8 @@
 @2026-10-15 Mawsynram in Meghalaya: one of the wettest places on Earth
 @2026-10-16 The Atari 2600 Pac-Man port: why the arcade hit flopped at home (gaming history)
 # set aside (mythology gets few views): @2026-10-16 Kumbhakarna in the Ramayana: why Ravana's brother slept for months
-@2026-10-16 Borra Caves in Andhra Pradesh: limestone caves formed over millions of years
-@2026-10-17 Mahishasura in the Devi Mahatmya: the buffalo demon Durga defeated, before Navratri's final days
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-16 Borra Caves in Andhra Pradesh: limestone caves formed over millions of years
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-17 Mahishasura in the Devi Mahatmya: the buffalo demon Durga defeated, before Navratri's final days
 @2026-10-17 Sega vs Nintendo: the 1990s console war that shaped gaming history
 @2026-10-18 Kedarnath Temple: the giant boulder (Bhim Shila) that shielded the temple in the 2013 Uttarakhand floods
 @2026-10-18 Rakhigarhi: the largest Harappan city and what ancient DNA revealed (archaeology)
@@ -56,34 +56,34 @@
 @2026-10-19 Myth vs fact: does the shadow of the Brihadeeswarar Temple in Thanjavur never fall on the ground?
 @2026-10-19 Bhimbetka rock shelters: some of the oldest rock paintings in India (archaeology)
 @2026-10-19 The Nintendo Entertainment System's 1985 US launch that rescued video games after the crash (gaming history)
-@2026-10-20 Ranakpur Jain Temple: the marble temple with 1,444 carved pillars, no two alike
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-20 Ranakpur Jain Temple: the marble temple with 1,444 carved pillars, no two alike
 @2026-10-20 Dwarka: the underwater ruins off Gujarat, legend versus archaeology
-@2026-10-20 The Minus World glitch in Super Mario Bros. (gaming history)
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-20 The Minus World glitch in Super Mario Bros. (gaming history)
 @2026-10-21 Modhera Sun Temple in Gujarat: built so the rising sun lights the shrine on the equinox
 @2026-10-21 Keeladi excavations in Tamil Nadu: the Sangam-era city that changed the timeline (archaeology)
 @2026-10-21 Pac-Man's level 256 kill screen (gaming history)
 @2026-10-22 Airavatesvara Temple at Darasuram: the stone steps that produce musical notes
 @2026-10-22 Ajanta Caves: rediscovered by a British officer on a tiger hunt in 1819 (archaeology)
 @2026-10-22 Donkey Kong: why Mario was first called Jumpman (gaming history)
-@2026-10-23 Unakoti in Tripura: the legend of one crore minus one rock carvings
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-23 Unakoti in Tripura: the legend of one crore minus one rock carvings
 @2026-10-23 Golconda Fort: the acoustic trick where a clap at the gate is heard at the top
 @2026-10-23 Nintendo Virtual Boy: why the 3D console flopped in under a year (gaming history)
 @2026-10-24 Chennakeshava Temple at Belur: the Darpana Sundari, the lady with the mirror carvings
 @2026-10-24 Jantar Mantar in Jaipur: the giant stone sundial that tells the time to within seconds
 @2026-10-24 GoldenEye 007: the classic built by a mostly first-time team at Rare (gaming history)
-@2026-10-25 Martand Sun Temple in Kashmir: the ancient ruin and how it was destroyed
-@2026-10-25 The Butterball of Mahabalipuram: the giant balancing boulder that will not roll down the slope
-@2026-10-25 Nintendo World Championships 1990: one of the rarest game cartridges (gaming history)
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-25 Martand Sun Temple in Kashmir: the ancient ruin and how it was destroyed
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-25 The Butterball of Mahabalipuram: the giant balancing boulder that will not roll down the slope
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-25 Nintendo World Championships 1990: one of the rarest game cartridges (gaming history)
 @2026-10-26 Dhanushkodi: the town destroyed overnight by the 1964 Rameswaram cyclone
 @2026-10-26 Can it run Doom? How Doom ended up on calculators and other devices (gaming history)
 @2026-10-26 PlayStation 2's US launch in October 2000 and the shortage that followed (gaming history)
-@2026-10-27 Nintendo's Ultra Hand: the 1966 toy that came before its video games (gaming history)
-@2026-10-27 Kodinhi in Kerala: the village with an unusually high number of twins
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-27 Nintendo's Ultra Hand: the 1966 toy that came before its video games (gaming history)
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-27 Kodinhi in Kerala: the village with an unusually high number of twins
 @2026-10-27 Majuli in Assam: one of the world's largest river islands, and it is shrinking
-@2026-10-28 Belum Caves in Andhra Pradesh: one of the longest cave systems in India
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-28 Belum Caves in Andhra Pradesh: one of the longest cave systems in India
 @2026-10-28 Göbekli Tepe: the stone temple built thousands of years before Stonehenge (ancient engineering)
-@2026-10-28 The Tengen cartridges: how Atari's Tengen got around Nintendo's lockout chip (gaming history)
-@2026-10-29 Dumas Beach in Surat: the black-sand beach and its haunted legend
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-28 The Tengen cartridges: how Atari's Tengen got around Nintendo's lockout chip (gaming history)
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-29 Dumas Beach in Surat: the black-sand beach and its haunted legend
 @2026-10-29 Part 2 of "What DNA Revealed About Roopkund’s Skeleton Lake": who the different groups of skeletons were and how they died
 @2026-10-29 The Amber Room: the treasure room that vanished in World War II (lost treasure)
 @2026-10-30 Bhangarh Fort in Rajasthan: the 'most haunted' legend versus the history
@@ -93,15 +93,15 @@
 @2026-10-31 Kuldhara and other abandoned places of Rajasthan: legend versus history
 @2026-10-31 The Koh-i-Noor: the diamond's journey from Golconda to the Crown Jewels (lost treasure)
 @2026-11-01 The Antikythera mechanism: the 2,000-year-old Greek computer (ancient engineering)
-@2026-11-01 Chausath Yogini Temple at Mitaoli: the circular temple linked to India's old Parliament House
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-11-01 Chausath Yogini Temple at Mitaoli: the circular temple linked to India's old Parliament House
 @2026-11-01 Adventure on the Atari 2600: the first famous video game Easter egg (gaming history)
 @2026-11-02 The Peacock Throne of the Mughals: where the jewelled throne went (lost treasure)
-@2026-11-02 The red rain of Kerala in 2001: what turned the rain red
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-11-02 The red rain of Kerala in 2001: what turned the rain red
 @2026-11-02 The video game crash of 1983: how the industry nearly collapsed (gaming history)
 @2026-11-03 Sacsayhuaman and Inca stonework: walls fitted without mortar (ancient engineering)
 @2026-11-03 Hoysaleswara Temple at Halebidu: some of the most detailed stone carvings in India
 @2026-11-03 Night Trap and the 1993 US Senate hearings that led to video game ratings (gaming history)
-@2026-11-04 Tipu's Tiger: the mechanical tiger of Tipu Sultan (lost treasure)
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-11-04 Tipu's Tiger: the mechanical tiger of Tipu Sultan (lost treasure)
 @2026-11-04 Gol Gumbaz in Bijapur: the whispering gallery where a whisper carries across the dome
 @2026-11-04 Sega's Blast Processing: the famous console marketing claim (gaming history)
 @2026-11-05 Roman concrete: why ancient Roman harbour concrete lasted 2,000 years (ancient engineering)
@@ -110,9 +110,9 @@
 @2026-11-06 Baalbek: the giant stone blocks of the Roman temple in Lebanon (ancient engineering)
 @2026-11-06 The lost Sarasvati river: legend versus what geologists and satellites show
 @2026-11-06 The Tetris rights battle: how a Soviet game was licensed to Nintendo (gaming history)
-@2026-11-07 The Jacob Diamond: the Nizam of Hyderabad's diamond used as a paperweight (lost treasure)
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-11-07 The Jacob Diamond: the Nizam of Hyderabad's diamond used as a paperweight (lost treasure)
 @2026-11-07 Meenakshi Temple in Madurai: the temple with 14 towering gopurams
-@2026-11-07 Stadium Events: one of the rarest NES games (gaming history)
+# set aside (little-known subject, Wikipedia <100 readers/day): @2026-11-07 Stadium Events: one of the rarest NES games (gaming history)
 @2026-11-08 Angkor Wat in Cambodia: how the largest religious monument was built (ancient engineering)
 @2026-11-08 Golconda diamond mines: where some of history's most famous diamonds came from (lost treasure)
 @2026-11-08 Sonic the Hedgehog 3 and the Michael Jackson music mystery (gaming history)
@@ -122,6 +122,21 @@
 @2026-11-10 Sigiriya in Sri Lanka: the palace built on top of a giant rock (ancient engineering)
 @2026-11-10 The Nazca Lines in Peru: giant drawings only seen from the air (ancient engineering)
 @2026-11-10 The Nintendo Game Boy and Tetris: the bundle that sold a console (gaming history)
+# proven winners: new facts on our most-viewed subjects (standalone Shorts)
+@2026-10-14 Kailasa Temple, Ellora: why it was designed to look like Mount Kailash, the home of Shiva
+@2026-10-14 Super NES CD-ROM: how the failed Nintendo and Sony deal led to Sony's own PlayStation (gaming history)
+@2026-10-15 Roopkund: why the skeleton lake only shows its bones when the ice melts
+@2026-10-15 Pokemon Red and Blue: why the same game was sold in two versions (gaming history)
+@2026-10-16 Konark Sun Temple: why the whole temple was built as a giant stone chariot for the Sun god
+@2026-10-16 E.T. the Extra-Terrestrial video game: why Atari had only about five weeks to make it (gaming history)
+@2026-10-17 Hampi: why the great Vijayanagara capital was abandoned after the battle of 1565
+@2026-10-17 World 1-1 of Super Mario Bros.: how the first level teaches you to play without words (gaming history)
+@2026-10-18 Padmanabhaswamy Temple: the 2011 vault opening that revealed one of the world's biggest temple treasures
+@2026-10-18 The Legend of Zelda: why the first game came on a gold cartridge with a save battery (gaming history)
+@2026-10-19 Lepakshi: the giant Nandi bull carved from a single stone
+@2026-10-19 PlayStation: why Sony's first console used CDs instead of cartridges (gaming history)
+@2026-10-20 Kailasa Temple, Ellora: how much rock had to be cut away to carve it
+@2026-10-20 Game Boy: why Nintendo chose a green, low-power screen for its handheld (gaming history)
 
 # === AUTO: part 2 (continuations, added automatically) ===
 @2026-10-10 Part 2 of "What DNA Revealed About Roopkund’s 800 Frozen Bodies": Roopkund's conservation crisis: how tourism and bone theft threaten the lake’s ancient skeletons
@@ -144,23 +159,23 @@
 # planned: deepotsav-2026
 # planned: kali-puja-2026
 # planned: naraka-chaturdashi-2026
-@2026-10-07 Why Navratri lasts nine nights: the nine forms of Goddess Durga worshipped one per night, and the Mahishasura legend behind them
-@2026-10-08 Mysore Dasara: the royal festival the Wodeyar kings began in 1610 that still ends with a golden howdah procession on an elephant
-@2026-10-09 The hidden meaning of Garba: why Navratri dancers in Gujarat circle a clay lamp called the garbo
-@2026-10-15 Kullu Dussehra: the Himachal festival that begins on Vijayadashami, when it ends elsewhere, and gathers hundreds of village deities
-@2026-10-16 Why Ravana effigies burn on Dussehra, and the lesser-known Indian towns where Ravana is honoured instead
-@2026-11-02 Why lamps are lit on Diwali: Rama's return to Ayodhya and Lakshmi Puja on the new-moon night of Kartika
-@2026-11-03 Ayodhya's Deepotsav: how the city set Guinness World Records for lighting the most oil lamps at once
-@2026-11-04 One festival, different stories: why Bengal worships Kali on Diwali night and South India marks Naraka Chaturdashi
+# set aside (festival Shorts get few views): @2026-10-07 Why Navratri lasts nine nights: the nine forms of Goddess Durga worshipped one per night, and the Mahishasura legend behind them
+# set aside (festival Shorts get few views): @2026-10-08 Mysore Dasara: the royal festival the Wodeyar kings began in 1610 that still ends with a golden howdah procession on an elephant
+# set aside (festival Shorts get few views): @2026-10-09 The hidden meaning of Garba: why Navratri dancers in Gujarat circle a clay lamp called the garbo
+# set aside (festival Shorts get few views): @2026-10-15 Kullu Dussehra: the Himachal festival that begins on Vijayadashami, when it ends elsewhere, and gathers hundreds of village deities
+# set aside (festival Shorts get few views): @2026-10-16 Why Ravana effigies burn on Dussehra, and the lesser-known Indian towns where Ravana is honoured instead
+# set aside (festival Shorts get few views): @2026-11-02 Why lamps are lit on Diwali: Rama's return to Ayodhya and Lakshmi Puja on the new-moon night of Kartika
+# set aside (festival Shorts get few views): @2026-11-03 Ayodhya's Deepotsav: how the city set Guinness World Records for lighting the most oil lamps at once
+# set aside (festival Shorts get few views): @2026-11-04 One festival, different stories: why Bengal worships Kali on Diwali night and South India marks Naraka Chaturdashi
 # planned: durga-ashtami-2026  (Durga Ashtami, 19 Oct 2026)
 # planned: sharad-purnima-2026  (Sharad Purnima, 25 Oct 2026)
-@2026-10-19 Sharad Purnima – why the moonlit night is considered the best time to harvest “khoya” sweets in North India
-@2026-10-21 Sharad Purnima – the secret rooftop observatory in Varanasi where astronomers track the lunar calendar
+# set aside (festival Shorts get few views): @2026-10-19 Sharad Purnima – why the moonlit night is considered the best time to harvest “khoya” sweets in North India
+# set aside (festival Shorts get few views): @2026-10-21 Sharad Purnima – the secret rooftop observatory in Varanasi where astronomers track the lunar calendar
 # planned: karva-chauth-2026  (Karva Chauth, 29 Oct 2026)
-@2026-10-23 Karva Chauth: the surprising origin of the fasting fast‑track in ancient merchant guilds
-@2026-10-25 Karva Chauth: a hidden hill‑top temple where couples exchange secret moon‑lit vows
+# set aside (festival Shorts get few views): @2026-10-23 Karva Chauth: the surprising origin of the fasting fast‑track in ancient merchant guilds
+# set aside (festival Shorts get few views): @2026-10-25 Karva Chauth: a hidden hill‑top temple where couples exchange secret moon‑lit vows
 # planned: karwa-chauth-2026  (Karwa Chauth, 29 Oct 2026)
-@2026-10-23 Karwa Chauth - the rare tradition of fasting on a silver moon‑shaped plate in Punjab's villages","Karwa Chauth - the historic fort in Rajasthan where women once lit 10,000 lamps for their husbands' safety
+# set aside (festival Shorts get few views): @2026-10-23 Karwa Chauth - the rare tradition of fasting on a silver moon‑shaped plate in Punjab's villages","Karwa Chauth - the historic fort in Rajasthan where women once lit 10,000 lamps for their husbands' safety
 
 # === AUTO: trending gaming (refreshed daily by Claude — everything below this line is replaced) ===
 # (gaming news refresh is off: REFRESH_GAMING=false in autopilot.yml)

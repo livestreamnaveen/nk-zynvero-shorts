@@ -49,7 +49,7 @@ SERIES: dict[str, dict] = {
                          r"kumbhalgarh|mawsynram|floating|abandoned village|waterfall|cave|unakoti|jantar mantar|dhanushkodi|"
                          r"kodinhi|majuli|butterball|balancing (?:rock|boulder)|ghost town|river island|dumas beach|red rain|"
                          r"gol gumbaz|whispering gallery|mysterious place"),
-    "games": dict(tag="#GamingHistory", name="Lost Games", cta="Follow for more forgotten gaming history!",
+    "games": dict(tag="#GamingHistory", name="Gaming Secrets", cta="Follow for more gaming secrets!",
                   niches=["forgotten gaming history and scandals", "lost and cancelled video games",
                           "hidden secrets in famous video games"],
                   match=r"atari|sega|nintendo|arcade|retro|cancel+ed|lost game|console|gaming history|easter egg"),

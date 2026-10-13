@@ -31,7 +31,7 @@ PER_DAY = 3
 # what one week (21 topics) should contain - mirrors what gets the most views
 MIX = {"games": 8, "temple": 5, "places": 4, "lost": 2, "engineering": 1, "treasure": 1}  # famous retro games get the most views
 DESCRIBE = {
-    "temple": "mysteries of real Indian temples (architecture, legends vs facts, unexplained features)",
+    "temple": "mysteries of FAMOUS Indian temples people have heard of (architecture, legends vs facts, unexplained features)",
     "games": "retro gaming history about FAMOUS games, consoles and characters everyone knows (Mario, Zelda, Pokemon, "
              "PlayStation, Game Boy, Sonic, GTA, Tetris, Atari): secrets, glitches, scandals, rare cartridges, flops; "
              "end the line with (gaming history)",
@@ -114,6 +114,10 @@ Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
         text, url = wiki.lookup(line)
         if not text:
             log.info("Planner: skipped (no Wikipedia article): %s", line)
+            continue
+        readers = wiki.daily_readers(url)
+        if 0 <= readers < int(os.getenv("FAME_MIN") or 90):
+            log.info("Planner: skipped (only %d Wikipedia readers/day): %s", readers, line)
             continue
         seen.add(norm(line))
         accepted.append(line)

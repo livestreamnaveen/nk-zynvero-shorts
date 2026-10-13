@@ -1,10 +1,10 @@
 {
-  "engineering": 2.5,
+  "engineering": 2.0,
   "gamenews": 0.0,
   "games": 3.0,
-  "lost": 2.0,
-  "myth": 0.5,
-  "places": 2.0,
-  "temple": 3.0,
-  "treasure": 2.0
+  "lost": 1.0,
+  "myth": 0.0,
+  "places": 1.0,
+  "temple": 2.0,
+  "treasure": 1.0
 }

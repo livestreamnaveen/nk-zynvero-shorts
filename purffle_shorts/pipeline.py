@@ -220,6 +220,14 @@ class Studio:
                     if wtxt:
                         ctx = f"{ctx}\n\n{wtxt}".strip()
                         sources.insert(0, ("Wikipedia", wurl))
+                        fame_min = int(os.getenv("FAME_MIN") or 90)
+                        if pick.source == "file" and not topic and series_key not in (None, "festival", "ainews"):
+                            readers = wiki.daily_readers(wurl)
+                            if 0 <= readers < fame_min:
+                                if pick.key:
+                                    self.history.mark_topic(pick.key)  # never try this one again
+                                raise RuntimeError(f"Subject too little-known ({readers} Wikipedia readers/day, "
+                                                   f"minimum {fame_min}); topic set aside")
                 script = write_script(self.llm, subject, s, source=pick.source,
                                       avoid=self.history.recent_titles(), context=ctx, style=style)
                 if s.web_search and self.llm and pick.source == "niche":
