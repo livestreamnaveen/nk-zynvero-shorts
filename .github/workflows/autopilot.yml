@@ -91,10 +91,11 @@ jobs:
       QUALITY_CHECK: "true"         # black / frozen / dark / silent videos are skipped, never uploaded
       MAX_REWRITES: "3"             # one more chance to fix a weak script before it is skipped
       BATCH_DELAY: "0"              # no pause between videos on GitHub (each 60 s pause was billed minutes)
-      PUBLISH_TIMES: "06:00,08:30,17:30,19:30,21:30"   # IST: US evening (06:00, 08:30) + India/UK evening
+      YT_DAILY_LIMIT: "3"           # Oct 13 - Nov 1: 3 Shorts a day to stay inside the free GitHub minutes
+      PUBLISH_TIMES: "06:00,08:30,19:30"   # IST: US evening (06:00, 08:30) + India evening (19:30)
       PARALLAX: "false"          # TEST Oct 11-14: back to the Oct 1-4 look (views dropped after parallax); scene 1 never uses it
       HOOK_CLIP: "false"         # AI "living photo" opening (free HF Wan 2.2): test first, then turn on
-      AI_NEWS_DAILY: "true"         # 1 "AI Watch" Short on AI_DAYS (one of that day's 5)
+      AI_NEWS_DAILY: "false"        # AI history Shorts got the fewest views (Deep Blue 38): paused
       AI_MODE: "history"            # history = untold stories from AI history; news = the day's AI news
       AI_DAYS: "Tue,Fri"            # IST days; "all" = every day
     steps:
@@ -120,7 +121,8 @@ jobs:
                   (since,)).fetchone()[0]
           except Exception as e:
               print("check skipped:", e); n = 0
-          limit = 4 if datetime.now(ZoneInfo("Asia/Kolkata")).weekday() == 6 else 5
+          limit = int(os.environ.get("YT_DAILY_LIMIT") or 5)
+          limit -= 1 if datetime.now(ZoneInfo("Asia/Kolkata")).weekday() == 6 else 0
           print(f"Shorts uploaded since the quota reset: {n} of {limit}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write(f"skip={'true' if n >= limit else 'false'}\n")

@@ -29,10 +29,11 @@ from purffle_shorts.topics import DATED  # noqa: E402
 log = logging.getLogger("purffle")
 PER_DAY = 3
 # what one week (21 topics) should contain - mirrors what gets the most views
-MIX = {"temple": 5, "games": 5, "lost": 3, "places": 3, "engineering": 3, "treasure": 2}
+MIX = {"games": 8, "temple": 5, "places": 4, "lost": 2, "engineering": 1, "treasure": 1}  # famous retro games get the most views
 DESCRIBE = {
     "temple": "mysteries of real Indian temples (architecture, legends vs facts, unexplained features)",
-    "games": "retro gaming history: secrets, glitches, scandals, rare cartridges, famous flops (1970s-2000s); "
+    "games": "retro gaming history about FAMOUS games, consoles and characters everyone knows (Mario, Zelda, Pokemon, "
+             "PlayStation, Game Boy, Sonic, GTA, Tetris, Atari): secrets, glitches, scandals, rare cartridges, flops; "
              "end the line with (gaming history)",
     "lost": "lost cities, ruins and archaeological discoveries of ancient India; end the line with (archaeology)",
     "places": "mysterious natural wonders and unusual places in India (villages, caves, lakes, forts); end the line "

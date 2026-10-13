@@ -273,18 +273,27 @@ class Studio:
 
             # hook check: flat statement titles ("Nintendo's 1889 Kyoto Card Shop") get far fewer views than a
             # question or a named mystery ("What Really Buried 700,000 Atari Cartridges?") - rewrite them once
-            if not script_file and self.llm and not series.hook_title_ok(script.title):
+            head = re.split(r"[:(]", re.sub(r'^Part 2 of "[^"]*":\s*', "", pick.subject))[0]
+            names = [w for w in re.findall(r"[A-Za-z][A-Za-z'\-]{3,}", head)
+                     if w.lower() not in {"the", "this", "that", "what", "why", "how", "with", "from", "india", "indian",
+                                         "temple", "temples", "lake", "fort", "cave", "caves", "village", "city",
+                                         "ancient", "history", "gaming", "game", "games", "glitch", "world", "secret",
+                                         "mystery", "legend", "story", "real", "true", "lost", "hidden"}]
+            named = not names or any(w.lower() in script.title.lower() for w in names)
+            if not script_file and self.llm and (not series.hook_title_ok(script.title) or not named):
                 try:
                     r = self.llm.complete_json(
                         "You write YouTube Shorts titles. Reply with a single JSON object and nothing else.",
                         f"Title: {script.title}\nScript: {script.narration[:1500]}\n\nRewrite the title (max 42 characters) as "
-                        "a curiosity question or a named mystery about the ONE specific thing in the script, like "
+                        "a curiosity question or a named mystery about the ONE specific thing in the script, and it MUST name "
+                        f"it ({head.strip()[:60]}) in the first words, like "
                         "\"Who Built This Sahara Fortress?\" or \"Why Doesn't This Iron Pillar Rust?\". Use only facts "
                         "that are in the script, no numbers that are not in it, no clickbait lies, no hashtags. "
                         'Return JSON: {"title": "..."}', {})
                     nt = re.sub(r"[<>\"“”]|#\w+", "", str((r or {}).get("title") or "")).strip(" '-:")
                     nums_ok = all(n in script.narration for n in re.findall(r"\d[\d,.]*", nt))
-                    if nt and len(nt) <= 50 and nums_ok and series.hook_title_ok(nt):
+                    if nt and len(nt) <= 50 and nums_ok and series.hook_title_ok(nt) and \
+                            (not names or any(w.lower() in nt.lower() for w in names)):
                         log.info("Hook check: title '%s' -> '%s'", script.title, nt)
                         script.title = nt
                 except Exception as e:
