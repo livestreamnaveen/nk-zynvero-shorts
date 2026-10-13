@@ -324,7 +324,22 @@ def synthesize(text: str, out_dir: Path, settings: Settings) -> Speech:
     """Speak ``text`` and return audio + one timed Word per script token."""
     engine = settings.tts_engine if settings.tts_engine in _ENGINE_FUNCS else "edge"
     out_dir.mkdir(parents=True, exist_ok=True)
-    audio, native, voice = _ENGINE_FUNCS[engine](text, out_dir, settings)
+    # hard time limit: a voice service that hangs (Edge did on Oct 13, twice for 2 hours) must not stall the run
+    box: dict = {}
+
+    def _run():
+        try:
+            box["r"] = _ENGINE_FUNCS[engine](text, out_dir, settings)
+        except BaseException as e:  # noqa: BLE001 - passed back to the caller
+            box["e"] = e
+    th = threading.Thread(target=_run, daemon=True)
+    th.start()
+    th.join(float(os.getenv("TTS_TIMEOUT") or 150))
+    if th.is_alive():
+        raise RuntimeError(f"voice engine '{engine}' did not answer within {os.getenv('TTS_TIMEOUT') or 150}s")
+    if "e" in box:
+        raise box["e"]
+    audio, native, voice = box["r"]
     dur = ffmpeg.duration(audio)
     if dur <= 0:
         raise RuntimeError(f"{engine} produced unreadable audio: {audio}")

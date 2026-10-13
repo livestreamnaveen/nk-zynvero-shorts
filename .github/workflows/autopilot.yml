@@ -67,7 +67,7 @@ permissions:
 jobs:
   autopilot:
     runs-on: ubuntu-24.04   # pinned: ubuntu-latest moves to 26.04 from 19 Oct 2026
-    timeout-minutes: 120
+    timeout-minutes: 80   # a hung step must not burn 2 hours of free minutes
     env:
       TZ: Asia/Kolkata
       PYTHONUNBUFFERED: "1"
@@ -149,9 +149,8 @@ jobs:
           if [ "${{ github.event.inputs.hook_clip }}" = "true" ] || [ "$HOOK_CLIP" = "true" ]; then
             pip install -q gradio_client
           fi
-          if [ "${{ github.event.inputs.voice }}" = "gemini" ] || [ "$TTS_ENGINE" = "gemini" ]; then
-            pip install -q faster-whisper
-          fi
+          # faster-whisper: caption timing for the Gemini voice (test option and backup when Edge is down)
+          pip install -q faster-whisper
 
       - name: Cache the depth model (parallax)
         if: steps.quick.outputs.skip != 'true'

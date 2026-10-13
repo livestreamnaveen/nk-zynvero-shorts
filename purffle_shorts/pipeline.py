@@ -160,6 +160,8 @@ class Studio:
         engines = [self.s.tts_engine]
         if self.s.tts_engine != "edge":
             engines.append("edge")
+        elif os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"):
+            engines.append("gemini")  # backup voice if Edge is down (captions are aligned with faster-whisper)
         if self.s.offline:
             engines += ["system", "silent"]
         last: Exception | None = None
