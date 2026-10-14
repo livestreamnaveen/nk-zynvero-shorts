@@ -370,9 +370,10 @@ class Studio:
                 log.info("Dropped the next-episode tease to stay under %.0fs", max_short)
                 speech = self._speak(script.narration, work)
                 total = round(speech.duration + END_PAD, 3)
-            if s.quality_check and s.height > s.width and total > max_short and self.llm and not script_file:
-                # too long: cut words (never add facts) instead of throwing the whole video away
-                want = int(sum(len(sc.narration.split()) for sc in script.scenes) * (max_short - 4) / total)
+            for _cut in range(2):  # too long: cut words (never add facts) instead of throwing the video away
+                if not (s.quality_check and s.height > s.width and total > max_short and self.llm and not script_file):
+                    break
+                want = int(sum(len(sc.narration.split()) for sc in script.scenes) * (max_short - 6) / total)
                 try:
                     lines = [sc.narration for sc in script.scenes]
                     r = self.llm.complete_json(
@@ -533,7 +534,7 @@ class Studio:
         log.info("Accuracy check: removed a line with an unsupported number: %s", dropped.narration)
         return self._judge(script, ctx, subject)
 
-    def _judge(self, script: Script, ctx: str, subject: str) -> Script:
+    def _judge(self, script: Script, ctx: str, subject: str, retry: bool = True) -> Script:
         """Strict editor review: any unsupported, speculative or misattributed claim -> fix by removing that line
         (only if it is not the hook and enough lines remain); a flagged title/description -> the video is skipped."""
         lines = [sc.narration for sc in script.scenes]
@@ -549,6 +550,25 @@ class Studio:
         log.info("Editor review flagged: %s", "; ".join(f"{i}: {r}" for i, r in flags))
         meta = [i for i, _ in flags if i.upper().startswith(("TITLE", "DESC"))]
         idx = sorted({int(m.group(1)) - 1 for i, _ in flags for m in [re.match(r"L(\d+)", i.upper())] if m}, reverse=True)
+        if (meta or 0 in idx or len(idx) > 2 or len(script.scenes) - len(idx) < 5) and retry:
+            # one rewrite of just the flagged items from the notes, then a fresh review (cheaper than a new topic)
+            items = {f"L{i + 1}": sc.narration for i, sc in enumerate(script.scenes)}
+            items.update(TITLE=script.title, DESCRIPTION=script.description)
+            try:
+                fixed = verify.rewrite_flagged(self.llm, items, ctx, [(i.upper().split(":")[0].strip(), r)
+                                                                       for i, r in flags])
+            except Exception as e:
+                fixed = None
+                log.warning("Editor rewrite failed: %s", str(e)[:120])
+            if fixed and not self.llm.fallback_used:
+                for i, sc in enumerate(script.scenes):
+                    sc.narration = clean_narration(fixed[f"L{i + 1}"]) or sc.narration
+                t2 = fixed["TITLE"].strip()
+                if t2 and len(t2) <= 65:
+                    script.title = t2
+                script.description = fixed["DESCRIPTION"] or script.description
+                log.info("Editor review: rewrote %d flagged item(s) from the notes; reviewing again", len(flags))
+                return self._judge(script, ctx, subject, retry=False)
         if meta or 0 in idx or len(idx) > 2 or len(script.scenes) - len(idx) < 5:
             raise RuntimeError("Editor review found inaccurate claims (" + "; ".join(f"{i}: {r}" for i, r in flags)
                                + "); video skipped")

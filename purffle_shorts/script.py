@@ -140,7 +140,7 @@ def fact_check(llm, script: Script, context: str) -> tuple[Script, int]:
     lines = [sc.narration for sc in script.scenes]
     system = ("You are a meticulous fact-checker for short educational videos. "
               "You reply with a single JSON object and nothing else.")
-    user = ("Sources:\n" + context.strip()[:4000] + "\n\nNarration lines:\n" +
+    user = ("Sources:\n" + context.strip()[:9000] + "\n\nNarration lines:\n" +
             "\n".join(f"{i + 1}. {t}" for i, t in enumerate(lines)) +
             f"\n\nTitle: {script.title}\nDescription: {script.description}" +
             f"""
@@ -208,8 +208,9 @@ def build_prompt(subject: str, style: str, settings: Settings, avoid: list[str],
     if avoid:
         avoid_block = "Do NOT repeat any of these recent videos:\n" + "\n".join(f"- {a}" for a in avoid[:40]) + "\n\n"
     ctx = f"Background information (your main source; never contradict it):\n{context.strip()}\n\n" if context else ""
-    fact_rule = ("Use the Background information as your main source. You may add well-known, uncontroversial facts "
-                 "about the same subject, but never contradict it and never invent numbers, dates, names or quotes."
+    fact_rule = ("Every factual claim (numbers, dates, names, causes, what something looks like or did) must come from "
+                 "the Background information - an editor checks each line against it and rejects the video otherwise. "
+                 "Do not add outside details, even well-known ones; never invent numbers, dates, names or quotes."
                  if context else "Only well-established facts; no made-up statistics, quotes or claims.")
     user = f"""Write one YouTube Short.
 

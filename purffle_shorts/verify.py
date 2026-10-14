@@ -46,7 +46,7 @@ def repair(llm, lines: list[str], notes: str, problems) -> list[str]:
     """One LLM pass that rewrites only the flagged lines using the notes. Returns the new lines (same count)."""
     listing = "\n".join(f"{i + 1}. {lines[i]}  [not in sources: {', '.join(n + b)}]" for i, n, b in problems)
     user = f"""Research notes:
-{notes[:5000]}
+{notes[:9000]}
 
 These narration lines contain numbers, dates or names that do NOT appear in the research notes:
 {listing}
@@ -66,6 +66,31 @@ Return JSON: {{"lines": {{"<line number>": "rewritten line", ...}}}}"""
     except Exception as e:
         log.warning("Accuracy repair failed: %s", e)
         return lines
+
+
+def rewrite_flagged(llm, items: dict[str, str], notes: str, flags) -> dict[str, str]:
+    """One pass after a failed editor review: rewrite ONLY the flagged items (L<n>, TITLE, DESCRIPTION) so every claim
+    is supported by the notes (drop unsupported details, soften guesses). Returns the updated items (same keys)."""
+    listing = "\n".join(f"{k}: {items[k]}  [editor: {r}]" for k, r in flags if k in items)
+    user = f"""Research notes:
+{notes[:9000]}
+
+An editor flagged these items as not supported by the research notes:
+{listing}
+
+Rewrite ONLY these items so every claim is clearly supported by the notes. Remove details the notes do not give,
+present legends or theories as "legend says" / "experts think", never add new facts. Keep each item's role, spoken
+style and roughly its length (a TITLE stays under 42 characters and still names the subject).
+Return JSON: {{"items": {{"<item id>": "rewritten text", ...}}}}"""
+    data = llm.complete_json("You fix factual problems in video narration. Reply with a single JSON object.", user, {})
+    new = dict(items)
+    got = data.get("items") or {}
+    for k, v in (got.items() if isinstance(got, dict) else []):
+        k = str(k).strip().upper().rstrip(":")
+        k = next((x for x in items if x.upper() == k), None)
+        if k and str(v).strip():
+            new[k] = " ".join(str(v).split())
+    return new
 
 
 def judge(llm, subject: str, lines: list[str], title: str, description: str, notes: str) -> list[tuple[str, str]]:

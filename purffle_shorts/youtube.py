@@ -127,6 +127,31 @@ def next_publish_slot(settings: Settings, taken: list[str], now: datetime | None
         except ValueError:
             log.warning("Ignoring bad PUBLISH_TIMES entry %r (use HH:MM)", t)
     taken_set = {x for x in taken if x}
+    # Catch-up: if a failed or late run means today would end with fewer Shorts than PUBLISH_TIMES has slots, add a
+    # same-day publish time (kept 90+ min from other Shorts) instead of pushing everything to tomorrow.
+    if os.getenv("CATCH_UP_SLOT", "true").lower() != "false":
+        def _parse(x):
+            try:
+                return datetime.fromisoformat(x.replace("Z", "+00:00")).astimezone(tz)
+            except ValueError:
+                return None
+        taken_dt = [d for d in map(_parse, taken_set) if d]
+        today_taken = sum(1 for d in taken_dt if d.date() == now.date())
+        upcoming = [datetime.combine(now.date(), sl, tzinfo=tz) for sl in sorted(slots)]
+        upcoming = [c for c in upcoming if c >= now + timedelta(minutes=15) and to_rfc3339(c) not in taken_set]
+        soon = upcoming and upcoming[0] - now <= timedelta(hours=2)
+        if len(slots) > today_taken + len(upcoming) and not soon:
+            busy = taken_dt + upcoming
+            cand = (now + timedelta(minutes=20)).replace(second=0, microsecond=0)
+            for _ in range(10):
+                clash = [d for d in busy if abs((d - cand).total_seconds()) < 90 * 60]
+                if not clash:
+                    break
+                cand = max(clash) + timedelta(minutes=90)
+            if cand.date() == now.date() and cand.hour < 22 and \
+                    all(abs((d - cand).total_seconds()) >= 90 * 60 for d in busy):
+                log.info("Today is short of Shorts - catch-up publish at %s", cand.strftime("%H:%M"))
+                return cand
     for day in range(0, 60):
         date = (now + timedelta(days=day)).date()
         for slot in sorted(slots):

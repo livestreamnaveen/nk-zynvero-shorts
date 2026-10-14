@@ -14,7 +14,7 @@ GENERIC = {"lost", "city", "cities", "ancient", "india", "indian", "hidden", "te
            "old", "beneath", "inside", "real", "from", "with", "that", "this", "part"}
 
 
-def lookup(query: str, max_chars: int = 3500) -> tuple[str, str]:
+def lookup(query: str, max_chars: int = 6000) -> tuple[str, str]:
     """Try the full query, then shorter forms: long topic lines ("Kailasa Temple at Ellora: how a whole temple was
     carved...") rarely match a Wikipedia search, but their named subject before the colon does."""
     q = (query or "").replace("\u2019", "'")
