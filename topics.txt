@@ -3,6 +3,22 @@
 
 # === MY TOPICS ===
 # Your own lines go here. Tip: '@YYYY-MM-DD topic' waits until that date, then is made first.
+# --- Oct 16: follow-ups to our 1,000+ view Shorts (mystery / scandal / lost / impossible feat) - made first ---
+@2026-10-17 Vittala Temple, Hampi: the stone pillars that ring like musical instruments when tapped
+@2026-10-17 Sega Saturn: the surprise early US launch that backfired on Sega (gaming history)
+@2026-10-17 Derinkuyu underground city: who dug a whole city deep under the ground in Turkey (ancient engineering)
+@2026-10-17 Ramappa Temple: the 800-year-old temple built with bricks light enough to float on water
+@2026-10-17 Night Trap: the video game that was dragged into the 1993 US Senate hearings on violent games (gaming history)
+@2026-10-17 Dholavira: the lost Harappan city that stored rainwater in giant stone reservoirs (archaeology)
+@2026-10-17 Brihadeeswarar Temple: how the giant capstone was lifted to the top of the tower 1,000 years ago
+@2026-10-17 Atari Jaguar: the console sold as 64-bit that ended Atari's hardware business (gaming history)
+@2026-10-17 Amber Room: the treasure room of amber panels that vanished in World War II (lost treasure)
+@2026-10-17 Mohenjo-daro: why one of the world's greatest ancient cities was abandoned (archaeology)
+@2026-10-17 Dreamcast: why Sega's last console was discontinued after barely two years (gaming history)
+@2026-10-17 Airavatesvara Temple: the stone steps that make musical notes when you walk on them
+@2026-10-17 Sigiriya: the royal palace built on top of a giant rock column in Sri Lanka (ancient engineering)
+@2026-10-17 Muziris: the lost ancient port of Kerala that traded with Rome and then vanished (archaeology)
+@2026-10-17 64DD: Nintendo's disk drive add-on that vanished almost as soon as it launched (gaming history)
 @2026-10-02 Kailasa Temple at Ellora: how a whole temple was carved top-down out of a single rock
 @2026-10-02 Roopkund skeleton lake: the archaeological mystery of hundreds of skeletons in a Himalayan lake and what DNA revealed
 @2026-10-02 The Atari E.T. burial: the landfill legend of buried game cartridges that was dug up in 2014 (gaming history)
@@ -53,7 +69,7 @@
 @2026-10-18 Kedarnath Temple: the giant boulder (Bhim Shila) that shielded the temple in the 2013 Uttarakhand floods
 @2026-10-18 Rakhigarhi: the largest Harappan city and what ancient DNA revealed (archaeology)
 @2026-10-18 Pong's first arcade machine 'broke' because its coin box overflowed (gaming history)
-@2026-10-19 Myth vs fact: does the shadow of the Brihadeeswarar Temple in Thanjavur never fall on the ground?
+# already made (same subject): @2026-10-19 Myth vs fact: does the shadow of the Brihadeeswarar Temple in Thanjavur never fall on the ground?
 @2026-10-19 Bhimbetka rock shelters: some of the oldest rock paintings in India (archaeology)
 @2026-10-19 The Nintendo Entertainment System's 1985 US launch that rescued video games after the crash (gaming history)
 # set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-20 Ranakpur Jain Temple: the marble temple with 1,444 carved pillars, no two alike
@@ -131,11 +147,11 @@
 @2026-10-16 E.T. the Extra-Terrestrial video game: why Atari had only about five weeks to make it (gaming history)
 @2026-10-17 Hampi: why the great Vijayanagara capital was abandoned after the battle of 1565
 @2026-10-17 World 1-1 of Super Mario Bros.: how the first level teaches you to play without words (gaming history)
-@2026-10-18 Padmanabhaswamy Temple: the 2011 vault opening that revealed one of the world's biggest temple treasures
+# already made (same subject): @2026-10-18 Padmanabhaswamy Temple: the 2011 vault opening that revealed one of the world's biggest temple treasures
 @2026-10-18 The Legend of Zelda: why the first game came on a gold cartridge with a save battery (gaming history)
 @2026-10-19 Lepakshi: the giant Nandi bull carved from a single stone
 @2026-10-19 PlayStation: why Sony's first console used CDs instead of cartridges (gaming history)
-@2026-10-20 Kailasa Temple, Ellora: how much rock had to be cut away to carve it
+# already made (same subject): @2026-10-20 Kailasa Temple, Ellora: how much rock had to be cut away to carve it
 @2026-10-20 Game Boy: why Nintendo chose a green, low-power screen for its handheld (gaming history)
 
 # === AUTO: part 2 (continuations, added automatically) ===

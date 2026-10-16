@@ -123,7 +123,7 @@ jobs:
           except Exception as e:
               print("check skipped:", e); n = 0
           limit = int(os.environ.get("YT_DAILY_LIMIT") or 5)
-          limit -= 1 if datetime.now(ZoneInfo("Asia/Kolkata")).weekday() == 6 else 0
+          # (no Sunday reservation any more: the long video gets its own 4th upload, see weekly-video.yml)
           print(f"Shorts uploaded since the quota reset: {n} of {limit}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write(f"skip={'true' if n >= limit else 'false'}\n")

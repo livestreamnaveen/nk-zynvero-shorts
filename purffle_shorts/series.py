@@ -115,6 +115,34 @@ def series_title(title: str, key: str | None, episode: int) -> str:
     return title + tag
 
 
+# Our 1,000+ view Shorts - every new Short points viewers to one of these from the same pillar
+WINNERS = {
+    "games": [("The Atari Cartel Scandal", "NvK6Jm0Lvm8"), ("Lost Nintendo Console", "sPCMHL9am80"),
+              ("What Really Buried 700,000 Atari Cartridges?", "Ry-tMPpUmzA")],
+    "temple": [("Ancient Indian Temple with a Mysterious Hole", "vCnglK8gqbs"),
+               ("How a 32-meter Temple Was Carved From One Rock", "5gJtZY7O30k"),
+               ("Ancient Pinhole Camera Inside Hampi Temple", "NgDErcxyFT4")],
+    "lost": [("What DNA Revealed About Roopkund's Skeleton Lake", "to4F8utR3t4"),
+             ("Who Built This Sahara Fortress?", "t4geROI4kj4")],
+    "places": [("Ancient Indian Temple with a Mysterious Hole", "vCnglK8gqbs"),
+               ("What DNA Revealed About Roopkund's Skeleton Lake", "to4F8utR3t4")],
+    "engineering": [("Who Built This Sahara Fortress?", "t4geROI4kj4"),
+                    ("How a 32-meter Temple Was Carved From One Rock", "5gJtZY7O30k")],
+    "treasure": [("Who Built This Sahara Fortress?", "t4geROI4kj4"), ("Lost Nintendo Console", "sPCMHL9am80")],
+}
+
+
+def winner_for(series_key: str | None, avoid_id: str = "", seed: int = 0) -> tuple[str, str] | None:
+    """A proven hit from the same pillar (rotates), never the video itself."""
+    pool = [w for w in WINNERS.get(series_key or "", []) if w[1] != avoid_id]
+    return pool[seed % len(pool)] if pool else None
+
+
+def playlist_url(series_key: str | None) -> str:
+    pid = playlists().get(series_key or "", "")
+    return f"https://www.youtube.com/playlist?list={pid}" if pid else ""
+
+
 def playlists(root: Path = Path(".")) -> dict:
     p = root / PLAYLISTS_FILE
     try:

@@ -9,6 +9,10 @@ on:
     - cron: "7 2 * * 0"    # Sunday 07:37 IST
     - cron: "37 3 * * 0"   # Sunday 09:07 IST
     - cron: "7 5 * * 0"    # Sunday 10:37 IST
+    # Thursday too (Oct 2026): long videos turn viewers into subscribers - 2 a week, both from proven hit Shorts
+    - cron: "7 2 * * 4"    # Thursday 07:37 IST
+    - cron: "37 3 * * 4"   # Thursday 09:07 IST
+    - cron: "7 5 * * 4"    # Thursday 10:37 IST
   workflow_dispatch:
     inputs:
       topic:
@@ -45,6 +49,7 @@ jobs:
     env:
       TZ: Asia/Kolkata
       PYTHONUNBUFFERED: "1"
+      YT_DAILY_LIMIT: "4"           # the day's 3 Shorts + this long video (YouTube's API allows ~6 uploads a day)
       VIDEO_ENCODER: libx264
       PRESET: veryfast     # full-quality encode (minutes budget allows it)
       LLM_FALLBACKS: gemini:gemini-3.8-flash,groq:qwen/qwen3.8-27b,gemini:gemini-2.5-flash,groq:openai/gpt-oss-20b
@@ -64,14 +69,14 @@ jobs:
           python3 - <<'PY'
           import os, sqlite3
           from datetime import datetime, timedelta, timezone
-          since = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat(timespec="seconds")[:19]
+          since = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat(timespec="seconds")[:19]  # Sun + Thu
           try:
               n = sqlite3.connect("data/history.db").execute(
                   "SELECT COUNT(*) FROM videos WHERE style = 'long' AND status IN ('scheduled','uploaded') "
                   "AND created_at >= ?", (since,)).fetchone()[0]
           except Exception as e:
               print("check skipped:", e); n = 0
-          print("Weekly videos made in the last 3 days:", n)
+          print("Long videos made in the last 2 days:", n)
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write(f"skip={'true' if n else 'false'}\n")
           PY

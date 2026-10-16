@@ -346,20 +346,26 @@ def make_thumbnail(video: Path, title: str, s: Settings, dest: Path) -> Path | N
         return None
 
 
-def best_short_topic(studio: Studio, s: Settings, done: list[str]) -> str:
+def best_short_topic(studio: Studio, s: Settings, done: list[str], days: int = 8) -> str:
     """Topic of the most-viewed Short of the last 7 days (not already a long video); "" if unavailable."""
     try:
         from datetime import datetime, timedelta, timezone
         from purffle_shorts import youtube
-        since = (datetime.now(timezone.utc) - timedelta(days=8)).isoformat(timespec="seconds")[:19]
-        recs = [r for r in studio.history.recent(80) if r.get("youtube_id") and r.get("style") != "long"
+        since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")[:19]
+        recs = [r for r in studio.history.recent(300) if r.get("youtube_id") and r.get("style") != "long"
                 and r.get("status") in ("scheduled", "uploaded") and (r.get("created_at") or "") >= since
-                and r.get("series") in ("temple", "lost", "places", "games", "engineering", "treasure")]
+                and r.get("series") not in ("ainews", "gamenews", "festival", "myth")]
         if not recs:
             return ""
         yt = youtube.service(s, interactive=False)
-        resp = yt.videos().list(part="statistics", id=",".join(r["youtube_id"] for r in recs[:50])).execute()
-        views = {it["id"]: int(it["statistics"].get("viewCount", 0)) for it in resp.get("items", [])}
+        views = {}
+        for k in range(0, min(len(recs), 150), 50):  # the API takes 50 ids per call (1 quota unit each)
+            resp = yt.videos().list(part="statistics", id=",".join(r["youtube_id"] for r in recs[k:k + 50])).execute()
+            views.update({it["id"]: int(it["statistics"].get("viewCount", 0)) for it in resp.get("items", [])})
+        recs = [r for r in recs if not any(re.sub(r'^Part 2 of "[^"]*":\s*', '', r.get('subject') or r.get('topic') or '')[:25].lower()
+                                           in d.lower() for d in done)]  # skip hits that already have a long video
+        if not recs:
+            return ""
         best = max(recs, key=lambda r: views.get(r["youtube_id"], 0))
         topic = re.sub(r'^Part 2 of "[^"]*":\s*', "", best.get("subject") or best.get("topic") or "")
         if views.get(best["youtube_id"], 0) < 200 or not topic or any(topic[:25].lower() in d.lower() for d in done):
@@ -392,7 +398,7 @@ def main() -> int:
 
     if not test_only and not (os.getenv("LONG_TOPIC") or "").strip():  # the backup trigger must not make a 2nd one
         from datetime import datetime, timedelta, timezone
-        since = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat(timespec="seconds")
+        since = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat(timespec="seconds")  # Sun + Thu
         if any(r.get("style") == "long" and r.get("status") in ("scheduled", "uploaded")
                and (r.get("created_at") or "") >= since[:19] for r in studio.history.recent(60)):
             log.info("This week's long video is already made; nothing to do")
@@ -401,7 +407,7 @@ def main() -> int:
     done = [r["title"] for r in studio.history.recent(200) if r.get("style") == "long"][:12]
     forced = (os.getenv("LONG_TOPIC") or "").strip()
     if not forced and FORMAT == "trending" and (os.getenv("WEEKLY_FROM_BEST") or "true").lower() == "true":
-        forced = best_short_topic(studio, s, done)  # long videos turn viewers into subscribers: expand a proven hit
+        forced = best_short_topic(studio, s, done) or best_short_topic(studio, s, done, days=35)  # long videos turn viewers into subscribers: expand a proven hit
     if FORMAT == "survival":
         topic = forced or next_story_topic(studio)
         plan = plan_story(llm, s, topic, done)

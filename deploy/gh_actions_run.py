@@ -53,7 +53,7 @@ def main() -> int:
     # Sundays: keep one upload free for the weekly long video (weekly-video.yml runs after this)
     from datetime import datetime
     from zoneinfo import ZoneInfo
-    if (os.getenv("WEEKLY_VIDEO", "true").lower() == "true" and not os.getenv("COUNT")
+    if (os.getenv("WEEKLY_VIDEO", "false").lower() == "true" and not os.getenv("COUNT")  # off: weekly has a 4th upload
             and datetime.now(ZoneInfo("Asia/Kolkata")).weekday() == 6):
         left -= 1
         log.info("Sunday: 1 upload kept free for the weekly long video")

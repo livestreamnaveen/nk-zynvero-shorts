@@ -87,6 +87,7 @@ mysterious places in India, retro gaming history, ancient engineering, lost trea
 "Who Built This Sahara Fortress?", "What Really Buried 700,000 Atari Cartridges?", "Why Only One Nintendo
 PlayStation Survives". Each topic is ONE real, specific subject with its own English Wikipedia article,
 and a curious, checkable hook.
+Every hook MUST use one of these four angles (what our 1,000+ view Shorts all had): (1) something nobody can fully explain, (2) a scandal, cover-up, ban or betrayal, (3) something lost, buried, destroyed or vanished, (4) a feat or hidden mechanism that seems impossible. Plain trivia (who carved it, why it was gold, why two versions, how big it is) does NOT qualify.
 
 Write exactly these topics:
 {want}

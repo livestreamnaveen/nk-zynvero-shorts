@@ -307,6 +307,27 @@ class Studio:
                 except Exception as e:
                     log.warning("Hook check skipped: %s", str(e)[:120])
 
+            recent = [r["title"] for r in self.history._all(  # the last 2 Shorts that actually went to YouTube
+                "SELECT title FROM videos WHERE title IS NOT NULL AND youtube_id IS NOT NULL ORDER BY id DESC LIMIT 2")]
+            if not script_file and self.llm and script.title.lower().startswith("why") and \
+                    any(t.lower().startswith("why") for t in recent):  # at most 1 in 3 titles may start with "Why"
+                try:
+                    r = self.llm.complete_json(
+                        "You write YouTube Shorts titles. Reply with a single JSON object and nothing else.",
+                        f"Title: {script.title}\nScript: {script.narration[:1500]}\n\nRewrite this title (max 42 "
+                        "characters) WITHOUT starting with 'Why'. Name the one specific thing and lead with the mystery, "
+                        "scandal, loss or impossible feat, like \"Who Built This Sahara Fortress?\", \"The Atari "
+                        "Cartel Scandal\", \"Lost Nintendo Console\", \"The Temple Cut From One Rock\". Only facts from "
+                        'the script, no numbers that are not in it, no hashtags. Return JSON: {"title": "..."}', {})
+                    nt = re.sub(r"[<>\"“”]|#\w+", "", str((r or {}).get("title") or "")).strip(" '-:")
+                    nums_ok = all(n in script.narration for n in re.findall(r"\d[\d,.]*", nt))
+                    if nt and len(nt) <= 50 and nums_ok and not nt.lower().startswith("why") and \
+                            (not names or any(w.lower() in nt.lower() for w in names)):
+                        log.info("Title variety: '%s' -> '%s'", script.title, nt)
+                        script.title = nt
+                except Exception as e:
+                    log.warning("Title variety skipped: %s", str(e)[:120])
+
             # series: numbered title, series call-to-action, playlist; two-parters queue tomorrow's part 2
             if script_file:
                 series_key, is_part1, is_part2 = None, False, False
@@ -335,6 +356,8 @@ class Studio:
                 episode = self.history.series_count(series_key) + 1
                 script.title = series.series_title(script.title, series_key, episode)
                 script.description = f"{script.description.rstrip()}\n\n{series.SERIES[series_key]['name']} #{episode}"
+                if series.playlist_url(series_key):  # binge-watchers are the ones who subscribe
+                    script.description += f"\n▶ Watch the whole series: {series.playlist_url(series_key)}"
                 cta = "Part 2 tomorrow - follow so you don't miss it!" if is_part1 else series.SERIES[series_key]["cta"]
                 if not is_part1 and not script_file:  # "Next in <series>: ..." gives viewers a reason to follow
                     nxt_topic = series.next_episode(s.topics_file, self.history, series_key, pick.key)

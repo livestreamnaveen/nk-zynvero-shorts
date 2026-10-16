@@ -36,7 +36,13 @@ def comment_text(rec: dict) -> str:
         cta = f"Next up: {nxt.group(1).strip()}. Follow so you don't miss it! 🔔"
     else:
         cta = (series.SERIES.get(rec.get("series") or "") or {}).get("cta", "")
-    return f"{q} Tell us in the replies 👇" + (f"\n\n{cta}" if cta else "")
+    more = ""
+    w = series.winner_for(rec.get("series"), rec.get("youtube_id") or "", int(rec.get("id") or 0))
+    if w:
+        more = f"\n\nIf this got you, watch next: {w[0]} 👉 https://youtube.com/shorts/{w[1]}"
+    if series.playlist_url(rec.get("series")):
+        more += f"\nWhole series: {series.playlist_url(rec.get('series'))}"
+    return f"{q} Tell us in the replies 👇" + (f"\n\n{cta}" if cta else "") + more
 
 
 def main() -> int:
