@@ -359,7 +359,7 @@ def _text_box(settings: Settings, font_path: Path | None, text: str, *, size_rat
 
 
 def hook_png(settings: Settings, font_path: Path | None, text: str, dest: Path) -> tuple[Path, int]:
-    img = _text_box(settings, font_path, text, size_ratio=0.075, fill="#FFFFFF", box="#000000", box_alpha=175)
+    img = _text_box(settings, font_path, text, size_ratio=0.09, fill="#FFE600", box="#000000", box_alpha=200)
     img.save(dest)
     return dest, int(settings.height * 0.15)
 
@@ -511,7 +511,7 @@ def build_overlays(settings: Settings, chunks: list[Chunk], total: float, hook_t
     if not settings.caption_uppercase and style.font == "anton":
         style = replace(style, font="sans")
     font_path, family = resolve_font(settings, style.font)
-    hook_until = min(2.8, total * 0.4) if settings.hook_overlay and hook_text else 0.0
+    hook_until = min(3.5, total * 0.4) if settings.hook_overlay and hook_text else 0.0
     cta_text = settings.end_cta.strip()
     cta_from = max(total - 2.6, total * 0.6) if cta_text else 0.0
 

@@ -239,7 +239,7 @@ def compose(settings: Settings, segments: list[Path], lengths: list[float], voic
             png, y = plan.hook
             u = plan.hook_until
             inputs += ["-framerate", str(F), "-loop", "1", "-t", f"{u:.3f}", "-i", str(png.resolve())]
-            f.append(f"[{idx}:v]format=rgba,fade=t=in:st=0:d=0.15:alpha=1,"
+            f.append(f"[{idx}:v]format=rgba,"  # full strength from frame 0: the first second decides the swipe
                      f"fade=t=out:st={max(0.0, u - 0.3):.3f}:d=0.3:alpha=1[hook]")
             overlay("hook", f"x=(W-w)/2:y={y}:eof_action=pass:format=auto", "vhook")
             idx += 1

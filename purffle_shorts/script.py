@@ -239,7 +239,7 @@ Language: {lang} for narration, title, hook_text and description. search_query a
 - REACH: when choosing what to focus on, prefer (only if the facts support it): a documented superlative ("world's only", "oldest", "largest", "wettest"), a "how was this possible?" engineering or natural puzzle, or a proud, verifiable India angle (e.g. how early or advanced something was). Never inflate a fact to make it a superlative.
 - ANGLE: build the whole video around ONE specific surprising, little-known or puzzling detail of the subject (a hidden feature, an unexplained design, a forgotten event, a record, a strange fact) and answer it with facts. Never a plain retelling of a well-known story, never a news summary. For mythology, pick the lesser-known detail (a place that still exists, a hidden meaning, a surprising link to history or science) and label legends as legends.
 - title: SHORT - max 42 characters (our best Shorts have ~30). Name ONE specific thing and open a curiosity gap with a question or a bold claim, e.g. "Who Built This Sahara Fortress?", "Lost Nintendo Console", "The Atari Cartel Scandal", "The Temple Whose Wheels Tell Time". Never start with a number or a measurement ("How a 32-meter..."), never "What X Revealed About Y". Honest and factual, no clickbait lies, no hashtags, no quotes.
-- hook_text: max 6 words shown on screen from second 0: a question or a surprising claim that makes the viewer stay (e.g. "This temple tells time?").
+- hook_text: max 6 words shown big on screen from second 0, over the first photo: a question or a shocking claim about what the viewer is looking at, naming it (e.g. "This temple tells time?", "Why are 300 skeletons here?"). Never generic.
 - description: 2-3 sentences plus one question that invites comments. No hashtags.
 - hashtags: 3-5 relevant hashtags. tags: 8-15 search keywords.
 - category: one of {", ".join(CATEGORIES)}.
@@ -272,9 +272,9 @@ THEME_HASHTAGS = [
     (r"civili[sz]ation|lost cit", "#AncientHistory"),
     (r"dark history", "#DarkHistory"),
     (r"myster", "#UnsolvedMysteries"),
-    (r"\bgam(e|es|ing)\b", "#Gaming"),
+    (r"\bgam(e|es|ing)\b|nintendo|atari|sega|console|playstation|mario|zelda|pok[eé]mon", "#Gaming"),
 ]
-SOURCE_HASHTAGS = {"file": "#GamingNews", "wikipedia": "#OnThisDay", "reddit": "#DidYouKnow"}
+SOURCE_HASHTAGS = {"wikipedia": "#OnThisDay", "reddit": "#DidYouKnow"}
 
 
 def theme_hashtag(subject: str, source: str) -> str:
@@ -288,7 +288,7 @@ def theme_hashtag(subject: str, source: str) -> str:
 
 def arrange_hashtags(tags: list[str], subject: str, source: str, limit: int = 6, theme: str = "") -> list[str]:
     """Order: topic tag, theme tag, 2 more topic tags, #shorts #short (YouTube shows the first 3 above the title)."""
-    known = {t.lower() for _, t in THEME_HASHTAGS} | {t.lower() for t in SOURCE_HASHTAGS.values()}
+    known = {t.lower() for _, t in THEME_HASHTAGS} | {t.lower() for t in SOURCE_HASHTAGS.values()} | {"#gamingnews"}
     if theme:  # series theme wins; drop any other automatic theme tag added earlier
         tags = [t for t in tags if t.lower() not in known]
     theme = theme or theme_hashtag(subject, source)

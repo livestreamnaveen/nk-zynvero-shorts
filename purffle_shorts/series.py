@@ -32,7 +32,8 @@ SERIES: dict[str, dict] = {
     "temple": dict(tag="#IndianTemples", name="Temple Mysteries", cta="Follow for a new temple mystery every day!",
                    niches=["mysteries of ancient Indian temples"],
                    match=r"temple|mandir|kovil|gopuram|konark|meenakshi|kailasa|khajuraho|brihadeeswara|jagannath|"
-                         r"virupaksha|padmanabha|somnath|kedarnath|ellora|ajanta"),
+                         r"virupaksha|padmanabha|somnath|kedarnath|ellora|ajanta|lepakshi|\bnandi\b|shrine|belur|halebidu|modhera|"
+                         r"tirupati|ranakpur|dilwara|mahabalipuram|chola|hoysala|shikhara|garbhagriha"),
     "myth": dict(tag="#IndianMythology", name="Mythology Secrets", cta="Follow for more hidden secrets of Indian mythology!",
                  niches=["hidden secrets and lesser-known details in Indian mythology",
                          "legendary weapons and astras in Indian mythology"],
@@ -52,7 +53,9 @@ SERIES: dict[str, dict] = {
     "games": dict(tag="#GamingHistory", name="Gaming Secrets", cta="Follow for more gaming secrets!",
                   niches=["forgotten gaming history and scandals", "lost and cancelled video games",
                           "hidden secrets in famous video games"],
-                  match=r"atari|sega|nintendo|arcade|retro|cancel+ed|lost game|console|gaming history|easter egg"),
+                  match=r"atari|sega|nintendo|arcade|retro|cancel+ed|lost game|console|gaming history|easter egg|"
+                        r"video game|\bmario\b|zelda|pok[eé]mon|playstation|tetris|pac-?man|game ?boy|sonic the hedgehog|donkey kong|"
+                        r"minecraft|street fighter|\bgta\b|grand theft auto|\bxbox\b|sega"),
     "treasure": dict(tag="#LostTreasures", name="Lost Treasures", cta="Follow for more legendary lost treasures!",
                      niches=["legendary lost treasures, jewels and royal riches of history"],
                      match=r"treasure|jewel|diamond|koh-?i-?noor|peacock throne|amber room|tipu'?s tiger|\bhoard\b"),
@@ -208,10 +211,11 @@ def next_episode(topics_file: str, history, series_key: str | None, current_key:
         if not p.exists():
             return ""
         today = date.today().isoformat()
+        soon = (date.today() + timedelta(days=2)).isoformat()  # a far-off "next" reads as a broken promise
         for line in p.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             m = DATED.match(line)
-            if not m or m.group(1) < today or line.startswith("#"):
+            if not m or m.group(1) < today or m.group(1) > soon or line.startswith("#"):
                 continue
             key = f"file:{line}"
             subject = m.group(2).strip()
