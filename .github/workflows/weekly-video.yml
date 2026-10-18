@@ -54,11 +54,11 @@ jobs:
       PRESET: veryfast     # full-quality encode (minutes budget allows it)
       LLM_FALLBACKS: gemini:gemini-3.8-flash,groq:qwen/qwen3.8-27b,gemini:gemini-2.5-flash,groq:openai/gpt-oss-20b
       LLM_TRUSTED: openai/gpt-oss-120b,qwen/qwen3.8-27b,gemini-3.8-flash,gemini-2.5-flash
-      PARALLAX: "true"              # 2.5D depth motion on still pictures and illustrations
+      PARALLAX: "false"             # off: the 3D depth effect added ~23 min per long video (GitHub minutes budget)
       TTS_VOICE: en-US-AndrewMultilingualNeural   # voice used by the best-performing videos (Sep 26-28)
     steps:
       - name: Get the code, topics, music and history
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: main   # a queued run must start from the LATEST history, not the one from when it was queued
 
@@ -77,13 +77,18 @@ jobs:
           except Exception as e:
               print("check skipped:", e); n = 0
           print("Long videos made in the last 2 days:", n)
+          # Thursday long videos start in November (October's free GitHub minutes are almost used up)
+          from zoneinfo import ZoneInfo
+          now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
+          if now_ist.weekday() == 3 and now_ist.date().isoformat() < (os.environ.get("THURSDAY_FROM") or "2026-11-01"):
+              print("Thursday long video is off until", os.environ.get("THURSDAY_FROM") or "2026-11-01"); n = 1
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write(f"skip={'true' if n else 'false'}\n")
           PY
 
       - name: Set up Python 3.12
         if: steps.quick.outputs.skip != 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -105,7 +110,7 @@ jobs:
 
       - name: Cache the depth model (parallax)
         if: steps.quick.outputs.skip != 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/purffle-depth
           key: depth-anything-v2-small-v1
@@ -143,7 +148,7 @@ jobs:
 
       - name: Attach the test video to this run
         if: (always() && github.event.inputs.test_video == 'true') && steps.quick.outputs.skip != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: weekly-test-${{ github.run_number }}
           path: |
@@ -179,7 +184,7 @@ jobs:
 
       - name: Keep the log for 14 days
         if: (always()) && steps.quick.outputs.skip != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: weekly-log-${{ github.run_number }}
           path: data/logs/

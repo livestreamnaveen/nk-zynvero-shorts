@@ -23,6 +23,9 @@ _disabled = False
 
 
 def available() -> bool:
+    from datetime import date
+    if date.today().isoformat() < (os.getenv("HOOK_CLIP_FROM") or "2026-11-01"):  # paused to save October's minutes
+        return False
     return (os.getenv("HOOK_CLIP") or "false").lower() == "true" and bool(os.getenv("HF_TOKEN")) and not _disabled \
         and _used < int(os.getenv("HOOK_CLIPS_PER_RUN") or 1)
 
