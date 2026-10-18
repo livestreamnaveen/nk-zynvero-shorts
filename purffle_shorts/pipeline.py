@@ -483,6 +483,15 @@ class Studio:
                 "visuals": [{"source": m.source, "id": m.id, "kind": m.kind, "query": m.query} for m in media],
                 "created_at": now_iso(),
             }
+            try:  # translated title/description for viewers in other languages (pairs with automatic dubbing)
+                from . import localize
+                blurb = script.description.strip().split("\n\n")[0].strip()
+                rest = description[len(blurb):].lstrip("\n") if description.startswith(blurb) else ""
+                loc = localize.build(self.llm, title, blurb, rest) if blurb and not script_file else {}
+                if loc:
+                    meta["localizations"] = loc
+            except Exception as e:
+                log.warning("Translations skipped: %s", str(e)[:120])
             (folder / "metadata.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
 
             rid = self.history.add_video(
@@ -632,6 +641,8 @@ class Studio:
         body = youtube.build_body(upload_s, rec["title"], rec["description"] or "",
                                   json.loads(rec["tags"] or "[]"), meta.get("category_id", "27"),
                                   meta.get("language", self.s.language), publish)
+        if meta.get("localizations"):
+            body["localizations"] = meta["localizations"]
         pid = series.playlists().get(rec.get("series") or "", "")
         try:
             resp = youtube.upload(self.s.with_overrides(playlist_id=pid) if pid else self.s,

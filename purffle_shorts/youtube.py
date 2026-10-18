@@ -200,7 +200,8 @@ def upload(settings: Settings, video: Path, body: dict) -> dict:
     with _lock:  # one upload at a time; the API client is not thread-safe
         yt = service(settings, interactive=False)
         media = MediaFileUpload(str(video), mimetype="video/mp4", chunksize=8 * 1024 * 1024, resumable=True)
-        request = yt.videos().insert(part="snippet,status", body=body, media_body=media)
+        part = "snippet,status,localizations" if body.get("localizations") else "snippet,status"
+        request = yt.videos().insert(part=part, body=body, media_body=media)
         response, retry, last_pct = None, 0, -1
         while response is None:
             try:
