@@ -251,6 +251,26 @@ def has_own_comment(yt, video_id: str, channel_id: str) -> bool:
     return False
 
 
+def upload_captions(settings: Settings, video_id: str, srt_path: Path, language: str = "en") -> bool:
+    """Upload the narration as real closed captions (400 quota units): YouTube can index the spoken words for search,
+    and viewers who watch muted get proper CC. Never fails the upload - returns False on any problem."""
+    if not has_scope(settings, SCOPE_COMMENTS):  # captions.insert needs the youtube.force-ssl permission
+        log.info("Captions: skipped (the YouTube login has no force-ssl permission)")
+        return False
+    try:
+        from googleapiclient.http import MediaFileUpload
+        yt = service(settings, interactive=False)
+        lang = (language or "en").split("-")[0]
+        yt.captions().insert(part="snippet", body={"snippet": {"videoId": video_id, "language": lang,
+                                                               "name": "", "isDraft": False}},
+                             media_body=MediaFileUpload(str(srt_path), mimetype="application/octet-stream")).execute()
+        log.info("Captions: uploaded for %s", video_id)
+        return True
+    except Exception as e:
+        log.warning("Captions: upload failed for %s (%s)", video_id, str(e)[:150])
+        return False
+
+
 def post_comment(yt, video_id: str, text: str) -> str:
     """Post a top-level comment as the channel (50 quota units). Returns the comment id."""
     body = {"snippet": {"videoId": video_id, "topLevelComment": {"snippet": {"textOriginal": text[:9000]}}}}

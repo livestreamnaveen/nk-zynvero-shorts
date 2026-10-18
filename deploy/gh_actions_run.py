@@ -71,6 +71,10 @@ def main() -> int:
             r = subprocess.run([sys.executable, str(ROOT / "deploy" / "refresh_topics.py")])
             if r.returncode != 0:
                 log.warning("Topic refresh failed - continuing with the current topics.txt")
+        if (os.getenv("ANNIVERSARIES") or "true").lower() == "true":  # famous game/console release days
+            r = subprocess.run([sys.executable, str(ROOT / "deploy" / "anniversaries.py")])
+            if r.returncode != 0:
+                log.warning("Anniversary check failed - continuing")
         if (os.getenv("TUNE_MIX") or "true").lower() == "true":  # once a week: steer the mix toward what gets views
             r = subprocess.run([sys.executable, str(ROOT / "deploy" / "tune_mix.py")])
             if r.returncode != 0:

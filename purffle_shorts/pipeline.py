@@ -453,7 +453,9 @@ class Studio:
                 qc.check(video, min_seconds=s.min_seconds, max_seconds=max_short + 1 if s.height > s.width else 0,
                          scene_kinds=None if (s.offline or s.width > s.height) else [m.kind for m in media], end_pad=END_PAD)
             extract_frame(video, min(1.2, total / 3), folder / "cover.jpg")
-            (folder / "captions.srt").write_text(srt(chunks), encoding="utf-8")
+            # closed captions for YouTube (readable sentence-sized lines, not the 3-word on-screen chunks)
+            (folder / "captions.srt").write_text(srt(caption_chunks(speech.words, 8, max_chars=42, total=total)),
+                                                 encoding="utf-8")
 
             title = final_title(script)
             description = final_description(script, visuals.credits, s)
@@ -656,6 +658,9 @@ class Studio:
             Path(rec["video_path"]).unlink(missing_ok=True)
             fields["video_path"] = None
         self.history.update_video(rid, **fields)
+        cc = folder / "captions.srt"
+        if vid and cc.exists() and (os.getenv("UPLOAD_CAPTIONS") or "true").lower() == "true":
+            youtube.upload_captions(self.s, vid, cc, meta.get("language", self.s.language))
         when = f", goes public {publish.strftime('%a %d %b %H:%M %Z')}" if publish else ""
         log.info("%s: https://youtube.com/shorts/%s%s", status.capitalize(), vid, when)
         if result:
