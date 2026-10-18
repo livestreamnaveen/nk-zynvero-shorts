@@ -84,6 +84,8 @@ jobs:
       NICHES: "mysteries of ancient Indian temples,hidden secrets and lesser-known details in Indian mythology,legendary weapons and astras in Indian mythology,lost cities and ancient ruins of India,unsolved archaeological mysteries of ancient India,mysterious natural wonders and unusual places in India,forgotten gaming history and scandals,lost and cancelled video games,hidden secrets in famous video games"
       TOPIC_SOURCES: "niche:6,file:1"
       TARGET_SECONDS: "33"          # 33-42 s Shorts (hits were watched 23-44 s), a new visual every ~3 s
+      LOOP_END: "true"              # end on the last line (no spoken "follow", no end card) so Shorts loop
+      END_CTA: ""                   # the follow ask lives in the first comment + description instead
       MAX_SHORT_SECONDS: "45"       # longer ones are shortened, else skipped: shorter = more finish = more push
       REFRESH_GAMING: "false"       # no daily gaming-NEWS topics (they got few views); gaming HISTORY stays
       SPEECH_WPS: "2.3"             # measured speed of the Andrew voice (words/second); sets script length
@@ -219,7 +221,7 @@ jobs:
           rm -f .env token.json credentials.json
           git config user.name "nk-zynvero-autopilot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/history.db topics.txt
+          git add data/history.db topics.txt series_weights.json $(ls mix.json 2>/dev/null)
           if git diff --cached --quiet; then echo "Nothing to save"; exit 0; fi
           git commit -q -m "Autopilot run $(date '+%Y-%m-%d %H:%M IST')"
           for i in 1 2 3; do
@@ -231,7 +233,7 @@ jobs:
             git show origin/main:data/history.db > /tmp/theirs.db
             python3 deploy/merge_history.py /tmp/ours.db /tmp/theirs.db data/history.db
             git reset -q --soft origin/main
-            git add data/history.db topics.txt
+            git add data/history.db topics.txt series_weights.json $(ls mix.json 2>/dev/null)
             git commit -q -m "Autopilot run $(date '+%Y-%m-%d %H:%M IST') (merged)"
             sleep 3
           done

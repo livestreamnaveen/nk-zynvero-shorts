@@ -9,6 +9,7 @@ Any failure leaves topics.txt unchanged; the daily run then simply uses niche to
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
@@ -30,6 +31,12 @@ log = logging.getLogger("purffle")
 PER_DAY = 3
 # what one week (21 topics) should contain - mirrors what gets the most views
 MIX = {"games": 8, "temple": 5, "places": 4, "lost": 2, "engineering": 1, "treasure": 1}  # famous retro games get the most views
+try:  # tuned weekly from real views by deploy/tune_mix.py
+    _tuned = json.loads((ROOT / "mix.json").read_text()).get("mix") if (ROOT / "mix.json").exists() else None
+    if isinstance(_tuned, dict) and sum(_tuned.values()) >= 12:
+        MIX = {k: int(v) for k, v in _tuned.items() if int(v) > 0}
+except Exception:
+    pass
 DESCRIBE = {
     "temple": "mysteries of FAMOUS Indian temples people have heard of (architecture, legends vs facts, unexplained features)",
     "games": "retro gaming history about FAMOUS games, consoles and characters everyone knows (Mario, Zelda, Pokemon, "

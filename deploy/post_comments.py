@@ -42,7 +42,9 @@ def comment_text(rec: dict) -> str:
         more = f"\n\nIf this got you, watch next: {w[0]} 👉 https://youtube.com/shorts/{w[1]}"
     if series.playlist_url(rec.get("series")):
         more += f"\nWhole series: {series.playlist_url(rec.get('series'))}"
-    return f"{q} Tell us in the replies 👇" + (f"\n\n{cta}" if cta else "") + more
+    ab = re.search(r"\bor\b", q, re.I)  # either/or question: one tap to answer -> far more replies
+    ask = f"{q} 🅰️ or 🅱️ - reply below 👇" if ab else f"{q} Tell us in the replies 👇"
+    return ask + (f"\n\n{cta}" if cta else "") + more
 
 
 def main() -> int:

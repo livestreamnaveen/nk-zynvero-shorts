@@ -28,7 +28,10 @@ from .utils import clean_narration, redact, slugify, truncate_words
 
 log = logging.getLogger("purffle")
 
-END_PAD = 0.6          # seconds of breathing room after the last word
+# LOOP_END (Shorts): end on the last line - no spoken "follow" tease, no end card, tiny pause - so the Short loops
+# straight back into its hook. Replays push "% viewed" past 100%, YouTube's strongest signal to push a Short further.
+LOOP_END = (os.getenv("LOOP_END") or "true").lower() == "true"
+END_PAD = 0.25 if LOOP_END else 0.6  # seconds after the last word
 REUSABLE_SOURCES = {"generated", "local", "openai-images", "ai", "dalle", "gpt-image", "pollinations"}
 
 
@@ -364,12 +367,13 @@ class Studio:
                     tease = series.tease_text(nxt_topic, self.llm) if nxt_topic else ""
                     if tease:
                         sname = series.SERIES[series_key]["name"]
-                        tease_line = f"Next in {sname}: {tease}. Follow so you don't miss it."
-                        script.scenes[-1].narration = f"{script.scenes[-1].narration.rstrip()} {tease_line}"
+                        if not LOOP_END:  # the tease stays in the description; spoken, it would break the loop
+                            tease_line = f"Next in {sname}: {tease}. Follow so you don't miss it."
+                            script.scenes[-1].narration = f"{script.scenes[-1].narration.rstrip()} {tease_line}"
                         script.description = f"{script.description.rstrip()}\nNext in {sname}: {tease}"
                         cta = "Follow for the next one!"
                         log.info("Next-episode tease: %s", tease)
-                s = s.with_overrides(end_cta=cta, music_pick=series.SERIES_MUSIC.get(series_key, ""))
+                s = s.with_overrides(end_cta="" if LOOP_END else cta, music_pick=series.SERIES_MUSIC.get(series_key, ""))
                 script.hashtags = arrange_hashtags(script.hashtags, pick.subject, pick.source,
                                                    theme=series.SERIES[series_key]["tag"])
                 log.info("Series: %s #%d", series.SERIES[series_key]["name"], episode)

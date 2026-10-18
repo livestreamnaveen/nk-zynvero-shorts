@@ -193,12 +193,12 @@ def build_prompt(subject: str, style: str, settings: Settings, avoid: list[str],
     lang = LANGUAGES.get(settings.language, settings.language)
     words = int(settings.target_seconds * (getattr(settings, "speech_wps", 0) or WORDS_PER_SECOND))
     shorts = settings.height > settings.width
-    # Shorts: a new visual every ~3 seconds keeps viewers watching; landscape chapters keep calmer ~5.5 s cuts
-    n_scenes = max(6, min(14, round(settings.target_seconds / 3.2))) if shorts else max(4, min(10, round(settings.target_seconds / 5.5)))
+    # Shorts: a new visual every ~2.4 s keeps viewers watching (still frames are where they swipe); landscape ~5.5 s
+    n_scenes = max(8, min(16, round(settings.target_seconds / 2.4))) if shorts else max(4, min(10, round(settings.target_seconds / 5.5)))
     max_words = int(words * (1.15 if settings.height > settings.width else 1.3))  # Shorts: keep them tight
     per_scene = -(-words // n_scenes)  # words each scene needs so the total reaches the target
     pace_rule = (f"Every scene's narration is ONE punchy sentence of {per_scene}-{per_scene + 4} words (a new visual "
-                 f"every ~3 seconds)." if shorts else
+                 f"every ~2 seconds)." if shorts else
                  f"Every scene's narration is exactly 2 full sentences totalling {per_scene}-{per_scene + 5} words.")
     system = (
         "You are a top YouTube Shorts scriptwriter and editor. You write fast, factual, highly "
@@ -241,7 +241,7 @@ Language: {lang} for narration, title, hook_text and description. search_query a
 - Build the whole video around ONE specific surprising, little-known or puzzling detail of the subject (a hidden feature, an unexplained design, a forgotten event, a record, a strange fact) and answer it with facts. Never a plain retelling of a well-known story, never a news summary. For mythology, pick the lesser-known detail (a place that still exists, a hidden meaning, a surprising link to history or science) and label legends as legends.
 - title: SHORT - max 42 characters (our best Shorts have ~30). Name ONE specific thing and open a curiosity gap with a question or a bold claim, e.g. "Who Built This Sahara Fortress?", "Lost Nintendo Console", "The Atari Cartel Scandal", "The Temple Whose Wheels Tell Time". Never start with a number or a measurement ("How a 32-meter..."), never "What X Revealed About Y". Honest and factual, no clickbait lies, no hashtags, no quotes.
 - hook_text: max 6 words shown big on screen from second 0, over the first photo: a question or a shocking claim about what the viewer is looking at, naming it (e.g. "This temple tells time?", "Why are 300 skeletons here?"). Never generic.
-- description: 2-3 sentences plus one question that invites comments. No hashtags.
+- description: 2-3 sentences, then END with ONE easy either/or question with two short options about this subject that anyone can answer in one word (e.g. "Would you rather own the gold Zelda cartridge or the Nintendo PlayStation?", "Engineering genius or lucky accident - what do you think?"). It must be the last sentence and end with '?'. No hashtags.
 - hashtags: 3-5 relevant hashtags. tags: 8-15 search keywords.
 - category: one of {", ".join(CATEGORIES)}.
 
@@ -311,7 +311,7 @@ def _clean_hashtag(tag: str) -> str:
     return f"#{t}" if t else ""
 
 
-MAX_SCENES = 14  # Shorts; the weekly long video raises this
+MAX_SCENES = 16  # Shorts (~2.4 s cuts); the weekly long video raises this
 
 
 def normalize(data: dict, subject: str, style: str, language: str) -> Script:

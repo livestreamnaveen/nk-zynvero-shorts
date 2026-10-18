@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import logging
+import os
 import random
 import sys
 from pathlib import Path
@@ -275,9 +276,11 @@ def compose(settings: Settings, segments: list[Path], lengths: list[float], voic
     # Audio: voice (+ music ducked under it) -> loudness normalised.
     f.append(f"[{voice_i}:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur={total:.3f}[v0]")
     if music_i is not None:
-        fade_out = max(0.0, total - 1.5)
+        loop = settings.height > settings.width and (os.getenv("LOOP_END") or "true").lower() == "true"
+        fade_d = 0.4 if loop else 1.5  # Shorts loop: a long music fade-out sounds like an ending
+        fade_out = max(0.0, total - fade_d)
         f.append(f"[{music_i}:a]aresample=48000,aformat=channel_layouts=stereo,volume={settings.music_volume:.3f},"
-                 f"afade=t=in:d=0.8,afade=t=out:st={fade_out:.3f}:d=1.5[mus]")
+                 f"afade=t=in:d=0.8,afade=t=out:st={fade_out:.3f}:d={fade_d}[mus]")
         if settings.music_ducking:  # music dips automatically whenever the voice speaks
             f.append("[v0]asplit=2[voice][sc]")
             f.append("[mus][sc]sidechaincompress=threshold=0.015:ratio=8:attack=15:release=350:makeup=1[duck]")

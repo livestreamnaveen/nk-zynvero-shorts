@@ -71,6 +71,10 @@ def main() -> int:
             r = subprocess.run([sys.executable, str(ROOT / "deploy" / "refresh_topics.py")])
             if r.returncode != 0:
                 log.warning("Topic refresh failed - continuing with the current topics.txt")
+        if (os.getenv("TUNE_MIX") or "true").lower() == "true":  # once a week: steer the mix toward what gets views
+            r = subprocess.run([sys.executable, str(ROOT / "deploy" / "tune_mix.py")])
+            if r.returncode != 0:
+                log.warning("Topic mix tuning failed - keeping the current mix")
         if (os.getenv("PLAN_TOPICS") or "true").lower() == "true":  # never run out of planned topics
             r = subprocess.run([sys.executable, str(ROOT / "deploy" / "plan_topics.py")])
             if r.returncode != 0:
