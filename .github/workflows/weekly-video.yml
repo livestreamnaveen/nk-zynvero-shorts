@@ -98,7 +98,10 @@ jobs:
 
       - name: Install PurffleShorts
         if: steps.quick.outputs.skip != 'true'
-        run: pip install -q -e .
+        run: |
+          pip install -q -e .
+          # faster-whisper: caption timing for the Gemini backup voice (used only if the Edge voice fails)
+          pip install -q faster-whisper
 
       - name: Cache the depth model (parallax)
         if: steps.quick.outputs.skip != 'true'

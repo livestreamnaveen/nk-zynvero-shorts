@@ -97,8 +97,9 @@ class History:
         return self._all(f"SELECT * FROM videos WHERE status IN ({marks}) AND video_path IS NOT NULL ORDER BY id",
                          statuses)
 
-    def uploads_since(self, since_iso: str) -> int:
-        return self._all("SELECT COUNT(*) AS n FROM videos WHERE uploaded_at >= ?", (since_iso,))[0]["n"]
+    def uploads_since(self, since_iso: str, shorts_only: bool = False) -> int:
+        extra = " AND (style IS NULL OR style != 'long')" if shorts_only else ""  # a long video has its own upload
+        return self._all("SELECT COUNT(*) AS n FROM videos WHERE uploaded_at >= ?" + extra, (since_iso,))[0]["n"]
 
     def scheduled_times(self) -> list[str]:
         return [r["publish_at"] for r in self._all(

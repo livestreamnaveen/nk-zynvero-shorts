@@ -602,7 +602,9 @@ class Studio:
 
     # ------------------------------------------------------------------ uploading
     def quota_left(self) -> int:
-        return self.s.daily_upload_limit - self.history.uploads_since(quota_day_start())
+        # Shorts runs count only Shorts; the (landscape) long-video run counts everything
+        return self.s.daily_upload_limit - self.history.uploads_since(quota_day_start(),
+                                                                       shorts_only=self.s.height > self.s.width)
 
     def upload_record(self, rid: int, result: Result | None = None) -> str:
         rec = self.history.get(rid)

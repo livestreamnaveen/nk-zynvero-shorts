@@ -334,9 +334,11 @@ def synthesize(text: str, out_dir: Path, settings: Settings) -> Speech:
             box["e"] = e
     th = threading.Thread(target=_run, daemon=True)
     th.start()
-    th.join(float(os.getenv("TTS_TIMEOUT") or 150))
+    # 150 s is plenty for a Short; a long video's narration (1,000+ words) needs more - scale with the text length
+    limit = max(float(os.getenv("TTS_TIMEOUT") or 150), len(text.split()) * 0.45)
+    th.join(limit)
     if th.is_alive():
-        raise RuntimeError(f"voice engine '{engine}' did not answer within {os.getenv('TTS_TIMEOUT') or 150}s")
+        raise RuntimeError(f"voice engine '{engine}' did not answer within {limit:.0f}s")
     if "e" in box:
         raise box["e"]
     audio, native, voice = box["r"]

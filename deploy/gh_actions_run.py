@@ -48,7 +48,7 @@ def main() -> int:
     if r.returncode != 0:
         log.warning("Posting first comments failed - continuing")
 
-    used = studio.history.uploads_since(quota_day_start())
+    used = studio.history.uploads_since(quota_day_start(), shorts_only=True)  # the long video has its own slot
     left = s.daily_upload_limit - used
     # Sundays: keep one upload free for the weekly long video (weekly-video.yml runs after this)
     from datetime import datetime
