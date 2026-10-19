@@ -20,18 +20,21 @@ os.chdir(ROOT)
 from purffle_shorts import series, youtube  # noqa: E402
 from purffle_shorts.config import Settings, load_env  # noqa: E402
 
-DESCRIPTION = """Ancient mysteries and gaming secrets - the true stories behind the world's most famous wonders and the games everyone knows. Short, fact-checked stories every day.
+DESCRIPTION = """Lost secrets of history & gaming - every day.
 
-How was a whole temple carved out of one rock? Why did Nintendo and Sony fall out? New Shorts every day at 6:00 AM, 8:30 AM and 7:30 PM IST, plus an in-depth video every Sunday.
+The true stories the textbooks skip: temples carved from a single rock, cities that vanished, treasures that disappeared - and the untold history behind the games and consoles everyone knows: scandals, flops and hidden secrets.
+
+New Shorts every day at 6:00 AM, 8:30 AM and 7:30 PM IST, plus a deep dive every week. Every fact is checked against its sources.
 
 Series on this channel:
 - Temple Mysteries
 - Gaming Secrets
 - Lost Worlds of India
+- Mysterious Places of India
 - Ancient Engineering
 - Lost Treasures
 
-Subscribe and turn on notifications so you never miss a mystery.
+Follow for daily lost secrets!
 
 Narration uses an AI voice; visuals come from Wikimedia Commons, Pexels, Pixabay and AI-generated images (photo credits are in each video's description). Facts are checked against Wikipedia and web sources before publishing."""
 

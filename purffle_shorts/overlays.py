@@ -364,6 +364,14 @@ def hook_png(settings: Settings, font_path: Path | None, text: str, dest: Path) 
     return dest, int(settings.height * 0.15)
 
 
+def badge_png(settings: Settings, font_path: Path | None, text: str, dest: Path) -> tuple[Path, int]:
+    """Small series badge ("LOST TREASURES #2") above the hook: tells new viewers this is a collection to follow."""
+    img = _text_box(settings, font_path, text.upper(), size_ratio=0.042, fill="#FFFFFF", box="#FF0033", box_alpha=235,
+                    max_lines=1)
+    img.save(dest)
+    return dest, int(settings.height * 0.10)
+
+
 def cta_png(settings: Settings, font_path: Path | None, text: str, dest: Path) -> tuple[Path, int]:
     img = _text_box(settings, font_path, text, size_ratio=0.062, fill="#FFFFFF", box="#FF0033", box_alpha=235,
                     max_lines=2)
@@ -403,7 +411,7 @@ def _ass_escape(t: str) -> str:
 
 def write_ass(settings: Settings, style: CapStyle, family: str, chunks: list[Chunk], total: float, dest: Path, *,
               hook: str = "", hook_until: float = 0.0, cta: str = "", cta_from: float = 0.0,
-              watermark: str = "") -> Path:
+              watermark: str = "", cta_until: float = 0.0) -> Path:
     W, H = settings.resolution
     size = settings.caption_fontsize or int(min(W, H) * 0.085)
     outline = max(2, int(size * (style.stroke_ratio or 0.06)))
@@ -454,7 +462,7 @@ def write_ass(settings: Settings, style: CapStyle, family: str, chunks: list[Chu
         lines.append(f"Dialogue: 2,{_ass_time(0)},{_ass_time(hook_until)},Hook,,0,0,0,,{{\\fad(150,300)}}"
                      f"{_ass_escape(hook.upper())}")
     if cta:
-        lines.append(f"Dialogue: 2,{_ass_time(cta_from)},{_ass_time(total)},Cta,,0,0,0,,{{\\fad(250,0)}}"
+        lines.append(f"Dialogue: 2,{_ass_time(cta_from)},{_ass_time(cta_until or total)},Cta,,0,0,0,,{{\\fad(250,250)}}"
                      f"{_ass_escape(cta)}")
     if watermark:
         lines.append(f"Dialogue: 0,{_ass_time(0)},{_ass_time(total)},Mark,,0,0,0,,{_ass_escape(watermark)}")
@@ -499,6 +507,8 @@ class OverlayPlan:
     watermark: tuple[Path, int] | None = None
     cta: tuple[Path, int] | None = None
     cta_from: float = 0.0
+    cta_until: float = 0.0                     # 0 = until the end; mid-video follow badge ends earlier (loop stays clean)
+    badge: tuple[Path, int] | None = None      # (png, y) series badge during the hook
     location: tuple[Path, int] | None = None   # (png, y) "PLACE, STATE" tag during the opening seconds
     location_until: float = 0.0
     ass: Path | None = None                    # subtitles file (ass)
@@ -506,7 +516,7 @@ class OverlayPlan:
 
 
 def build_overlays(settings: Settings, chunks: list[Chunk], total: float, hook_text: str, work: Path,
-                   location: str = "") -> OverlayPlan:
+                   location: str = "", badge: str = "") -> OverlayPlan:
     style = CAPTION_STYLES.get(settings.caption_style, CAPTION_STYLES["bold"])
     if not settings.caption_uppercase and style.font == "anton":
         style = replace(style, font="sans")
@@ -514,6 +524,12 @@ def build_overlays(settings: Settings, chunks: list[Chunk], total: float, hook_t
     hook_until = min(3.5, total * 0.4) if settings.hook_overlay and hook_text else 0.0
     cta_text = settings.end_cta.strip()
     cta_from = max(total - 2.6, total * 0.6) if cta_text else 0.0
+    cta_until = 0.0
+    mid = (os.getenv("MID_CTA") or "").strip()
+    if not cta_text and mid and settings.height > settings.width and total > 12:
+        # loop-friendly follow ask: ~60% in, for ~2.2 s, gone before the ending so the Short still loops cleanly
+        cta_text, cta_from = mid, round(total * 0.6, 2)
+        cta_until = round(min(total - 2.0, cta_from + 2.2), 2)
 
     if needs_ass(settings) and ffmpeg.has_filter("ass"):
         fonts = work / "fonts"
@@ -522,7 +538,7 @@ def build_overlays(settings: Settings, chunks: list[Chunk], total: float, hook_t
             shutil.copy(font_path, fonts / font_path.name)
         ass = write_ass(settings, style, family, chunks, total, work / "captions.ass",
                         hook=hook_text if hook_until else "", hook_until=hook_until,
-                        cta=cta_text, cta_from=cta_from, watermark=settings.watermark_text)
+                        cta=cta_text, cta_from=cta_from, watermark=settings.watermark_text, cta_until=cta_until)
         log.info("Captions: libass renderer (%s, font %s)", settings.language, family)
         return OverlayPlan("ass", ass=ass, fonts_dir=fonts)
 
@@ -535,6 +551,9 @@ def build_overlays(settings: Settings, chunks: list[Chunk], total: float, hook_t
         plan.watermark = watermark_png(settings, ui_font, settings.watermark_text, work / "watermark.png")
     if cta_text:
         plan.cta, plan.cta_from = cta_png(settings, ui_font, cta_text, work / "cta.png"), cta_from
+        plan.cta_until = cta_until
+    if badge and hook_until and settings.height > settings.width:
+        plan.badge = badge_png(settings, ui_font, badge, work / "badge.png")
     if location and settings.height > settings.width:
         png, y = location_png(settings, ui_font, location, work / "location.png")
         if plan.hook:  # sit just under the hook box, however many lines it has

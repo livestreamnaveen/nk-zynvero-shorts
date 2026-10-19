@@ -441,7 +441,9 @@ class Studio:
             where = place_tag(ctx if not script_file else "") if series_key in LOCATION_SERIES else ""
             if where:
                 log.info("Location tag: %s", where)
-            plan = build_overlays(s, chunks, total, script.hook_text, work, location=where)
+            badge = f"{series.SERIES[series_key]['name']} #{episode}" if series_key and not script_file \
+                and (os.getenv("SERIES_BADGE") or "true").lower() == "true" else ""
+            plan = build_overlays(s, chunks, total, script.hook_text, work, location=where, badge=badge)
             video = folder / "short.mp4"
             render_video(s, media, [st.duration for st in timeline], speech.audio, total, plan, video, work)
 

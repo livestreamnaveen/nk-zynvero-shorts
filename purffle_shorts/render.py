@@ -244,6 +244,13 @@ def compose(settings: Settings, segments: list[Path], lengths: list[float], voic
                      f"fade=t=out:st={max(0.0, u - 0.3):.3f}:d=0.3:alpha=1[hook]")
             overlay("hook", f"x=(W-w)/2:y={y}:eof_action=pass:format=auto", "vhook")
             idx += 1
+        if plan.badge:  # series badge above the hook, same duration as the hook
+            png, y = plan.badge
+            u = plan.hook_until
+            inputs += ["-framerate", str(F), "-loop", "1", "-t", f"{u:.3f}", "-i", str(png.resolve())]
+            f.append(f"[{idx}:v]format=rgba,fade=t=out:st={max(0.0, u - 0.3):.3f}:d=0.3:alpha=1[badge]")
+            overlay("badge", f"x=(W-w)/2:y={y}:eof_action=pass:format=auto", "vbadge")
+            idx += 1
         if plan.location:
             png, y = plan.location
             u = plan.location_until
@@ -261,8 +268,14 @@ def compose(settings: Settings, segments: list[Path], lengths: list[float], voic
         if plan.cta:
             png, y = plan.cta
             inputs += ["-framerate", str(F), "-loop", "1", "-t", f"{total:.3f}", "-i", str(png.resolve())]
-            f.append(f"[{idx}:v]format=rgba,fade=t=in:st={plan.cta_from:.3f}:d=0.3:alpha=1[cta]")
-            overlay("cta", f"x=(W-w)/2:y={y}:enable='gte(t,{plan.cta_from:.3f})':format=auto", "vcta")
+            if plan.cta_until:  # mid-video follow badge: fades in and out, gone before the loop point
+                f.append(f"[{idx}:v]format=rgba,fade=t=in:st={plan.cta_from:.3f}:d=0.25:alpha=1,"
+                         f"fade=t=out:st={plan.cta_until - 0.25:.3f}:d=0.25:alpha=1[cta]")
+                en = f"between(t,{plan.cta_from:.3f},{plan.cta_until:.3f})"
+            else:
+                f.append(f"[{idx}:v]format=rgba,fade=t=in:st={plan.cta_from:.3f}:d=0.3:alpha=1[cta]")
+                en = f"gte(t,{plan.cta_from:.3f})"
+            overlay("cta", f"x=(W-w)/2:y={y}:enable='{en}':format=auto", "vcta")
             idx += 1
     if settings.progress_bar:
         bar_h = max(6, H // 200)

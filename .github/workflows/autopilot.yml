@@ -85,7 +85,8 @@ jobs:
       TOPIC_SOURCES: "niche:6,file:1"
       TARGET_SECONDS: "33"          # 33-42 s Shorts (hits were watched 23-44 s), a new visual every ~3 s
       LOOP_END: "true"              # end on the last line (no spoken "follow", no end card) so Shorts loop
-      END_CTA: ""                   # the follow ask lives in the first comment + description instead
+      END_CTA: ""                   # no end card (it breaks the loop) ...
+      MID_CTA: "Follow for daily lost secrets!"   # ... a short follow badge ~60% in instead
       MAX_SHORT_SECONDS: "45"       # longer ones are shortened, else skipped: shorter = more finish = more push
       REFRESH_GAMING: "false"       # no daily gaming-NEWS topics (they got few views); gaming HISTORY stays
       SPEECH_WPS: "2.3"             # measured speed of the Andrew voice (words/second); sets script length
