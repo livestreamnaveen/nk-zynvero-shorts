@@ -36,7 +36,7 @@ from purffle_shorts.utils import http  # noqa: E402
 
 log = logging.getLogger("purffle")
 IST = ZoneInfo("Asia/Kolkata")
-CHAPTERS = 8
+CHAPTERS = int(os.getenv("LONG_CHAPTERS") or 6)  # ~5 min: 6 distinct chapters, no padding
 SOURCES: list[tuple[str, str]] = []   # links shown under "Sources:" in the description
 REAL_WPS = 2.25         # measured speaking speed of the Andrew voice (words per second)
 FORMAT = (os.getenv("WEEKLY_FORMAT") or "trending").lower()   # survival = illustrated "1 year in ..." story; trending = old
@@ -165,7 +165,12 @@ def plan_video(llm: LLM, s: Settings, forced: str, done: list[str]) -> dict:
     today = datetime.now(IST)
     if forced:
         research = websearch.search(forced, s)
-        pick = f"The topic is fixed: {forced}\nResearch notes:\n{research[:5000]}"
+        pick = (f"The subject comes from one of our best Shorts: {forced}\n"
+                "Make the video about the WHOLE story of this subject (how it began, the people behind it, what made it "
+                "famous, the surprising details, what happened later, its legacy) - NOT a stretched version of that one "
+                "fact. Each chapter must cover a different aspect with its own facts; never repeat a fact across chapters. "
+                "If something was lost and later found, rebuilt or solved, include that.\n"
+                f"Research notes:\n{research[:5000]}")
     else:
         cands = trending_candidates(s)
         if len(cands) < 200:
@@ -381,7 +386,7 @@ def main() -> int:
     load_env()
     base = Settings.from_env()
     setup_logging(base)
-    minutes = float(os.getenv("LONG_MINUTES") or 8)
+    minutes = float(os.getenv("LONG_MINUTES") or 5)
     test_only = (os.getenv("TEST_ONLY") or "").lower() == "true"
     s = base.with_overrides(resolution=(1920, 1080), min_seconds=0, target_seconds=int(minutes * 60),
                             caption_fontsize=74, caption_position="lower", end_cta="Subscribe for more!",

@@ -112,6 +112,9 @@ You are a strict editor. For EACH item decide if every claim in it is clearly su
 - presents a guess, legend or hypothesis as established fact,
 - attributes to this subject a detail the notes say belongs to a different place, person, family, event or game,
 - exaggerates (e.g. "only one ever made" when the notes say "only one survives"),
+- leaves out a fact from the notes that changes the meaning: e.g. it says or implies something is still lost, missing,
+  unsolved or destroyed while the notes say it was found, rebuilt, restored, replicated or solved (flag the TITLE too
+  if the title implies it),
 - uses a number from the notes for a DIFFERENT measure or thing than the notes do (e.g. the notes say the courtyard
   is 46 m wide but the item says the temple is 46 m high; a length stated as a height; a date of one event given
   for another; a year like "800 CE" turned into "800 bodies"). Every number must describe exactly what it describes in

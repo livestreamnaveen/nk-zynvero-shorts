@@ -91,7 +91,7 @@ def final_description(script: Script, credits: set[str], settings: Settings) -> 
     return "\n\n".join(p for p in parts if p)
 
 
-REAL_PHOTO_SERIES = {"temple", "lost", "places", "festival", "engineering", "treasure"}  # real photos of the actual place come first
+REAL_PHOTO_SERIES = {"temple", "lost", "places", "festival", "engineering", "treasure", "games"}  # real photos of the actual place come first
 
 
 def commons_subject(sources: list[tuple[str, str]], fallback: str) -> str:

@@ -225,6 +225,7 @@ Language: {lang} for narration, title, hook_text and description. search_query a
 - Write exactly {n_scenes} scenes. {pace_rule} Count the words in each scene before replying.
 - Scene 1 is the hook: the single most surprising CONCRETE fact (a number, name, date or place), under 12 words. Never a greeting, never "In this video", never a vague question. Scene 1's search_query and image_prompt show the most striking, instantly recognisable visual of the subject (the strongest first frame).
 - EVERY scene contains at least one concrete fact: a specific name, number, date or place. {fact_rule}
+- Never leave out the twist: if the background says something lost, destroyed or vanished was later found, rebuilt, restored, replicated or solved, say so (e.g. "the original vanished in 1945 - a full replica opened in 2003"). A video that implies it is still lost when it is not is misleading.
 - Never overclaim: for debated or uncertain findings say "suggests" or "may", never "proves"; never contradict the dates or facts in the sources.
 - Keep it non-political: no politicians, political parties, elections or government leaders.
 - Hindu epics and Puranas: when a detail differs between versions, name the source (e.g. "In Valmiki's Ramayana", "In the Mahabharata", "In Tamil tradition"); never present a regional retelling or a TV-serial version as the original text, and label legends as legends.

@@ -22,7 +22,7 @@ on:
       minutes:
         description: "Length in minutes"
         required: false
-        default: "8"
+        default: "5"
       format:
         description: "Video style (blank = the default below)"
         required: false
@@ -140,7 +140,7 @@ jobs:
         if: steps.quick.outputs.skip != 'true'
         env:
           LONG_TOPIC: ${{ github.event.inputs.topic }}
-          LONG_MINUTES: ${{ github.event.inputs.minutes || '8' }}
+          LONG_MINUTES: ${{ github.event.inputs.minutes || '5' }}
           TEST_ONLY: ${{ github.event.inputs.test_video }}
           # default style for the Sunday video: "trending" (explainer) until the illustrated "survival" story is approved
           WEEKLY_FORMAT: ${{ github.event.inputs.format || 'trending' }}
