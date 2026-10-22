@@ -99,6 +99,26 @@ def main() -> int:
              f", source: {source}" if source else "")
     started = now_iso()
     produced = 0
+    # Hand-written scripts queued for a day: scripts/queue/YYYY-MM-DD_<name>.json (made first, once, on/after that day)
+    qdir = ROOT / "scripts" / "queue"
+    if qdir.exists() and not topic and not source:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        today = datetime.now(ZoneInfo(studio.s.timezone or "Asia/Kolkata")).date().isoformat()
+        for f in sorted(qdir.glob("*.json")):
+            key = f"script:{f.name}"
+            if produced >= count or f.name[:10] > today or studio.history.topic_used(key):
+                continue
+            studio.history.mark_topic(key)  # once only, even if it fails (no retry loops on a bad script)
+            log.info("Queued script for %s: %s", f.name[:10], f.name)
+            try:
+                r = studio.make(script_file=f)
+                if r.status in ("scheduled", "uploaded", "queued"):
+                    produced += 1
+                else:
+                    log.warning("Queued script %s was not uploaded (%s)", f.name, r.error or r.status)
+            except Exception as e:
+                log.warning("Queued script %s failed: %s", f.name, str(e)[:200])
     # One "AI Watch" Short on AI_DAYS only (default Tue + Fri, IST), made first so it gets the earliest slot
     if (os.getenv("AI_NEWS_DAILY", "true").lower() == "true" and not topic and not source and count > 0
             and is_ai_day(studio) and not ai_video_made_today(studio)):

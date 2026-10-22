@@ -1,0 +1,30 @@
+{
+  "topic": "PHP2Shell critical PHP vulnerabilities CVE-2026-109618 and CVE-2026-109619",
+  "title": "PHP2Shell: The Bug That Hijacks Servers",
+  "hook_text": "One request. Server taken?",
+  "style": "facts",
+  "category": "science",
+  "scenes": [
+    {"narration": "One web request could hand a hacker your server.",
+     "search_query": "server room lights", "image_prompt": "Dark data center corridor with glowing red server lights, cinematic"},
+    {"narration": "Meet PHP2Shell: two critical flaws inside PHP itself.",
+     "search_query": "programming code screen", "image_prompt": "Close-up of PHP source code on a monitor with a red warning glow"},
+    {"narration": "PHP powers a huge part of the web, WordPress included.",
+     "search_query": "website code laptop", "image_prompt": "Laptop showing a website backend in a dim room"},
+    {"narration": "Both bugs are rated 9.2 out of 10 for severity.",
+     "search_query": "red warning alert", "image_prompt": "Red security alert on a computer screen"},
+    {"narration": "No password needed, just one specially crafted request.",
+     "search_query": "hacker typing keyboard", "image_prompt": "Hands typing on a keyboard in a dark room, green code reflections"},
+    {"narration": "Amazon's decoy servers caught an attack attempt four days before the public warning.",
+     "search_query": "network cables data center", "image_prompt": "Blinking network switches and cables in a data center"},
+    {"narration": "Fixes are out now for PHP 8.2, 8.3, 8.4 and 8.5.",
+     "search_query": "software update progress", "image_prompt": "Software update progress bar on a server terminal"},
+    {"narration": "Can't patch yet? The UK's cyber agency says take it offline.",
+     "search_query": "unplugging network cable", "image_prompt": "Hand unplugging an ethernet cable from a server"},
+    {"narration": "Running PHP? Update tonight, before one web request hands over your server.",
+     "search_query": "server room lights", "image_prompt": "Dark data center with a single server glowing red"}
+  ],
+  "description": "PHP2Shell is a pair of critical PHP flaws (CVE-2026-109618 and CVE-2026-109619, both rated 9.2) that can let an attacker run code on a web server with one unauthenticated request. Exploitation attempts were already seen before the public warning. Fixed versions: PHP 8.5.12, 8.4.27, 8.3.36 and 8.2.35; PHP 7.4, 8.0 and 8.1 only have limited backports, so upgrade or get a patched vendor build. Already patched, or still on your to-do list?\n\nSources:\n- https://www.helpnetsecurity.com/2026/10/21/php2shell-php-vulnerabilities-patched-cve-2026-109618-cve-2026-109619/\n- https://blog.qualys.com/vulnerabilities-threat-research/2026/10/20/php-announces-critical-security-release-for-two-vulnerabilities\n- https://watchtowr.com/intelligence/php-cve-2026-109618-faq/",
+  "hashtags": ["#PHP", "#CyberSecurity", "#PHP2Shell", "#WebSecurity"],
+  "tags": ["PHP2Shell", "PHP vulnerability", "CVE-2026-109618", "CVE-2026-109619", "PHP security update", "PHP RCE", "web server security", "WordPress security", "cybersecurity news", "patch PHP"]
+}
