@@ -243,9 +243,10 @@ def _gemini(text: str, out: Path, settings: Settings) -> tuple[Path, list[Word],
         raise PermanentError("TTS_ENGINE=gemini needs GEMINI_API_KEY")
     model = os.getenv("GEMINI_TTS_MODEL") or "gemini-3.8-flash-tts"
     voice = os.getenv("GEMINI_TTS_VOICE") or "Charon"
-    style = os.getenv("GEMINI_TTS_STYLE") or ("Read this like a gripping documentary narrator on YouTube Shorts: "
-                                              "confident, curious and energetic, at a brisk pace, with no long pauses")
-    body = {"contents": [{"parts": [{"text": f"{style}:\n\n{text}"}]}],
+    # No spoken style prompt by default: Gemini sometimes READ the instruction aloud ("Read this like a documentary
+    # narrator...") - the Oct 23 PS2 Short shipped with it. Plain text only; GEMINI_TTS_STYLE can opt back in.
+    style = (os.getenv("GEMINI_TTS_STYLE") or "").strip()
+    body = {"contents": [{"parts": [{"text": f"{style}:\n\n{text}" if style else text}]}],
             "generationConfig": {"responseModalities": ["AUDIO"],
                                  "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}}
     pcm = out / "voice.pcm"
@@ -354,6 +355,15 @@ def synthesize(text: str, out_dir: Path, settings: Settings) -> Speech:
         aligned, timing = _align(audio, settings)
         if not aligned and engine == "gemini":  # never publish captions that drift from the voice
             raise RuntimeError("Gemini voice: caption alignment failed; using the Edge voice instead")
+        if aligned and engine == "gemini":  # the voice must say the script and nothing else (no read-out prompt)
+            norm = lambda s: re.sub(r"[^a-z0-9 ]", "", s.lower())
+            said = [norm(w.text) for w in aligned if norm(w.text)]
+            want = norm(" ".join(tokens)).split()
+            script = set(want)
+            extra = [w for w in said if w not in script]
+            if len(said) > len(want) * 1.15 + 3 or len(extra) > max(4, len(said) * 0.2):
+                raise RuntimeError(f"Gemini voice said words that are not in the script ({' '.join(extra[:8])}); "
+                                   "using the Edge voice instead")
         words = transfer_timings(tokens, aligned, dur) if aligned else estimate_timings(tokens, dur)
     log.info("Voice: %s/%s, %.1fs, %d words (%s timing)", engine, voice, dur, len(words), timing)
     return Speech(audio=audio, words=words, duration=dur, engine=engine, voice=voice, timing=timing)
