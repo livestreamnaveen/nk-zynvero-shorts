@@ -163,12 +163,17 @@ class Studio:
         engines = [self.s.tts_engine]
         if self.s.tts_engine != "edge":
             engines.append("edge")
-        elif os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"):
+        else:
+            engines.append("edge-retry")  # Edge hiccups are usually brief: one more try keeps the channel's own voice
+        if self.s.tts_engine == "edge" and (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
             engines.append("gemini")  # backup voice if Edge is down (captions are aligned with faster-whisper)
         if self.s.offline:
             engines += ["system", "silent"]
         last: Exception | None = None
         for eng in dict.fromkeys(engines):
+            if eng == "edge-retry":
+                time.sleep(20)
+                eng = "edge"
             try:
                 keep = eng == "edge" and "Neural" in (self.s.tts_voice or "")  # keep the channel's Edge voice
                 cfg = self.s if eng == self.s.tts_engine else replace(self.s, tts_engine=eng,
@@ -178,6 +183,18 @@ class Studio:
                 last = e
                 log.warning("Voice engine '%s' failed: %s", eng, e)
         raise RuntimeError(f"All voice engines failed: {last}")
+
+    # Words that only appear when a prompt or editor note leaked into the script (never in a real narration)
+    LEAK = re.compile(r"return json|as an ai\b|language model|\bscene \d+\b|\bnarration\b|\bhook_text\b|"
+                      r"\bsearch_query\b|image_prompt|not in sources|\[editor|rewrite (this|the)|word count|"
+                      r"read this (like|as|in)|documentary narrator|in a .{0,20}voice:|placeholder|lorem ipsum|"
+                      r"\btodo\b|\{\{|\}\}", re.I)
+
+    def _leak_check(self, script) -> None:
+        texts = [sc.narration for sc in script.scenes] + [script.title, script.hook_text or "", script.description]
+        bad = [m.group(0) for t in texts for m in [self.LEAK.search(t or "")] if m]
+        if bad:
+            raise RuntimeError(f"Script contains instruction text ({', '.join(bad[:3])}); video skipped")
 
     # ------------------------------------------------------------------ one video
     def make(self, topic: str | None = None, *, source: str | None = None, upload: bool | None = None,
@@ -384,6 +401,7 @@ class Studio:
             work.mkdir(parents=True, exist_ok=True)
             (folder / "script.json").write_text(json.dumps(script.to_dict(), indent=2, ensure_ascii=False))
 
+            self._leak_check(script)  # never let prompt/editor text reach the voice, captions or title
             speech = self._speak(script.narration, work)
             if s.min_seconds and speech.duration + END_PAD < s.min_seconds:
                 raise RuntimeError(f"Voiceover is {speech.duration + END_PAD:.1f}s, shorter than MIN_SECONDS="
