@@ -1,18 +1,19 @@
 {
-  "updated": "2026-10-19T00:47:34+00:00",
+  "updated": "2026-10-26T01:20:23+00:00",
   "mix": {
-    "games": 7,
+    "games": 6,
     "temple": 4,
     "places": 2,
     "lost": 2,
     "engineering": 4,
-    "treasure": 2
+    "treasure": 3
   },
   "median_views": {
-    "games": 178.5,
-    "temple": 117.5,
-    "lost": 47,
-    "places": 60.5,
-    "treasure": 11
+    "places": 32.5,
+    "games": 203,
+    "temple": 89,
+    "lost": 117,
+    "engineering": 362,
+    "treasure": 1005
   }
 }
