@@ -80,11 +80,47 @@ def _today(settings: Settings) -> str:
         return datetime.now().strftime("%Y-%m-%d")
 
 
+_STOP = {"the", "a", "an", "of", "in", "on", "at", "and", "or", "to", "for", "how", "why", "what", "who", "when",
+         "where", "did", "does", "do", "is", "was", "can", "it", "its", "this", "that", "with", "from", "by", "s",
+         "india", "indian", "temple", "fort", "city", "lake", "game", "games", "gaming", "history", "ancient", "lost",
+         "secret", "secrets", "mystery", "mysterious", "legend", "story", "us", "first", "great", "giant", "part"}
+
+
+def subject_words(text: str) -> set[str]:
+    """The named subject of a topic or title: words before ':' (or the first 5 words), minus generic words."""
+    t = re.sub(r"\((?:gaming history|archaeology|ancient engineering|lost treasure|mysterious place)\)", "", text or "")
+    t = re.sub(r'^Part 2 of "[^"]*":\s*', "", t).replace("\u2019", "'")
+    head = re.split(r"[:?|]| - ", t)[0]
+    words = re.findall(r"[a-z0-9]+", head.lower().replace("'s", ""))[:6]
+    return {w for w in words if w not in _STOP and len(w) > 1}
+
+
+def recently_made(history: History, days: int = 60) -> list[set[str]]:
+    """Subject words of every video that went to YouTube in the last N days (Shorts and long videos)."""
+    from datetime import timedelta, timezone
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")[:19]
+    out = []
+    for r in history.recent(400):
+        if r.get("youtube_id") and (r.get("created_at") or "") >= since:
+            for txt in (r.get("subject"), r.get("topic"), (r.get("title") or "").replace(" #shorts", "")):
+                w = subject_words(txt or "")
+                if w:
+                    out.append(w)
+    return out
+
+
+def is_repeat(subject: str, made: list[set[str]]) -> bool:
+    """Same subject as a recent video, e.g. a second Amber Room Short: YouTube shows it to the same people, who swipe."""
+    want = subject_words(subject)
+    return bool(want) and any(want <= m or (len(want) >= 4 and len(want & m) >= len(want) - 1) for m in made)
+
+
 def _file_topics(settings: Settings, history: History):
     """Unused topics.txt lines as (subject, key, date). A line "@2026-10-08 topic" waits until that date."""
     p = Path(settings.topics_file)
     if not p.exists():
         return
+    made = recently_made(history) if (os.getenv("SKIP_REPEATS") or "true").lower() == "true" else []
     for line in p.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
@@ -94,6 +130,10 @@ def _file_topics(settings: Settings, history: History):
             continue
         m = DATED.match(line)
         subject = m.group(2).strip() if m else line
+        if made and is_repeat(subject, made):
+            log.info("Topic skipped (same subject as a video from the last 60 days): %s", subject[:90])
+            history.mark_topic(key)  # never offered again
+            continue
         if subject.startswith("Part 2 of ") and (os.getenv("PARTS") or "false").lower() != "true":
             continue  # two-part Shorts are switched off (they got far fewer views); leftover part-2 lines are ignored
         yield (subject, key, m.group(1)) if m else (line, key, "")

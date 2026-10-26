@@ -25,7 +25,7 @@ from purffle_shorts import series, wiki  # noqa: E402
 from purffle_shorts.config import Settings, load_env  # noqa: E402
 from purffle_shorts.history import History  # noqa: E402
 from purffle_shorts.llm import LLM  # noqa: E402
-from purffle_shorts.topics import DATED  # noqa: E402
+from purffle_shorts.topics import DATED, is_repeat, recently_made, subject_words  # noqa: E402
 
 log = logging.getLogger("purffle")
 PER_DAY = 3
@@ -101,7 +101,9 @@ Write exactly these topics:
 
 Format of each topic: "<Wikipedia article subject>: <short hook, max 90 characters>" plus the ending noted above.
 Rules: only well-documented facts (no conspiracy theories, aliens, or claims Wikipedia calls false), no politics,
-no religion disputes, no living private people, no numbers you are not sure of.
+no religion disputes, no living private people, no numbers you are not sure of. NO internet urban legends,
+creepypasta or hoaxes (e.g. Polybius, Ben Drowned), no ghost/haunted stories as the main angle, and no scandals about
+sexual content. Every subject must be different from the ones listed below - not the same subject with a new angle.
 Do NOT repeat any of these subjects: {"; ".join(sorted(seen))[:6000]}
 Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
     try:
@@ -111,6 +113,8 @@ Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
         log.error("Topic planning: LLM failed (%s); topics.txt unchanged", e)
         return 1
     accepted: list[str] = []
+    made = recently_made(hist, days=90)  # never plan a subject the channel covered in the last 90 days
+    made += [subject_words(m.group(2)) for l in lines for m in [DATED.match(l.strip())] if m and not l.startswith("#")]
     for item in (data or {}).get("topics") or []:
         line = " ".join(str(item.get("line") or "").split()).strip().strip('"')
         want_key = str(item.get("series") or "")
@@ -118,6 +122,9 @@ Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
             continue
         if series.pick_series(line, "file") != want_key:
             log.info("Planner: skipped (series %s != %s): %s", series.pick_series(line, "file"), want_key, line)
+            continue
+        if is_repeat(line, made):
+            log.info("Planner: skipped (subject already covered or planned): %s", line)
             continue
         text, url = wiki.lookup(line)
         if not text:
@@ -129,6 +136,7 @@ Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
             continue
         seen.add(norm(line))
         accepted.append(line)
+        made.append(subject_words(line))
     if len(accepted) < 6:
         log.warning("Topic planning: only %d usable topics; topics.txt unchanged", len(accepted))
         return 1
