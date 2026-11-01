@@ -239,8 +239,12 @@ def _strip_badge(path: Path, width: int, height: int) -> Path:
 
 
 def pollinations_image(prompt: str, dest: Path, width: int, height: int) -> Path:
+    # POLLINATIONS_SEED: one fixed seed for every image (weekly stories) keeps the recurring character looking the
+    # same from scene to scene and video to video; without it each image gets a random seed.
+    import os
+    seed = int(os.getenv("POLLINATIONS_SEED") or 0) or random.randint(1, 10**9)
     url = (f"https://image.pollinations.ai/prompt/{quote(prompt[:900])}"
-           f"?width={width}&height={height}&nologo=true&model=flux&seed={random.randint(1, 10**9)}")
+           f"?width={width}&height={height}&nologo=true&model=flux&seed={seed}")
     # Anonymous use allows one queued request per IP; parallel scenes would all get HTTP 429.
     with _POLLINATIONS_LOCK:
         # free tier: one queued request per IP; back off patiently on 429 "Queue full" / 5xx instead of giving up
@@ -405,7 +409,11 @@ class Visuals:
 
     def _ai(self, source: str, prompt: str, dest_dir: Path, idx: int) -> MediaItem | None:
         s = self.s
-        full = f"{prompt}. {s.visual_style}. No text, no letters, no watermark."
+        import os
+        if os.getenv("STYLE_FIRST", "").lower() == "true":  # recurring character: style/character described first
+            full = f"{s.visual_style}. Scene: {prompt}. No text, no letters, no watermark."
+        else:
+            full = f"{prompt}. {s.visual_style}. No text, no letters, no watermark."
         dest = dest_dir / f"scene{idx:02d}_ai.png"
         try:
             if source in ("openai-images", "ai", "dalle", "gpt-image") and s.openai_api_key:

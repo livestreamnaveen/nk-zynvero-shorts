@@ -168,6 +168,8 @@ jobs:
           # default style for the Sunday video: "trending" (explainer) until the illustrated "survival" story is approved
           WEEKLY_FORMAT: ${{ github.event.inputs.format || 'survival' }}   # Nov 2026: illustrated 'how did ancient people...' stories
           LONG_CHAPTERS: "10"
+          STYLE_FIRST: "true"           # put the character description first in every image prompt
+          POLLINATIONS_SEED: "20261101"   # same seed for every drawing -> the same stick-figure character in every video
         run: python deploy/weekly_long.py
 
       - name: Attach the test video to this run
