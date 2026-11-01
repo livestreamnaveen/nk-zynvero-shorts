@@ -22,7 +22,7 @@ on:
       minutes:
         description: "Length in minutes"
         required: false
-        default: "5"
+        default: "15"
       format:
         description: "Video style (blank = the default below)"
         required: false
@@ -163,10 +163,11 @@ jobs:
         if: steps.quick.outputs.skip != 'true'
         env:
           LONG_TOPIC: ${{ github.event.inputs.topic }}
-          LONG_MINUTES: ${{ github.event.inputs.minutes || '5' }}
+          LONG_MINUTES: ${{ github.event.inputs.minutes || '15' }}
           TEST_ONLY: ${{ github.event.inputs.test_video }}
           # default style for the Sunday video: "trending" (explainer) until the illustrated "survival" story is approved
-          WEEKLY_FORMAT: ${{ github.event.inputs.format || 'trending' }}
+          WEEKLY_FORMAT: ${{ github.event.inputs.format || 'survival' }}   # Nov 2026: illustrated 'how did ancient people...' stories
+          LONG_CHAPTERS: "10"
         run: python deploy/weekly_long.py
 
       - name: Attach the test video to this run

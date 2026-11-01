@@ -41,24 +41,36 @@ SOURCES: list[tuple[str, str]] = []   # links shown under "Sources:" in the desc
 REAL_WPS = 2.25         # measured speaking speed of the Andrew voice (words per second)
 FORMAT = (os.getenv("WEEKLY_FORMAT") or "trending").lower()   # survival = illustrated "1 year in ..." story; trending = old
 # One topic per Sunday, in order (skipped once made). Documented places/eras with enough Wikipedia material.
-STORY_TOPICS = [
-    "Surviving 1 year in Harappa, a city of the Indus Valley Civilisation",
-    "1 year in Hampi, the capital of the Vijayanagara Empire, at its peak",
-    "1 year as a student at ancient Nalanda university",
-    "1 year as a worker building the Taj Mahal",
-    "1 year in Muziris, ancient India's Roman-era trading port",
-    "1 year at Lothal, the Harappan dockyard town in Gujarat",
-    "1 year as a monk at the Ajanta Caves while they were being carved",
-    "1 year on a Chola merchant ship sailing to Southeast Asia",
-    "1 year building the Konark Sun Temple",
-    "1 year on the Grand Trunk Road as a Mughal-era traveller",
-    "1 year in Pataliputra, the capital of the Maurya Empire",
-    "1 year as a pilgrim on the Roopkund trail in the 9th century",
+STORY_TOPICS = [  # "how did ancient people..." daily-life questions, each answered across several eras and places
+    "How did ancient people survive the night before they had fire?",
+    "What did ancient people do when they had a toothache?",
+    "How did ancient people keep food from rotting without fridges?",
+    "How did ancient people stay cool in the summer heat?",
+    "How did ancient people tell the time without clocks?",
+    "How did ancient people keep clean without soap?",
+    "What did ancient people use as toilets?",
+    "How did ancient people light their homes after dark?",
+    "How did ancient travellers find their way without maps?",
+    "How did ancient people send messages over long distances?",
+    "How did ancient people keep their water clean?",
+    "What did ancient people do when they got sick?",
+    "How did ancient people know when to plant their crops?",
+    "How did ancient people make their clothes?",
+    "What did ancient children play with?",
+    "How did ancient sailors navigate at night?",
+    "How did ancient people build homes without machines?",
+    "How did ancient people keep insects and pests away?",
+    "How did ancient people count and do maths?",
+    "How did ancient people protect their homes from thieves?",
+    "How did ancient people cut their hair and shave?",
+    "How did people in ancient India survive the monsoon?",
+    "What did ancient people eat in a normal day?",
+    "How did ancient people keep warm in winter?",
 ]
-ILLUSTRATION = ("flat vector illustration, clean white background, thick black outlines, soft muted colours, simple "
-                "shapes, minimal detail, educational explainer style; any people are small simple figures without "
-                "facial features")
-STORY_RULES = """- Write in SECOND PERSON, present tense: the viewer lives this year ("You arrive at the gate at dawn...").
+ILLUSTRATION = ("simple hand-drawn cartoon, one recurring character: a friendly stick figure with a round white head, two "
+                "dot eyes and a small mouth, thick clean black outlines, warm flat colours, soft cosy lighting, plain "
+                "uncluttered background, calm storybook explainer style")
+STORY_RULES = """- Write in SECOND PERSON, present tense: the viewer lives each moment ("You wake up shivering in a cave...").
   The viewer's personal moments are IMAGINED scenes; every historical detail around them (places, buildings, food,
   work, tools, trade, numbers, names, dates) must come from the research notes.
 - Never present a guess as fact: if historians don't know something, say so plainly ("No one has decoded their
@@ -67,7 +79,9 @@ STORY_RULES = """- Write in SECOND PERSON, present tense: the viewer lives this 
 - No modern items or ideas that did not exist then. No graphic violence or gore.
 - image_prompt: one English sentence describing ONE simple scene to illustrate this moment: the objects, place and
   era (e.g. "a narrow brick-paved street with a covered drain beside small brick houses in an ancient Indus city").
-  No text, letters or numbers in the image. People only as small simple figures."""
+  No text, letters or numbers in the image. The viewer ("you") always appears as the SAME recurring character: a
+  friendly stick figure with a round white head, dot eyes and a small mouth; other people are similar stick figures.
+- Calm, warm, slightly playful storytelling - like a bedtime documentary. Short clear sentences."""
 RULES = """- Every scene contains at least one concrete fact: a specific name, number, date or place. Only facts from the research notes or well-established knowledge; never invent.
 - BANNED filler: "some claim", "some say", "many believe", "it is said", "remains a mystery", "shrouded in mystery", "you won't believe". Label legends as legends. Say "suggests"/"may" for uncertain findings.
 - Non-political: no politicians, parties, elections. No graphic detail about deaths or violence.
@@ -116,20 +130,21 @@ Research notes:
 
 Already made (do not repeat): {"; ".join(done) or "none"}
 
-Plan an {CHAPTERS}-chapter illustrated YouTube story in which the VIEWER lives through this year, in time order.
-Each chapter = one time marker + one problem or experience + the real facts that explain it (housing, water, food,
-work, trade, beliefs, dangers, daily life, what we still don't know). The last chapter jumps to today: what remains
-of this place and what historians still debate.
+Plan an {CHAPTERS}-chapter illustrated YouTube story that answers this question by letting the VIEWER live it
+("You..."), moving through different eras and places in time order (e.g. Stone Age, Mesopotamia, Egypt, the Indus
+Valley, Greece and Rome, ancient and medieval India, China, the Middle Ages). Each chapter = one era/place + one real
+method people used + the documented facts behind it (how it worked, what it was made of, how well it worked). The last
+chapter comes back to today: what we still use from these ideas and what historians still don't know.
 Return JSON:
 {{"topic": "short topic name",
-  "title": "max 60 characters, 'Surviving/1 Year In ...' style, curiosity gap, honest, no hashtags",
+  "title": "the question itself, max 70 characters, e.g. 'How Did Ancient People Tell the Time Without Clocks?', honest, no hashtags",
   "hook_text": "max 6 words for the opening screen",
   "description": "3 sentences about what viewers will experience and learn, then one question inviting comments. No hashtags.",
   "hashtags": ["3 relevant hashtags"],
   "tags": ["12-15 search keywords"],
   "category": "education",
   "wiki_articles": ["4-6 exact English Wikipedia article titles that document this topic"],
-  "chapters": [{CHAPTERS} x {{"heading": "time marker + short title, max 40 characters, e.g. 'Day 1: The City Gate'",
+  "chapters": [{CHAPTERS} x {{"heading": "era/place + short title, max 40 characters, e.g. 'Ancient Egypt: Shadow Clocks'",
                  "focus": "the problem/experience and the real facts it covers, one sentence",
                  "research": "a web search query to research this chapter's facts"}}]}}"""
     plan = llm.complete_json("You plan factual, illustrated history story videos. Reply with a single JSON object.", user, {})
