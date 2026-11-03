@@ -365,8 +365,56 @@ def synthesize(text: str, out_dir: Path, settings: Settings) -> Speech:
                 raise RuntimeError(f"Gemini voice said words that are not in the script ({' '.join(extra[:8])}); "
                                    "using the Edge voice instead")
         words = transfer_timings(tokens, aligned, dur) if aligned else estimate_timings(tokens, dur)
+    if words and timing in ("native", "aligned"):
+        audio, words, dur = add_pauses(audio, words, dur)
     log.info("Voice: %s/%s, %.1fs, %d words (%s timing)", engine, voice, dur, len(words), timing)
     return Speech(audio=audio, words=words, duration=dur, engine=engine, voice=voice, timing=timing)
+
+
+def add_pauses(audio: Path, words: list[Word], dur: float) -> tuple[Path, list[Word], float]:
+    """Neural voices barely pause at commas and full stops, so the narration sounds rushed and run-together.
+    Insert real silence after every sentence end (PAUSE_SENTENCE, default 0.32 s) and comma/colon/semicolon
+    (PAUSE_COMMA, default 0.14 s), cutting the audio at the word-end times and shifting the caption timings to match.
+    Any problem -> the original audio is kept unchanged."""
+    p_sent = float(os.getenv("PAUSE_SENTENCE") or 0.32)
+    p_comma = float(os.getenv("PAUSE_COMMA") or 0.14)
+    if p_sent <= 0 and p_comma <= 0:
+        return audio, words, dur
+    cuts = []  # (time, pause) after punctuated words, never after the very last word
+    for i, w in enumerate(words[:-1]):
+        tail = w.text.rstrip("\"'”’)]")
+        pause = p_sent if tail.endswith((".", "!", "?", "…")) else p_comma if tail.endswith((",", ";", ":")) else 0
+        if pause > 0:
+            at = min(max(w.end, w.start), words[i + 1].start) if words[i + 1].start > w.start else w.end
+            cuts.append((round(at, 3), pause))
+    if not cuts:
+        return audio, words, dur
+    try:
+        bounds = [0.0] + [c[0] for c in cuts] + [dur]
+        parts, labels = [], []
+        for k in range(len(bounds) - 1):
+            a, b = bounds[k], bounds[k + 1]
+            parts.append(f"[0:a]atrim=start={a:.3f}:end={b:.3f},asetpts=PTS-STARTPTS[s{k}]")
+            labels.append(f"[s{k}]")
+            if k < len(cuts):
+                parts.append(f"aevalsrc=0:d={cuts[k][1]:.3f}:s=24000,aformat=channel_layouts=mono[z{k}]")
+                labels.append(f"[z{k}]")
+        graph = ";".join(parts) + ";" + "".join(labels) + f"concat=n={len(labels)}:v=0:a=1[out]"
+        out = audio.with_name("voice_paced.wav")
+        subprocess.run([ffmpeg.ffmpeg_bin(), "-hide_banner", "-loglevel", "error", "-y", "-i", str(audio),
+                        "-filter_complex", graph, "-map", "[out]", "-ar", "24000", "-ac", "1", str(out)], check=True)
+        shifted, k, extra = [], 0, 0.0
+        for w in words:
+            while k < len(cuts) and w.start >= cuts[k][0] - 1e-3:
+                extra += cuts[k][1]
+                k += 1
+            shifted.append(Word(w.text, w.start + extra, w.end + extra))
+        new_dur = ffmpeg.duration(out)
+        log.info("Voice pacing: %d pauses added (+%.1fs)", len(cuts), new_dur - dur)
+        return out, shifted, new_dur
+    except Exception as e:
+        log.warning("Voice pacing skipped: %s", str(e)[:120])
+        return audio, words, dur
 
 
 def list_edge_voices(language: str = "") -> list[dict]:

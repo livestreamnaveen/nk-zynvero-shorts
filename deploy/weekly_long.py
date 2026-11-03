@@ -243,11 +243,11 @@ def write_chapter(llm: LLM, s: Settings, plan: dict, i: int, words: int) -> list
     heads = "; ".join(f"{k + 1}. {c['heading']}" for k, c in enumerate(plan["chapters"]))
     story = bool(plan.get("notes"))
     if story:
-        role = ("This is the OPENING chapter: start with a short spoken time marker taken from the heading (e.g. "
-                "'Day one.'), then drop the viewer straight into a vivid, surprising moment of this place." if i == 0 else
-                "This is the FINAL chapter: start with its time marker, show what remains today and what historians "
-                "still debate, then one short line asking viewers in the comments if they would have survived." if i == n - 1 else
-                "Start with this chapter's spoken time marker taken from the heading (e.g. 'Month three.').")
+        role = ("This is the OPENING chapter: open with the video's question in a vivid moment ('It is freezing. "
+                "There is no fire. What do you do?'), then name the era/place of this chapter." if i == 0 else
+                "This is the FINAL chapter: come back to today - what we still use from these ideas and what historians "
+                "still don't know - then one short line asking viewers which method they would have chosen." if i == n - 1 else
+                "Start by naming this chapter's era and place in one short spoken line (e.g. 'Ancient Egypt, 1500 BCE.').")
     else:
         role = None
     role = role or ("This is the OPENING chapter: the first sentence is the single most surprising fact (a hook); then say in one "
@@ -255,15 +255,17 @@ def write_chapter(llm: LLM, s: Settings, plan: dict, i: int, words: int) -> list
             "This is the FINAL chapter: end with the most memorable fact and one short line asking viewers which fact "
             "surprised them most in the comments." if i == n - 1 else
             "Open with a smooth one-sentence transition that names this chapter's subject.")
-    scenes_n = max(5, round(words / (15 if plan.get("notes") else 18)))  # story mode: a new illustration every ~6-7 s
+    # story mode: free AI images are limited to ~1 per 45 s, so each drawing stays on screen ~20-25 s (2-4 sentences)
+    per = int(os.getenv("STORY_WORDS_PER_SCENE") or 50) if story else 18
+    scenes_n = max(3 if story else 5, round(words / per))
     user = f"""Video: "{plan['title']}" (topic: {plan['topic']}). Chapters: {heads}
 Write chapter {i + 1} of {n}: "{ch['heading']}" - {ch.get('focus', '')}
 {role}
 Research notes:
 {notes[:(7000 if story else 4000)] or "(none - use only well-established facts)"}
 
-LENGTH IS MANDATORY: {words} to {int(words * 1.15)} words in total, split into exactly {scenes_n} scenes of 1-2 sentences
-(15-22 words each).
+LENGTH IS MANDATORY: {words} to {int(words * 1.15)} words in total, split into exactly {scenes_n} scenes of
+{"2-4 sentences (40-60 words each); each scene is ONE illustration, so keep each scene to one place/moment" if story else "1-2 sentences (15-22 words each)"}.
 {RULES}
 {STORY_RULES if story else ""}
 Return JSON: {{"scenes": [{{"narration": "...", "search_query": "...", "image_prompt": "..."}}]}}"""

@@ -89,7 +89,7 @@ jobs:
       MID_CTA: "Follow for daily lost secrets!"   # ... a short follow badge ~60% in instead
       MAX_SHORT_SECONDS: "45"       # longer ones are shortened, else skipped: shorter = more finish = more push
       REFRESH_GAMING: "false"       # no daily gaming-NEWS topics (they got few views); gaming HISTORY stays
-      SPEECH_WPS: "2.3"             # measured speed of the Andrew voice (words/second); sets script length
+      SPEECH_WPS: "2.15"            # Andrew voice incl. comma/full-stop pauses (words/second); sets script length
       USE_COMMONS: "true"           # real Wikimedia Commons photos (credited in the description)
       QUALITY_CHECK: "true"         # black / frozen / dark / silent videos are skipped, never uploaded
       MAX_REWRITES: "3"             # one more chance to fix a weak script before it is skipped

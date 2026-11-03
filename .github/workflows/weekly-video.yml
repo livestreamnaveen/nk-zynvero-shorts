@@ -7,12 +7,8 @@ on:
     # Sunday morning (IST), after that morning's Shorts; publishes at 18:00 IST. Checked 3 times in case GitHub
     # skips a scheduled run; later ones exit in ~15 s once the video is made.
     - cron: "7 2 * * 0"    # Sunday 07:37 IST
-    - cron: "37 3 * * 0"   # Sunday 09:07 IST
-    - cron: "7 5 * * 0"    # Sunday 10:37 IST
     # Thursday too (Oct 2026): long videos turn viewers into subscribers - 2 a week, both from proven hit Shorts
     - cron: "7 2 * * 4"    # Thursday 07:37 IST
-    - cron: "37 3 * * 4"   # Thursday 09:07 IST
-    - cron: "7 5 * * 4"    # Thursday 10:37 IST
   workflow_dispatch:
     inputs:
       topic:
@@ -45,7 +41,7 @@ permissions:
 jobs:
   weekly:
     runs-on: ubuntu-24.04   # pinned: ubuntu-latest moves to 26.04 from 19 Oct 2026
-    timeout-minutes: 180
+    timeout-minutes: 110   # Nov 1: two story runs hit the old 3 h limit (free image limit) - never again
     env:
       TZ: Asia/Kolkata
       PYTHONUNBUFFERED: "1"
@@ -169,7 +165,9 @@ jobs:
           WEEKLY_FORMAT: ${{ github.event.inputs.format || 'survival' }}   # Nov 2026: illustrated 'how did ancient people...' stories
           LONG_CHAPTERS: "10"
           STYLE_FIRST: "true"           # put the character description first in every image prompt
-          POLLINATIONS_SEED: "20261101"   # same seed for every drawing -> the same stick-figure character in every video
+          POLLINATIONS_SEED: "20261101"
+          POLLINATIONS_MIN_INTERVAL: "46"   # free tier: 1 image / 45 s per IP
+          STORY_WORDS_PER_SCENE: "50"       # one drawing per ~22 s of narration (~40 drawings for 15 min)   # same seed for every drawing -> the same stick-figure character in every video
         run: python deploy/weekly_long.py
 
       - name: Attach the test video to this run

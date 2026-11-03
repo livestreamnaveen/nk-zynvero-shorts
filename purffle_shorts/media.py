@@ -238,6 +238,9 @@ def _strip_badge(path: Path, width: int, height: int) -> Path:
     return path
 
 
+_POLLINATIONS_LAST = 0.0
+
+
 def pollinations_image(prompt: str, dest: Path, width: int, height: int) -> Path:
     # POLLINATIONS_SEED: one fixed seed for every image (weekly stories) keeps the recurring character looking the
     # same from scene to scene and video to video; without it each image gets a random seed.
@@ -246,7 +249,14 @@ def pollinations_image(prompt: str, dest: Path, width: int, height: int) -> Path
     url = (f"https://image.pollinations.ai/prompt/{quote(prompt[:900])}"
            f"?width={width}&height={height}&nologo=true&model=flux&seed={seed}")
     # Anonymous use allows one queued request per IP; parallel scenes would all get HTTP 429.
+    # Since Nov 2026 the free tier also allows only 1 image every 45 s per IP: pace requests instead of hammering.
+    gap = float(os.getenv("POLLINATIONS_MIN_INTERVAL") or 0)
     with _POLLINATIONS_LOCK:
+        global _POLLINATIONS_LAST
+        if gap:
+            wait = _POLLINATIONS_LAST + gap - time.time()
+            if wait > 0:
+                time.sleep(wait)
         # free tier: one queued request per IP; back off patiently on 429 "Queue full" / 5xx instead of giving up
         last = None
         for attempt in range(4):
@@ -254,6 +264,10 @@ def pollinations_image(prompt: str, dest: Path, width: int, height: int) -> Path
                 return _strip_badge(download(url, dest, timeout=180, max_bytes=30 * 1024 * 1024), width, height)
             except Exception as e:
                 last = e
+                if gap and ("402" in str(e) or "FREE_LIMIT" in str(e)):
+                    time.sleep(gap)  # the free limit: wait one full interval, not 20 s
+            finally:
+                _POLLINATIONS_LAST = time.time()
                 if attempt < 3:
                     wait = 20 * (attempt + 1)
                     log.info("Pollinations busy (%s); waiting %ds before retrying", str(e)[:60], wait)
