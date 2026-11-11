@@ -155,6 +155,19 @@
 @2026-10-19 PlayStation: why Sony's first console used CDs instead of cartridges (gaming history)
 # already made (same subject): @2026-10-20 Kailasa Temple, Ellora: how much rock had to be cut away to carve it
 @2026-10-20 Game Boy: why Nintendo chose a green, low-power screen for its handheld (gaming history)
+# auto-planned on 2026-11-11 (12 topics)
+@2026-11-12 Khajuraho Group of Monuments: Intricate sculptures that defy structural analysis (feat or hidden mechanism that seems impossible) (temple)
+@2026-11-12 Great Pyramid of Giza: Precision alignment to true north within 0.2 degrees (feat or hidden mechanism that seems impossible) (ancient engineering)
+@2026-11-12 Sutton Hoo Ship Burial: A treasure hoard vanished after WWII looting (something lost, buried, destroyed) (lost treasure)
+@2026-11-13 Meenakshi Amman Temple: The 1000-year-old musical pillars that produce notes when struck (feat or hidden mechanism that seems impossible) (temple)
+@2026-11-13 Roman Pantheon: Unreinforced concrete dome that still holds the record (feat or hidden mechanism that seems impossible) (ancient engineering)
+@2026-11-13 Noble Treasure of the Maharaja of Mysore: The priceless gems whose whereabouts remain unknown (something lost, buried, destroyed) (lost treasure)
+@2026-11-14 Ramanathaswamy Temple: The longest corridor in the world, carved without mortar (feat or hidden mechanism that seems impossible) (temple)
+@2026-11-14 Pont du Gard: Aqueduct arches built without mortar that have lasted 2,000 years (feat or hidden mechanism that seems impossible) (ancient engineering)
+@2026-11-14 Shore Temple: How its granite blocks were transported over 200 km in antiquity (something nobody can fully explain) (temple)
+@2026-11-15 Stonehenge: Transport of 30‑ton sarsen stones over 200 km (something nobody can fully explain) (ancient engineering)
+@2026-11-15 Easter Island Moai: Carving and moving 80‑ton statues with only stone tools (something nobody can fully explain) (ancient engineering)
+@2026-11-15 Inca Qhapaq Ñan: Mountain road network built without modern surveying (feat or hidden mechanism that seems impossible) (ancient engineering)
 
 # === AUTO: part 2 (continuations, added automatically) ===
 @2026-10-10 Part 2 of "What DNA Revealed About Roopkund’s 800 Frozen Bodies": Roopkund's conservation crisis: how tourism and bone theft threaten the lake’s ancient skeletons
