@@ -53,6 +53,20 @@ def _words(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", (text or "").lower()) if len(w) > 2}
 
 
+_GENERIC = {"the", "and", "list", "history", "game", "games", "video", "scandal", "scandals", "incidents", "ancient",
+            "india", "indian", "temple", "temples", "world", "secret", "secrets", "lost", "mystery", "mysteries",
+            "controversies", "university", "division", "men", "women"}
+
+
+def _on_subject(url: str, *texts: str) -> bool:
+    """True if the Wikipedia article's title shares a real (non-generic) word with the script's own topic/title."""
+    from urllib.parse import unquote
+    name = re.split(r",|\(", unquote((url or "").rsplit("/", 1)[-1]).replace("_", " "))[0]  # drop ", Ellora" / "(film)"
+    title = _words(name) - _GENERIC
+    have = _words(" ".join(t or "" for t in texts)) - _GENERIC
+    return not title or len(title & have) / len(title) > 0.5  # most of the article's name, not one shared word
+
+
 def specific_query(script: Script, niche: str) -> str:
     """The LLM's specific idea to search for. Small models often copy the broad niche into `topic`
     ('Lessons from the Ramayana and Mahabharata'), which returns generic results; the title
@@ -258,6 +272,9 @@ class Studio:
                     wtxt, wurl = wiki.lookup(script.topic) if script.topic else ("", "")
                     if not wtxt:
                         wtxt, wurl = wiki.lookup(query)
+                    if wtxt and not _on_subject(wurl, script.topic, script.title, query, pick.subject):
+                        log.info("Wikipedia: %s is not about this script; not used", wurl.rsplit("/", 1)[-1])
+                        wtxt, wurl = "", ""
                     if wtxt:
                         sources.insert(0, ("Wikipedia", wurl))
                     if not wtxt and series.pick_series(pick.subject, pick.source) in series.PILLARS:
@@ -301,7 +318,10 @@ class Studio:
 
             # hook check: flat statement titles ("Nintendo's 1889 Kyoto Card Shop") get far fewer views than a
             # question or a named mystery ("What Really Buried 700,000 Atari Cartridges?") - rewrite them once
-            head = re.split(r"[:(]", re.sub(r'^Part 2 of "[^"]*":\s*', "", pick.subject))[0]
+            base = pick.subject
+            if pick.source == "niche":  # a broad niche is not the subject: use the researched one (or none)
+                base = subject if subject != pick.subject else ""
+            head = re.split(r"[:(]", re.sub(r'^Part 2 of "[^"]*":\s*', "", base))[0]
             names = [w for w in re.findall(r"[A-Za-z][A-Za-z'\-]{3,}", head)
                      if w.lower() not in {"the", "this", "that", "what", "why", "how", "with", "from", "india", "indian",
                                          "temple", "temples", "lake", "fort", "cave", "caves", "village", "city",
@@ -314,7 +334,8 @@ class Studio:
                         "You write YouTube Shorts titles. Reply with a single JSON object and nothing else.",
                         f"Title: {script.title}\nScript: {script.narration[:1500]}\n\nRewrite the title (max 42 characters) as "
                         "a curiosity question or a named mystery about the ONE specific thing in the script, and it MUST name "
-                        f"it ({head.strip()[:60]}) in the first words, like "
+                        f"it ({(head.strip() or script.topic or script.title)[:60]}) in the first words; never use a "
+                        "category or channel label (like 'Lost Video Games' or 'Mysteries of Indian Temples') as the title, like "
                         "\"Who Built This Sahara Fortress?\" or \"Why Doesn't This Iron Pillar Rust?\". Use only facts "
                         "that are in the script, no numbers that are not in it, no clickbait lies, no hashtags. "
                         'Return JSON: {"title": "..."}', {})

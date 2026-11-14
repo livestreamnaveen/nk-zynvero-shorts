@@ -88,6 +88,7 @@ RULES = """- Every scene contains at least one concrete fact: a specific name, n
 - Use ONLY numbers, dates and names that appear in the research notes; if the notes don't give a number, don't invent one.
 - Hindu epics and Puranas: when a detail differs between versions, name the source (e.g. "In Valmiki's Ramayana", "In the Mahabharata", "In Tamil tradition"); never present a regional retelling or a TV-serial version as the original text, and label legends as legends.
 - Narration is spoken by a voice: no emojis, hashtags, labels, brackets or stage directions.
+- Punctuate for the ear - the voice only pauses where the text is punctuated: end EVERY sentence with a full stop or question mark, and put a comma at every natural breath (after an opening phrase, between clauses, between list items, before "but" or "so"). Vary sentence length; no dashes, ellipses, semicolons or run-on sentences.
 - search_query: 2-4 English words naming something VISIBLE that a stock-footage site really has (object, place, animal, landscape, action), e.g. "rocket launch pad", "Hindu temple carvings", "gaming controller closeup". Never names of people or events, never abstract ideas. For Indian topics include "Indian"/"India".
 - image_prompt: one vivid English sentence for a 16:9 AI image of exactly this scene with the right era, place and culture; no text or letters, no gore."""
 
@@ -160,6 +161,10 @@ Return JSON:
         if txt and url not in [u for _, u in SOURCES]:
             extra.append(txt)
             SOURCES.append(("Wikipedia", url))
+    from purffle_shorts.pipeline import _on_subject
+    if seed[0] and not _on_subject(seed[1], plan["topic"], plan.get("title", "")):  # e.g. 'Food of The Bear'
+        log.info("Story research: %s is off-topic; not used", seed[1].rsplit("/", 1)[-1])
+        seed = ("", "")
     plan["notes"] = "\n".join([seed[0]] + extra) if seed[0] else "\n".join(extra)
     log.info("Story research: %d Wikipedia articles, %d characters", len(extra) + bool(seed[0]), len(plan["notes"]))
     if len(plan["notes"]) < 2000:
@@ -234,7 +239,15 @@ def write_chapter(llm: LLM, s: Settings, plan: dict, i: int, words: int) -> list
     notes = websearch.search(ch.get("research") or f"{plan['topic']} {ch['heading']}", s)
     SOURCES.extend(websearch.LAST_SOURCES[:1])
     if plan.get("notes"):  # story mode: the multi-article Wikipedia research is shared by every chapter
-        notes = f"{notes}\n{plan['notes']}".strip()
+        # ...plus this chapter's own technique ('Mesopotamia: Salt Curing' -> 'Salt curing'), first so it is never cut
+        tech = ch["heading"].split(":", 1)[-1].strip()
+        own, own_url = wiki.lookup(tech, max_chars=3000) if tech else ("", "")
+        from purffle_shorts.pipeline import _on_subject
+        if own and not _on_subject(own_url, tech, ch.get("focus", "")):
+            own, own_url = "", ""
+        if own and own_url not in [u for _, u in SOURCES]:
+            SOURCES.append(("Wikipedia", own_url))
+        notes = "\n".join(x for x in (own, notes, plan["notes"]) if x).strip()
     else:
         wtxt, wurl = wiki.lookup(f"{plan['topic']} {ch['heading']}" if i else plan["topic"])
         if wtxt:
@@ -303,6 +316,28 @@ Return JSON: {{"scenes": [{{"narration": "...", "search_query": "...", "image_pr
             if still and len(best) - len(still) >= 3:
                 best = [sc for k, sc in enumerate(best) if k not in still]
             log.info("Chapter %d accuracy check: %d line(s) repaired, %d removed", i + 1, len(probs), len(still))
+    have = sum(len(sc["narration"].split()) for sc in best)
+    if story and best and have < words * 0.7:  # fact-checking cut it short: add story moments, not new facts
+        try:
+            more = llm.complete_json(
+                "You expand narration for an illustrated history story video. Reply with a single JSON object.",
+                f"Chapter: {ch['heading']}\nNarration lines:\n" + "\n".join(f"{k + 1}. {sc['narration']}"
+                                                                     for k, sc in enumerate(best)) +
+                f"\n\nResearch notes:\n{notes[:5000]}\n\nThis chapter has {have} words; it needs about {words}. "
+                "Rewrite EACH line longer (same order, same count) by adding second-person story moments (what you "
+                "see, hear, feel, do) and facts that are in the notes. Never add numbers, dates or names that are not "
+                "already in the line or the notes. End every sentence with a full stop and use commas at natural "
+                'breaths. Return JSON: {"lines": ["...", ...]}', {})
+            new = [" ".join(str(x).split()) for x in (more or {}).get("lines") or []]
+            old_lines = " ".join(sc["narration"] for sc in best)  # numbers already accepted stay allowed
+            ok = len(new) == len(best) and all(new) and not any(
+                nums for _, nums, _ in verify.unsupported(new, notes, f"{plan['topic']} {plan['title']} {old_lines}"))
+            if ok and sum(len(t.split()) for t in new) > have:
+                for sc, t in zip(best, new):
+                    sc["narration"] = t
+                log.info("Chapter %d expanded: %d -> %d words", i + 1, have, sum(len(t.split()) for t in new))
+        except Exception as e:
+            log.warning("Chapter %d expansion skipped: %s", i + 1, str(e)[:100])
     log.info("Chapter %d/%d '%s': %d words", i + 1, n, ch["heading"],
              sum(len(sc["narration"].split()) for sc in best))
     return best

@@ -389,6 +389,15 @@ def add_pauses(audio: Path, words: list[Word], dur: float) -> tuple[Path, list[W
             cuts.append((round(at, 3), pause))
     if not cuts:
         return audio, words, dur
+    fit = float(os.getenv("PAUSE_FIT_SECONDS") or 0)  # Shorts: never let the pauses push the voice past the length limit
+    room, want = fit - dur, sum(c[1] for c in cuts)
+    if fit and want > room:
+        if room < 0.5:
+            return audio, words, dur
+        scale = room / want
+        cuts = [(t, round(p * scale, 3)) for t, p in cuts if p * scale >= 0.04]
+        if not cuts:
+            return audio, words, dur
     try:
         bounds = [0.0] + [c[0] for c in cuts] + [dur]
         parts, labels = [], []

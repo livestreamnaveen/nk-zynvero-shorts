@@ -45,6 +45,8 @@ def search(query: str, settings: Settings) -> str:
                 results = r.json().get("results") or []
                 break
             last = f"HTTP {r.status_code}"
+            if r.status_code in (401, 402, 403):
+                break
         except Exception as e:
             last = type(e).__name__
         if attempt == 0:

@@ -261,17 +261,18 @@ def pollinations_image(prompt: str, dest: Path, width: int, height: int) -> Path
         last = None
         for attempt in range(4):
             try:
-                return _strip_badge(download(url, dest, timeout=180, max_bytes=30 * 1024 * 1024), width, height)
-            except Exception as e:
-                last = e
-                if gap and ("402" in str(e) or "FREE_LIMIT" in str(e)):
-                    time.sleep(gap)  # the free limit: wait one full interval, not 20 s
-            finally:
+                got = download(url, dest, timeout=180, max_bytes=30 * 1024 * 1024)
                 _POLLINATIONS_LAST = time.time()
-                if attempt < 3:
-                    wait = 20 * (attempt + 1)
-                    log.info("Pollinations busy (%s); waiting %ds before retrying", str(e)[:60], wait)
-                    time.sleep(wait)
+                return _strip_badge(got, width, height)
+            except Exception as e:  # noqa: BLE001 - retried below
+                _POLLINATIONS_LAST = time.time()
+                last = e
+                if attempt == 3:
+                    break
+                limited = "402" in str(e) or "FREE_LIMIT" in str(e)
+                wait = gap if (gap and limited) else max(gap, 20 * (attempt + 1))  # free limit: one full interval
+                log.info("Pollinations busy (%s); waiting %.0fs before retrying", str(e)[:60], wait)
+                time.sleep(wait)
         raise last
 
 

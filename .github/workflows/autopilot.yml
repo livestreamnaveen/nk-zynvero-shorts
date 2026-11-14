@@ -88,6 +88,10 @@ jobs:
       END_CTA: ""                   # no end card (it breaks the loop) ...
       MID_CTA: "Follow for daily lost secrets!"   # ... a short follow badge ~60% in instead
       MAX_SHORT_SECONDS: "45"       # longer ones are shortened, else skipped: shorter = more finish = more push
+      PAUSE_FIT_SECONDS: "44.2"     # comma/full-stop pauses shrink so the voice stays under MAX_SHORT_SECONDS
+      PAUSE_SENTENCE: "0.24"        # Shorts: one sentence per scene, so a lighter full-stop pause keeps the pace
+      PAUSE_COMMA: "0.12"
+      TTS_TIMEOUT: "75"             # a Short voices in ~15 s; a stuck Edge call falls back to Gemini after 75 s, not 150
       REFRESH_GAMING: "false"       # no daily gaming-NEWS topics (they got few views); gaming HISTORY stays
       SPEECH_WPS: "2.15"            # Andrew voice incl. comma/full-stop pauses (words/second); sets script length
       USE_COMMONS: "true"           # real Wikimedia Commons photos (credited in the description)

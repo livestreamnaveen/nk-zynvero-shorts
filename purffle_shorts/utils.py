@@ -133,7 +133,11 @@ def clean_narration(text: str) -> str:
     t = re.sub(r"[*_`~>|]+", " ", t)                        # markdown
     t = re.sub(r"https?://\S+", " ", t)
     t = t.replace("—", ", ").replace("–", ", ")   # dashes read better as pauses
+    t = re.sub(r"\s+-\s+", ", ", t)                  # spaced hyphen used as a dash
     t = re.sub(r"\s+", " ", t).strip()
+    t = re.sub(r"\s+([,.!?;:])", r"\1", t)            # 'word , word' -> 'word, word'
+    t = re.sub(r",\s*([,.!?;:])", r"\1", t)           # ', .' -> '.'
+    t = re.sub(r"^[,;:]\s*", "", t)
     return t
 
 

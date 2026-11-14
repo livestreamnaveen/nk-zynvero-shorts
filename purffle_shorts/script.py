@@ -234,6 +234,7 @@ Language: {lang} for narration, title, hook_text and description. search_query a
 - BANNED vague filler: "some claim", "some say", "many believe", "others speculate", "rumored", "it is said", "remains a mystery", "shrouded in mystery", "closely guarded secret", "secrets revealed", "you won't believe". State facts plainly. Never speculate, never invent.
 - The last scene lands the payoff and ends with a line that echoes the hook, so the video loops seamlessly on replay. No "follow"/"subscribe" lines (an on-screen call to action is added automatically).
 - Narration is spoken by a voice: no emojis, hashtags, labels, brackets or stage directions.
+- Punctuate for the ear - the voice only pauses where the text is punctuated: end EVERY sentence with a full stop or question mark, and put a comma at every natural breath (after an opening phrase like "In 1983," or "Inside the temple,", between two clauses, between list items, before "but", "so", "yet"). No dashes, ellipses, semicolons or run-on sentences.
 - search_query: 2-4 English words naming something VISIBLE that a stock-footage site (Pexels) really has: an object, place, animal, landscape or action (e.g. "octopus underwater", "old library books", "Hindu temple carvings", "Indian sage meditating", "oil lamps diya"). Never names of people, characters, events or organisations; never abstract ideas ("redemption", "devotion", "awakening", "mystery"). For Indian topics include "Indian" or "India".
 - image_prompt: one vivid English sentence for an AI image of exactly this scene: name the specific subject and show the right era, place, culture, clothing and setting (e.g. "Sage Valmiki in saffron robes writing on palm leaves in an ancient Indian forest ashram at dawn"). No text or letters, no gore.
 - The subject must be a documented fact or a well-known documented mystery. Never build a video on a speculative or fringe claim (one the sources only say "may", "might" or "some researchers suggest"), and never present a legend or a hypothesis as a discovery.
@@ -384,7 +385,12 @@ def write_script(llm, subject: str, settings: Settings, *, source: str = "niche"
         return offline_script(subject, settings, style)
     system, user = build_prompt(subject, style, settings, avoid or [], context)
     data = llm.complete_json(system, user, SCRIPT_SCHEMA)
-    script = normalize(data, subject, style, settings.language)
+    try:
+        script = normalize(data, subject, style, settings.language)
+    except ValueError:  # an empty/odd reply (usually right after rate limits): one more try
+        log.info("Script reply had no narration; asking again")
+        data = llm.complete_json(system, user + "\n\nReturn the JSON with a non-empty \"scenes\" list.", SCRIPT_SCHEMA)
+        script = normalize(data, subject, style, settings.language)
     log.info("Script (%s, %d words, %d scenes): %s", style, len(script.narration.split()),
              len(script.scenes), script.title)
     return script

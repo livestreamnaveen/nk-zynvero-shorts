@@ -117,11 +117,13 @@ Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
     made += [subject_words(m.group(2)) for l in lines for m in [DATED.match(l.strip())] if m and not l.startswith("#")]
     for item in (data or {}).get("topics") or []:
         line = " ".join(str(item.get("line") or "").split()).strip().strip('"')
-        want_key = str(item.get("series") or "")
         if len(line) < 15 or len(line) > 200 or ":" not in line or norm(line) in seen:
             continue
-        if series.pick_series(line, "file") != want_key:
-            log.info("Planner: skipped (series %s != %s): %s", series.pick_series(line, "file"), want_key, line)
+        # the LLM often labels a topic with its line ending ("gaming history") instead of the key ("games"), and
+        # the keyword match can file "Roopkund skeletons" under lost instead of places: accept any wanted series
+        got = series.pick_series(line, "file")
+        if got not in MIX:
+            log.info("Planner: skipped (series %s is not in the mix): %s", got, line)
             continue
         if is_repeat(line, made):
             log.info("Planner: skipped (subject already covered or planned): %s", line)
