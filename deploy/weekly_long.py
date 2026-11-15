@@ -487,7 +487,7 @@ def main() -> int:
         topic = forced or next_story_topic(studio)
         plan = plan_story(llm, s, topic, done)
         # illustrations first (one consistent style), real photos/stock only as a fallback
-        s = s.with_overrides(visual_sources=["pollinations", "pexels-photos", "pixabay-photos"], use_commons=False,
+        s = s.with_overrides(visual_sources=["cloudflare", "pollinations", "pexels-photos", "pixabay-photos"], use_commons=False,
                              visual_style=ILLUSTRATION, visual_ai_first="")
         studio.s = s
     else:

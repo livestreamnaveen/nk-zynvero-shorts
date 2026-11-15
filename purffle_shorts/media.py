@@ -219,7 +219,7 @@ def openai_image(prompt: str, dest: Path, key: str, model: str) -> Path:
 
 
 _POLLINATIONS_LOCK = threading.Lock()
-AI_SOURCES = ("openai-images", "ai", "dalle", "gpt-image", "pollinations")
+AI_SOURCES = ("openai-images", "ai", "dalle", "gpt-image", "cloudflare", "pollinations")
 
 
 def _strip_badge(path: Path, width: int, height: int) -> Path:
@@ -239,6 +239,31 @@ def _strip_badge(path: Path, width: int, height: int) -> Path:
 
 
 _POLLINATIONS_LAST = 0.0
+
+
+def cloudflare_image(prompt: str, dest: Path, width: int, height: int) -> Path:
+    """FLUX.1 schnell on Cloudflare Workers AI: free plan = 10,000 neurons/day (~55 images), no 45 s gap.
+    Needs CF_ACCOUNT_ID and CF_API_TOKEN (a token with Workers AI permission); POLLINATIONS_SEED doubles as the
+    fixed seed so the recurring character stays the same. Output is square: cropped to the video's shape."""
+    import base64
+    import os
+    acct, token = os.getenv("CF_ACCOUNT_ID", "").strip(), os.getenv("CF_API_TOKEN", "").strip()
+    if not (acct and token):
+        raise PermanentError("Cloudflare Workers AI is not set up (CF_ACCOUNT_ID / CF_API_TOKEN)")
+    seed = int(os.getenv("POLLINATIONS_SEED") or 0) or random.randint(1, 10**9)
+    r = http().post(f"https://api.cloudflare.com/client/v4/accounts/{acct}/ai/run/@cf/black-forest-labs/flux-1-schnell",
+                    headers={"Authorization": f"Bearer {token}"}, timeout=120,
+                    json={"prompt": prompt[:2000], "steps": int(os.getenv("CF_FLUX_STEPS") or 6), "seed": seed})
+    if r.status_code != 200:
+        raise RuntimeError(f"HTTP {r.status_code}: {r.text[:200]}")
+    img = ((r.json() or {}).get("result") or {}).get("image")
+    if not img:
+        raise RuntimeError("no image in the response")
+    from io import BytesIO
+    from PIL import Image, ImageOps
+    im = Image.open(BytesIO(base64.b64decode(img))).convert("RGB")
+    ImageOps.fit(im, (width, height), method=Image.LANCZOS, centering=(0.5, 0.45)).save(dest, quality=92)
+    return dest
 
 
 def pollinations_image(prompt: str, dest: Path, width: int, height: int) -> Path:
@@ -332,7 +357,7 @@ class Visuals:
     def prefer_ai(self, subject: str) -> bool:
         """Mythology/temple topics: stock sites have no real footage, so try the AI image source first."""
         pattern = getattr(self.s, "visual_ai_first", "")
-        ai = [x for x in self.sources if x in ("pollinations", "openai-images", "ai", "dalle", "gpt-image")]
+        ai = [x for x in self.sources if x in AI_SOURCES]
         if pattern and ai and re.search(pattern, subject or "", re.I):
             self.sources = ai + [x for x in self.sources if x not in ai]
             self.ai_first = True
@@ -436,9 +461,17 @@ class Visuals:
             elif source == "pollinations":
                 pollinations_image(full, dest.with_suffix(".jpg"), s.width, s.height)
                 dest = dest.with_suffix(".jpg")
+            elif source == "cloudflare":
+                cloudflare_image(full, dest.with_suffix(".jpg"), s.width, s.height)
+                dest = dest.with_suffix(".jpg")
             else:
                 return None
         except Exception as e:
+            if source == "cloudflare" and (isinstance(e, PermanentError) or any(
+                    k in str(e) for k in ("429", "4006", "neurons", "daily", "401", "403"))):
+                self._cf_off = True  # not set up / free daily limit used up: use the next source for the rest
+                log.warning("Cloudflare images off for this run: %s", redact(e))
+                return None
             log.warning("AI image (%s) for scene %d failed: %s", source, idx + 1, redact(e))
             return None
         log.info("Scene %d: %s image", idx + 1, source)
@@ -451,7 +484,9 @@ class Visuals:
             if q and q.lower() not in [x.lower() for x in queries]:
                 queries.append(q)
         for source in list(self.sources):
-            if source in ("openai-images", "ai", "dalle", "gpt-image", "pollinations"):
+            if source in AI_SOURCES:
+                if source == "cloudflare" and getattr(self, "_cf_off", False):
+                    continue  # daily free limit reached / not set up: straight to the next source
                 item = self._ai(source, image_prompt or query, dest_dir, idx)
                 if item:
                     return item
@@ -488,7 +523,7 @@ class Visuals:
     def for_scenes(self, jobs: list[tuple[str, str, float]], topic: str, dest_dir: Path) -> list[MediaItem]:
         """jobs: [(search_query, image_prompt, seconds_needed)] -> one MediaItem per scene."""
         dest_dir.mkdir(parents=True, exist_ok=True)
-        workers = 2 if any(s in ("openai-images", "ai", "pollinations") for s in self.sources) else 4
+        workers = 2 if any(s in AI_SOURCES for s in self.sources) else 4
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
             futs = [ex.submit(self.for_scene, i, q, p, topic, need, dest_dir) for i, (q, p, need) in enumerate(jobs)]
             return [f.result() for f in futs]
