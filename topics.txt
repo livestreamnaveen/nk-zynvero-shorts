@@ -174,11 +174,33 @@
 @2026-11-16 The Koh-i-Noor diamond: how it disappeared from the Mughal treasury (lost treasure)
 @2026-11-17 Konark Sun Temple's stone chariot wheels: why their alignment seems impossible (temple)
 @2026-11-17 Great Wall of China's watchtowers: built with a logistics system nobody can fully explain (ancient engineering)
-@2026-11-17 Somnath Temple's iron pillar: a corrosion‑proof mystery (temple)
+# set aside (false premise): @2026-11-17 Somnath Temple's iron pillar: a corrosion‑proof mystery (temple)
 @2026-11-18 Inca stone walls of Sacsayhuamán: massive blocks fitted without mortar (ancient engineering)
 @2026-11-18 Ramanathaswamy Temple's 36‑meter corridor: construction method still debated (temple)
 @2026-11-18 Machu Picchu's terraced irrigation: a hydraulic system that seems impossible (ancient engineering)
 @2026-11-19 The Antikythera mechanism's gear train: technology ahead of its time (ancient engineering)
+# hand-picked on 2026-11-15 (21 topics, documented subjects)
+@2026-11-16 Pokémon's 'Electric Soldier Porygon' episode: the 1997 broadcast that sent hundreds of children to hospital (gaming history)
+@2026-11-16 Brihadeeswarar Temple, Thanjavur: how the giant capstone was raised to the top of its 66-metre tower
+@2026-11-16 Colosseum hypogeum: the hidden lifts that raised animals into the arena (ancient engineering)
+@2026-11-17 Street Fighter II: how a programming bug created combos (gaming history)
+@2026-11-17 Living root bridges of Meghalaya: bridges grown from living fig tree roots (mysterious place)
+@2026-11-17 Jacob Diamond: the giant diamond a Nizam of Hyderabad used as a paperweight (lost treasure)
+@2026-11-18 Metroid: the 1986 ending that revealed Samus Aran is a woman (gaming history)
+@2026-11-18 Vittala Temple, Hampi: the stone pillars that ring like musical notes
+@2026-11-18 Petra: how a desert city stored water with dams, channels and cisterns (ancient engineering)
+@2026-11-19 Nintendo Power Glove: the 1989 controller that barely worked (gaming history)
+@2026-11-19 Rani ki Vav: the royal stepwell buried in silt for centuries
+@2026-11-19 Qanat: the ancient underground canals that carried water across Persia's deserts (ancient engineering)
+@2026-11-20 Famicom Disk System: Nintendo's rewritable game disks sold through shop kiosks (gaming history)
+@2026-11-20 Gandikota: the river gorge called the Grand Canyon of India (mysterious place)
+@2026-11-20 Hagia Sophia: the giant dome that collapsed in 558 and was rebuilt (ancient engineering)
+@2026-11-21 Jagannath Temple, Puri: the flag a priest climbs the tower to change every day
+@2026-11-21 Kalibangan: the oldest ploughed field ever found (archaeology)
+@2026-11-21 Hope Diamond: the blue diamond that began in an Indian mine (lost treasure)
+@2026-11-22 Sonic the Hedgehog 2: 'Sonic 2sday', the Tuesday launch Sega ran worldwide in 1992 (gaming history)
+@2026-11-22 Butterball rock: the 250-tonne boulder balanced on a granite slope in Tamil Nadu (mysterious place)
+@2026-11-22 Lighthouse of Alexandria: how a Wonder of the World ended up on the seabed (ancient engineering)
 
 # === AUTO: part 2 (continuations, added automatically) ===
 @2026-10-10 Part 2 of "What DNA Revealed About Roopkund’s 800 Frozen Bodies": Roopkund's conservation crisis: how tourism and bone theft threaten the lake’s ancient skeletons

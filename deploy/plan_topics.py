@@ -55,12 +55,61 @@ def norm(s: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", s.split(":")[0]))[:40]
 
 
+def _first_name(text: str) -> str:
+    head = re.split(r"[:?|,]| - ", re.sub(r"^(?:the|a|an)\s+", "", (text or "").strip(), flags=re.I))[0]
+    w = re.findall(r"[a-z0-9]+", head.lower().replace("'s", ""))
+    return w[0] if w else ""
+
+
+def same_name(line: str, others: list[str]) -> bool:
+    """'Khajuraho Temple's roofs' vs the planned 'Khajuraho Group of Monuments': the same place twice in one list."""
+    a = _first_name(line)
+    if len(a) < 6:  # short first words ('great', 'inca', 'roman') are not distinctive on their own
+        sa = subject_words(line)
+        return any(_first_name(o) == a and len(sa & subject_words(o)) >= 2 for o in others) if a else False
+    return any(_first_name(o) == a for o in others)
+
+
+def check_hooks(s: Settings, items: list[tuple[str, str]]) -> list[str]:
+    """Drop topics whose HOOK states something false ('Somnath Temple's iron pillar' - that pillar is in Delhi;
+    'Sutton Hoo treasure vanished after WWII looting' - it is in the British Museum). A different model checks each
+    hook against the start of its Wikipedia article. If the check itself fails, the topics are kept (the script
+    is still fact-checked later)."""
+    from purffle_shorts.config import Settings as _S  # noqa: F401
+    spec = (os.getenv("REVIEW_LLM") or "").strip()
+    try:
+        llm = LLM(s.with_overrides(llm_provider=spec.partition(":")[0], llm_model=spec.partition(":")[2],
+                                   llm_fallbacks=list(s.llm_fallbacks))) if spec else LLM(s)
+        block = "\n\n".join(f"T{k + 1}: {line}\nWikipedia: {text[:1400]}" for k, (line, text) in enumerate(items))
+        r = llm.complete_json("You are a strict fact-checker. Reply with a single JSON object.",
+                              f"""Each topic below is "<subject>: <hook>" followed by the start of its Wikipedia article.
+Is the HOOK's claim true according to that text or well-documented history? A hook is FALSE if it states something the
+article contradicts, attributes a thing to the wrong place/person, says something is lost/unexplained when it was found
+or explained, or invents a number. A hook phrased as an open question is fine if its premise is true.
+
+{block}
+
+Return JSON: {{"false": [{{"id": "T3", "reason": "short reason"}}]}} (empty list if all hooks are true)""", {})
+        bad = {}
+        for f in (r or {}).get("false") or []:
+            m = re.match(r"T(\d+)", str(f.get("id", "")))
+            if m:
+                bad[int(m.group(1)) - 1] = str(f.get("reason", ""))[:120]
+        for k, why in bad.items():
+            if 0 <= k < len(items):
+                log.info("Planner: skipped (false hook: %s): %s", why, items[k][0])
+        return [line for k, (line, _) in enumerate(items) if k not in bad]
+    except Exception as e:
+        log.warning("Planner: hook check unavailable (%s); keeping the topics", str(e)[:100])
+        return [line for line, _ in items]
+
+
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s", datefmt="%H:%M:%S")
     os.chdir(ROOT)
     load_env()
     s = Settings.from_env()
-    min_days = int(os.getenv("PLAN_MIN_DAYS") or 7)
+    min_days = int(os.getenv("PLAN_MIN_DAYS") or 10)  # keep 10+ days planned so one failed day never empties it
     tz = ZoneInfo(s.timezone or "Asia/Kolkata")
     today = datetime.now(tz).date()
     p = Path(s.topics_file)
@@ -115,8 +164,12 @@ Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
     accepted: list[str] = []
     made = recently_made(hist, days=90)  # never plan a subject the channel covered in the last 90 days
     made += [subject_words(m.group(2)) for l in lines for m in [DATED.match(l.strip())] if m and not l.startswith("#")]
+    upcoming = [m.group(2) for l in lines for m in [DATED.match(l.strip())] if m and not l.startswith("#")]
+    candidates = []
     for item in (data or {}).get("topics") or []:
         line = " ".join(str(item.get("line") or "").split()).strip().strip('"')
+        # the LLM sometimes copies the angle label into the line: "(feat or hidden mechanism that seems impossible)"
+        line = re.sub(r"\s*\((?:feat|something|a scandal|scandal)[^)]*\)", "", line).strip()
         if len(line) < 15 or len(line) > 200 or ":" not in line or norm(line) in seen:
             continue
         # the LLM often labels a topic with its line ending ("gaming history") instead of the key ("games"), and
@@ -125,7 +178,7 @@ Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
         if got not in MIX:
             log.info("Planner: skipped (series %s is not in the mix): %s", got, line)
             continue
-        if is_repeat(line, made):
+        if is_repeat(line, made) or same_name(line, upcoming + accepted):
             log.info("Planner: skipped (subject already covered or planned): %s", line)
             continue
         text, url = wiki.lookup(line)
@@ -138,7 +191,9 @@ Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
             continue
         seen.add(norm(line))
         accepted.append(line)
+        candidates.append((line, text))
         made.append(subject_words(line))
+    accepted = check_hooks(s, candidates) if candidates else accepted
     if len(accepted) < 6:
         log.warning("Topic planning: only %d usable topics; topics.txt unchanged", len(accepted))
         return 1
