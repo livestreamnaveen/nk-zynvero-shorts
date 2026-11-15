@@ -229,7 +229,8 @@ Language: {lang} for narration, title, hook_text and description. search_query a
 - Never overclaim: for debated or uncertain findings say "suggests" or "may", never "proves"; never contradict the dates or facts in the sources.
 - Keep it non-political: no politicians, political parties, elections or government leaders.
 - Hindu epics and Puranas: when a detail differs between versions, name the source (e.g. "In Valmiki's Ramayana", "In the Mahabharata", "In Tamil tradition"); never present a regional retelling or a TV-serial version as the original text, and label legends as legends.
-- Use ONLY numbers, dates and names that appear in the background facts above (or are basic common knowledge); if the facts don't give a number, don't invent one.
+- Use ONLY numbers, measurements, dates and names that appear in the background facts above - never from memory, not even "well-known" ones; if the facts don't give a number, leave it out. Keep each number attached to exactly what the facts measure (a wheel's diameter is not the temple's height).
+- How something was built, moved or used: if the facts give competing theories, say "one theory is" or "the leading theory"; never present one method as certain unless the facts do.
 - Wars, disasters, crimes or deaths: stay factual and educational; state tolls plainly, no graphic or gory detail.
 - BANNED vague filler: "some claim", "some say", "many believe", "others speculate", "rumored", "it is said", "remains a mystery", "shrouded in mystery", "closely guarded secret", "secrets revealed", "you won't believe". State facts plainly. Never speculate, never invent.
 - The last scene lands the payoff and ends with a line that echoes the hook, so the video loops seamlessly on replay. No "follow"/"subscribe" lines (an on-screen call to action is added automatically).

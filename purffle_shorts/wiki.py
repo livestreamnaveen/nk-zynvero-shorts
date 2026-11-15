@@ -33,13 +33,43 @@ def lookup(query: str, max_chars: int = 6000) -> tuple[str, str]:
         if len(v) < 4 or v.lower() in seen:
             continue
         seen.add(v.lower())
-        txt, url = _lookup(v, max_chars)
+        txt, url = _lookup(v, max_chars, focus=q)
         if txt:
             return txt, url
     return "", ""
 
 
-def _lookup(query: str, max_chars: int = 3500) -> tuple[str, str]:
+_STOP = {"the", "and", "with", "from", "that", "this", "were", "was", "how", "why", "what", "who", "its", "their",
+         "into", "without", "ancient", "mystery", "secret", "hidden"}
+
+
+def _focus_extract(text: str, focus: str, max_chars: int) -> str:
+    """Long article: the intro plus the paragraphs that match the video's angle (e.g. 'blocks fitted without mortar'
+    -> the Construction section), instead of just the first max_chars (usually history), so the facts the script
+    needs are actually in the notes the fact-checkers use."""
+    if len(text) <= max_chars:
+        return text
+    paras = [p.strip() for p in text.split("\n") if p.strip()]
+    keys = {w for w in re.findall(r"[a-z]{4,}", (focus or "").lower())} - _STOP
+    intro, rest = [], []
+    for k, p in enumerate(paras):
+        (intro if k < 3 and sum(len(x) for x in intro) < max_chars * 0.3 else rest).append(p)
+    def score(p: str) -> float:
+        low = p.lower()
+        hits = sum(1 for w in keys if w in low)
+        nums = len(re.findall(r"\d", p)) / 40  # paragraphs with measurements and dates are worth more
+        return hits * 3 + min(nums, 2) + (0 if not p.startswith("=") else -1)
+    budget = max_chars - sum(len(p) + 1 for p in intro)
+    chosen = []
+    for k in sorted(range(len(rest)), key=lambda k: -score(rest[k])):
+        if score(rest[k]) <= 0 or len(rest[k]) + 1 > budget:
+            continue
+        chosen.append(k)
+        budget -= len(rest[k]) + 1
+    return "\n".join(intro + [rest[k] for k in sorted(chosen)])
+
+
+def _lookup(query: str, max_chars: int = 3500, focus: str = "") -> tuple[str, str]:
     """Best-matching English Wikipedia article for `query` -> (plain-text extract, article URL)."""
     q = re.sub(r"[#|\"]", " ", query or "").strip()[:200]
     if not q:
@@ -65,7 +95,7 @@ def _lookup(query: str, max_chars: int = 3500) -> tuple[str, str]:
             return "", ""
         url = "https://en.wikipedia.org/wiki/" + title.replace(" ", "_")
         log.info("Wikipedia: %s (%d chars)", title, len(text))
-        return f"- Wikipedia, {title}: {text[:max_chars]}", url
+        return f"- Wikipedia, {title}: {_focus_extract(text, focus or query, max_chars)[:max_chars]}", url
     except Exception as e:
         log.warning("Wikipedia lookup failed (%s)", type(e).__name__)
         return "", ""

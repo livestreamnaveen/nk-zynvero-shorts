@@ -160,6 +160,7 @@ class Studio:
         self.s = settings
         self.history = History(settings.data_path / "history.db")
         self._llm: LLM | None = None
+        self._reviewer: LLM | None = None
 
     @property
     def llm(self) -> LLM | None:
@@ -171,6 +172,26 @@ class Studio:
                      f" (fallbacks: {', '.join(str(p) for p in self._llm.providers[1:])})"
                      if len(self._llm.providers) > 1 else "")
         return self._llm
+
+    @property
+    def reviewer(self) -> LLM | None:
+        """REVIEW_LLM (e.g. gemini:gemini-3.8-flash): a DIFFERENT model does the final editor review, so the writer
+        never approves its own mistakes. Falls back to the normal chain if that model is busy or not set up."""
+        spec = (os.getenv("REVIEW_LLM") or "").strip()
+        if not spec or self.llm is None:
+            return self.llm
+        if self._reviewer is None:
+            prov, _, model = spec.partition(":")
+            from .llm import resolve_provider_name
+            main = [f"{resolve_provider_name(self.s)}:{self.s.llm_model}".rstrip(":")]
+            try:
+                self._reviewer = LLM(self.s.with_overrides(llm_provider=prov, llm_model=model,
+                                                           llm_fallbacks=main + list(self.s.llm_fallbacks)))
+                log.info("Editor review model: %s", self._reviewer.label)
+            except Exception as e:
+                log.warning("REVIEW_LLM %s not usable (%s); the writer model reviews", spec, str(e)[:100])
+                self._reviewer = self.llm
+        return self._reviewer
 
     # ------------------------------------------------------------------ voice with fallbacks
     def _speak(self, text: str, work: Path) -> tts.Speech:
@@ -316,6 +337,7 @@ class Studio:
 
             script.hashtags = arrange_hashtags(script.hashtags, pick.subject, pick.source)
 
+            approved_title = script.title  # the title the editor review approved
             # hook check: flat statement titles ("Nintendo's 1889 Kyoto Card Shop") get far fewer views than a
             # question or a named mystery ("What Really Buried 700,000 Atari Cartridges?") - rewrite them once
             base = pick.subject
@@ -368,6 +390,21 @@ class Studio:
                         script.title = nt
                 except Exception as e:
                     log.warning("Title variety skipped: %s", str(e)[:120])
+
+            # a rewritten title was never fact-checked ("Sutton Hoo: Gold Helmet Found?" - the helmet is iron):
+            # check it against the notes and keep the approved title if the editor flags it
+            if script.title != approved_title and self.llm and ctx.strip() and not script_file:
+                try:
+                    from . import verify
+                    flags = [f for f in verify.judge(self.reviewer, pick.subject, [], script.title, "", ctx)
+                             if f[0].upper().startswith("TITLE")]
+                    if flags:
+                        log.info("New title '%s' not supported (%s); keeping '%s'", script.title, flags[0][1][:100],
+                                 approved_title)
+                        script.title = approved_title
+                except Exception as e:
+                    log.warning("Title check skipped (%s); keeping the approved title", str(e)[:100])
+                    script.title = approved_title
 
             # series: numbered title, series call-to-action, playlist; two-parters queue tomorrow's part 2
             if script_file:
@@ -618,10 +655,12 @@ class Studio:
         (only if it is not the hook and enough lines remain); a flagged title/description -> the video is skipped."""
         lines = [sc.narration for sc in script.scenes]
         try:
-            flags = verify.judge(self.llm, f"{script.topic} ({subject})", lines, script.title, script.description, ctx)
+            self.reviewer.fallback_used = False
+            flags = verify.judge(self.reviewer, f"{script.topic} ({subject})", lines, script.title, script.description,
+                                 ctx)
         except Exception as e:
             raise RuntimeError(f"Editor review failed ({e}); video skipped to keep accuracy")
-        if self.llm.fallback_used:
+        if self.reviewer.fallback_used:
             raise RuntimeError("Editor review used the backup model; video skipped to keep accuracy")
         if not flags:
             log.info("Editor review: approved")

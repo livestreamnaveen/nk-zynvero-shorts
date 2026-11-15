@@ -79,6 +79,7 @@ jobs:
       # never fact-checks (videos it would check are skipped to keep accuracy).
       LLM_FALLBACKS: gemini:gemini-3.8-flash,groq:qwen/qwen3.8-27b,gemini:gemini-2.5-flash,groq:openai/gpt-oss-20b
       LLM_TRUSTED: openai/gpt-oss-120b,qwen/qwen3.8-27b,gemini-3.8-flash,gemini-2.5-flash
+      REVIEW_LLM: gemini:gemini-3.8-flash   # a DIFFERENT model does the final fact review (writer = Groq gpt-oss)
       TTS_VOICE: en-US-AndrewMultilingualNeural   # voice used by the best-performing videos (Sep 26-28)
       # Content mix = the channel's series/pillars (see purffle_shorts/series.py). Edit here on github.com.
       NICHES: "mysteries of ancient Indian temples,hidden secrets and lesser-known details in Indian mythology,legendary weapons and astras in Indian mythology,lost cities and ancient ruins of India,unsolved archaeological mysteries of ancient India,mysterious natural wonders and unusual places in India,forgotten gaming history and scandals,lost and cancelled video games,hidden secrets in famous video games"

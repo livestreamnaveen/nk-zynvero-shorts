@@ -119,6 +119,53 @@ def trending_candidates(s: Settings) -> str:
     return "\n".join(out)
 
 
+_ERA_GENERIC = {"ancient", "early", "empire", "age", "the", "and", "medieval", "classical", "old", "today", "modern",
+                "period", "dynasty", "kingdom", "civilization", "civilisation", "era", "times"}
+
+
+_ERA_ALIAS = {"roman": "rome", "rome": "roman", "greek": "greece", "greece": "greek", "egyptian": "egypt",
+              "egypt": "egyptian", "chinese": "china", "china": "chinese", "indian": "india", "india": "indian",
+              "persian": "persia", "persia": "persian", "mesopotamian": "mesopotamia", "mesopotamia": "sumer",
+              "sumerian": "sumer", "viking": "norse", "japanese": "japan", "japan": "japanese", "aztec": "mexica",
+              "harappan": "indus", "indus": "harappa", "inca": "inca", "maya": "mayan", "mayan": "maya"}
+
+
+def _era_in(era_w: set, text: str) -> bool:
+    return any(w in text or (_ERA_ALIAS.get(w) or "\0") in text for w in era_w)
+
+
+def documented_chapters(chapters: list[dict], notes: str) -> list[dict]:
+    """Drop middle chapters whose era/place + method pairing no source supports ("Indus Valley: Oil Pulling" - oil
+    pulling is from Ayurvedic texts, not the Indus Valley). The method's own Wikipedia article or the shared notes
+    must mention the era/place near the method. The opening and final chapters always stay; at least 6 remain."""
+    from purffle_shorts.pipeline import _on_subject
+    keep, dropped = [], []
+    low_notes = notes.lower()
+    for k, ch in enumerate(chapters):
+        head = str(ch.get("heading", ""))
+        era, _, tech = head.partition(":")
+        era_w = {w for w in re.findall(r"[a-z]{4,}", era.lower())} - _ERA_GENERIC
+        tech_w = {w for w in re.findall(r"[a-z]{4,}", tech.lower())} - _ERA_GENERIC
+        if k in (0, len(chapters) - 1) or not era_w or not tech_w:
+            keep.append(ch)
+            continue
+        ok = False
+        txt, url = wiki.lookup(tech.strip(), max_chars=6000)
+        if txt and _on_subject(url, tech, ch.get("focus", "")) and _era_in(era_w, txt.lower()):
+            ok = True
+        if not ok:  # the shared notes: the era within ~400 characters of the method
+            for m in re.finditer("|".join(map(re.escape, tech_w)), low_notes):
+                win = low_notes[max(0, m.start() - 400): m.end() + 400]
+                if _era_in(era_w, win):
+                    ok = True
+                    break
+        (keep if ok else dropped).append(ch)
+    if dropped and len(keep) >= 6:
+        log.info("Story plan: dropped undocumented chapters: %s", "; ".join(c["heading"] for c in dropped))
+        return keep
+    return chapters
+
+
 def plan_story(llm: LLM, s: Settings, topic: str, done: list[str]) -> dict:
     """Illustrated survival-timeline video: research several Wikipedia articles, then plan time-stamped chapters."""
     research = websearch.search(topic, s)
@@ -133,9 +180,11 @@ Research notes:
 Already made (do not repeat): {"; ".join(done) or "none"}
 
 Plan an {CHAPTERS}-chapter illustrated YouTube story that answers this question by letting the VIEWER live it
-("You..."), moving through different eras and places in time order (e.g. Stone Age, Mesopotamia, Egypt, the Indus
-Valley, Greece and Rome, ancient and medieval India, China, the Middle Ages). Each chapter = one era/place + one real
-method people used + the documented facts behind it (how it worked, what it was made of, how well it worked). The last
+("You..."), moving through different eras and places in time order. Use ONLY era/place + method pairs that the
+research notes document (e.g. the notes say Romans made garum -> "Roman Empire: Fermented Garum"). Never assign a method
+to a civilization the notes do not connect it to, and do not fill a slot just to cover a region: fewer chapters (6-10)
+is better than an invented one. Each chapter = one documented era/place + its real method + the documented facts behind
+it (how it worked, what it was made of, how well it worked). The last
 chapter comes back to today: what we still use from these ideas and what historians still don't know.
 Return JSON:
 {{"topic": "short topic name",
@@ -147,7 +196,7 @@ Return JSON:
   "tags": ["12-15 search keywords"],
   "category": "education",
   "wiki_articles": ["4-6 exact English Wikipedia article titles that document this topic"],
-  "chapters": [{CHAPTERS} x {{"heading": "era/place + short title, max 40 characters, e.g. 'Ancient Egypt: Shadow Clocks'",
+  "chapters": [6 to {CHAPTERS} x {{"heading": "era/place + short title, max 40 characters, e.g. 'Ancient Egypt: Shadow Clocks'",
                  "focus": "the problem/experience and the real facts it covers, one sentence",
                  "research": "a web search query to research this chapter's facts"}}]}}"""
     plan = llm.complete_json("You plan factual, illustrated history story videos. Reply with a single JSON object.", user, {})
@@ -171,6 +220,7 @@ Return JSON:
     log.info("Story research: %d Wikipedia articles, %d characters", len(extra) + bool(seed[0]), len(plan["notes"]))
     if len(plan["notes"]) < 2000:
         raise RuntimeError("Not enough documented research for this story topic")
+    plan["chapters"] = documented_chapters(plan["chapters"], plan["notes"])
     return plan
 
 
