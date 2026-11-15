@@ -141,6 +141,7 @@ Return JSON:
 {{"topic": "short topic name",
   "title": "the question itself, max 70 characters, e.g. 'How Did Ancient People Tell the Time Without Clocks?', honest, no hashtags",
   "hook_text": "max 6 words for the opening screen",
+  "thumb_text": "the thumbnail hook: 2-4 BIG words, max 22 characters, a curiosity gap that is NOT the title, e.g. 'NO FRIDGE?', 'PAIN BEFORE PILLS', 'MELT OR SAVE?'",
   "description": "3 sentences about what viewers will experience and learn, then one question inviting comments. No hashtags.",
   "hashtags": ["3 relevant hashtags"],
   "tags": ["12-15 search keywords"],
@@ -216,6 +217,7 @@ Return JSON:
   "why_trending": "one sentence",
   "title": "max 70 characters, names the subject and opens a curiosity gap, honest, no hashtags, no quotes",
   "hook_text": "max 6 words shown on screen at the start",
+  "thumb_text": "the thumbnail hook: 2-4 BIG words, max 22 characters, a curiosity gap that is NOT the title, e.g. 'GOLD FOR A SAVE?', '1 PIXEL WRONG'",
   "description": "3 sentences about what viewers will learn, then one question inviting comments. No hashtags.",
   "hashtags": ["3 relevant hashtags"],
   "tags": ["12-15 search keywords"],
@@ -366,7 +368,19 @@ def clean_frame(folder: Path, video: Path, dest: Path) -> Path:
     return dest
 
 
-def make_thumbnail(video: Path, title: str, s: Settings, dest: Path) -> Path | None:
+def thumb_words(plan: dict, title: str) -> str:
+    """2-4 big words for the thumbnail: the planner's thumb_text, else the hook text, else the title's key words."""
+    for cand in (plan.get("thumb_text"), plan.get("hook_text")):
+        t = re.sub(r"[#\"“”]", "", str(cand or "")).strip()
+        if t and len(t.split()) <= 4 and len(t) <= 24:
+            return t
+    words = [w for w in re.findall(r"[A-Za-z0-9'’-]+", title)
+             if w.lower() not in {"how", "did", "do", "does", "the", "a", "an", "of", "to", "before", "they", "had",
+                                  "people", "ancient", "why", "what", "was", "were", "with", "without", "from", "keep"}]
+    return " ".join(words[:3]) + "?"
+
+
+def make_thumbnail(video: Path, title: str, s: Settings, dest: Path, text: str = "") -> Path | None:
     try:
         from PIL import Image, ImageDraw, ImageFilter
         from PIL import ImageOps
@@ -374,29 +388,32 @@ def make_thumbnail(video: Path, title: str, s: Settings, dest: Path) -> Path | N
         frame = clean_frame(dest.parent, video, dest.with_suffix(".frame.jpg"))
         im = ImageOps.fit(Image.open(frame).convert("RGB"), (1280, 720))
         shade = Image.new("RGBA", im.size, (0, 0, 0, 0))
-        ImageDraw.Draw(shade).rectangle([0, 360, 1280, 720], fill=(0, 0, 0, 150))
-        im = Image.alpha_composite(im.convert("RGBA"), shade.filter(ImageFilter.GaussianBlur(30)))
+        ImageDraw.Draw(shade).rectangle([0, 0, 760, 720], fill=(0, 0, 0, 120))  # darken only behind the words
+        im = Image.alpha_composite(im.convert("RGBA"), shade.filter(ImageFilter.GaussianBlur(60)))
+        from PIL import ImageEnhance
+        im = ImageEnhance.Contrast(ImageEnhance.Color(im.convert("RGB")).enhance(1.25)).enhance(1.12).convert("RGBA")
         font_path, _ = resolve_font(s)
-        words, lines, size = title.upper().split(), [], 96
-        while size > 48:
+        # 2-4 huge words read on a phone; a whole title in small letters does not (0.3% click-through)
+        words, lines, size = (text or title).upper().split(), [], 190
+        while size > 90:
             font = load_font(str(font_path) if font_path else None, size)
             lines, cur = [], ""
             for w in words:
                 test = f"{cur} {w}".strip()
-                if font.getlength(test) <= 1180:
+                if font.getlength(test) <= 720:
                     cur = test
                 else:
                     lines.append(cur); cur = w
             lines.append(cur)
-            if len(lines) <= 3:
+            if len(lines) <= 3 and all(font.getlength(l) <= 720 for l in lines):
                 break
-            size -= 8
+            size -= 10
         d = ImageDraw.Draw(im)
-        y = 690 - len(lines) * int(size * 1.1)
+        y = (720 - len(lines) * int(size * 1.05)) // 2
         for k, line in enumerate(lines):
             color = (255, 214, 0) if k == len(lines) - 1 else (255, 255, 255)
-            d.text((50, y), line, font=font, fill=color, stroke_width=6, stroke_fill=(0, 0, 0))
-            y += int(size * 1.1)
+            d.text((44, y), line, font=font, fill=color, stroke_width=10, stroke_fill=(0, 0, 0))
+            y += int(size * 1.05)
         im.convert("RGB").save(dest, quality=90)
         return dest
     except Exception as e:
@@ -521,7 +538,7 @@ def main() -> int:
     folder = Path(res.folder)
     video = folder / "video.mp4"
     Path(res.video).rename(video)
-    thumb = make_thumbnail(video, title, s, folder / "thumbnail.jpg")
+    thumb = make_thumbnail(video, title, s, folder / "thumbnail.jpg", thumb_words(plan, title))
     import shutil
     shutil.rmtree(folder / "work", ignore_errors=True)
     studio.history.update_video(res.record_id, title=title, description=description, style="long", series="weekly",

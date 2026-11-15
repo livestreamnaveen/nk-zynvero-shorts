@@ -7,8 +7,7 @@ on:
     # Sunday morning (IST), after that morning's Shorts; publishes at 18:00 IST. Checked 3 times in case GitHub
     # skips a scheduled run; later ones exit in ~15 s once the video is made.
     - cron: "7 2 * * 0"    # Sunday 07:37 IST
-    # Thursday too (Oct 2026): long videos turn viewers into subscribers - 2 a week, both from proven hit Shorts
-    - cron: "7 2 * * 4"    # Thursday 07:37 IST
+    # Thursday run removed (Nov 2026): one stronger video a week; saves ~350 GitHub minutes a month
   workflow_dispatch:
     inputs:
       topic:
