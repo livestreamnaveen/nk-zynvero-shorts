@@ -1,6 +1,7 @@
 name: NK_Zynvero first comments
 
-# Posts the channel's own first comment (the video's question) on Shorts that went public today.
+# Posts the channel's own first comment (the video's question) on Shorts that went public today,
+# then replies to new viewer comments (deploy/reply_comments.py; insults and spam are left for you).
 # Runs twice a day: 09:17 IST (06:00 and 08:30 Shorts) and 21:40 IST (17:30, 19:30 and 21:30 Shorts).
 # About 1 minute of GitHub Actions time per day.
 on:
@@ -44,6 +45,12 @@ jobs:
           printf '%s' "$YT_CLIENT_SECRETS" > credentials.json
       - name: Post first comments
         run: python deploy/post_comments.py
+      - name: Reply to viewers' comments
+        env:
+          AUTO_REPLY: "true"      # "false" turns automatic replies off
+          REPLY_MAX: "8"          # max replies per run (50 quota units each)
+          REPLY_DRY_RUN: "false"  # "true" = only list the drafted replies in the run summary
+        run: python deploy/reply_comments.py
       - name: Clean up keys
         if: always()
         run: rm -f .env token.json credentials.json
