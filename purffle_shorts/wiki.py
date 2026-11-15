@@ -11,7 +11,8 @@ API = "https://en.wikipedia.org/w/api.php"
 GENERIC = {"lost", "city", "cities", "ancient", "india", "indian", "hidden", "temple", "temples", "mystery", "mysteries",
            "secret", "secrets", "history", "world", "story", "legend", "legends", "year", "years", "old", "what",
            "why", "how", "revealed", "unearthed", "truth", "about", "game", "games", "video", "gaming", "facts",
-           "old", "beneath", "inside", "real", "from", "with", "that", "this", "part"}
+           "old", "beneath", "inside", "real", "from", "with", "that", "this", "part", "treasure", "treasures",
+           "crown", "jewel", "jewels", "gold", "golden", "rumored", "stolen", "never", "found", "great", "giant"}
 
 
 def lookup(query: str, max_chars: int = 6000) -> tuple[str, str]:
@@ -81,8 +82,16 @@ def _lookup(query: str, max_chars: int = 3500, focus: str = "") -> tuple[str, st
         # only accept an article about the SPECIFIC subject: its title must share a distinctive word with the
         # query (generic words like "lost", "city", "ancient", "India" don't count)
         want = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", q)} - GENERIC
-        title = next((h["title"] for h in hits
-                      if {w.lower() for w in re.findall(r"[A-Za-z]{4,}", h["title"])} & want), "")
+        def _score(t: str) -> int:  # shared words + close spellings; the best-matching result wins
+            import difflib
+            tw = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", t)} - GENERIC
+            return sum(1 for b in want if b in tw or (len(b) >= 6 and any(
+                len(a) >= 6 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.75 for a in tw)))
+        lead = next((w.lower() for w in re.findall(r"[A-Za-z]{4,}", q) if w.lower() in want), "")
+        scored = [(_score(h["title"]) + (0.5 if lead and lead in h["title"].lower() else 0), -k, h["title"])
+                  for k, h in enumerate(hits)]  # tie: the subject named first in the topic wins
+        best = max(scored) if scored else (0, 0, "")
+        title = best[2] if best[0] > 0 else ""
         if not title:
             log.info("Wikipedia: no article specific to %r", q[:60])
             return "", ""

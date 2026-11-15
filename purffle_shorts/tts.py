@@ -79,23 +79,54 @@ def _edge(text: str, out: Path, settings: Settings) -> tuple[Path, list[Word], s
     voice = _pick_voice(settings, EDGE_VOICES.get(settings.language, EDGE_VOICES["en"]))
     path = out / "voice.mp3"
 
-    def _do():
+    def _do(part: str, dest: Path) -> list[Word]:
         words: list[Word] = []
-        comm = edge_tts.Communicate(text, voice, rate=settings.tts_rate, boundary="WordBoundary",
-                                    receive_timeout=60)
-        with open(path, "wb") as f:
+        # short timeouts: when Edge hangs (it did for whole runs on Nov 14-15) a quick retry beats a 75-800 s wait
+        comm = edge_tts.Communicate(part, voice, rate=settings.tts_rate, boundary="WordBoundary",
+                                    connect_timeout=10, receive_timeout=25)
+        with open(dest, "wb") as f:
             for chunk in comm.stream_sync():
                 if chunk["type"] == "audio":
                     f.write(chunk["data"])
                 elif chunk["type"] == "WordBoundary":
                     start = chunk["offset"] / 1e7
                     words.append(Word(chunk["text"], start, start + chunk["duration"] / 1e7))
-        if path.stat().st_size == 0:
+        if dest.stat().st_size == 0:
             raise RuntimeError("edge-tts returned no audio")
         return words
 
-    words = with_retries(_do, attempts=3, label=f"edge-tts {voice}")
+    parts = _chunks(text, int(os.getenv("EDGE_CHUNK_WORDS") or 220))
+    if len(parts) == 1:
+        words = with_retries(lambda: _do(text, path), attempts=3, label=f"edge-tts {voice}")
+        return path, words, voice
+    # long narration (weekly video): voice it in ~220-word pieces, each retried on its own, then join them
+    files, words, offset = [], [], 0.0
+    for k, part in enumerate(parts):
+        dest = out / f"voice_part{k:02d}.mp3"
+        pw = with_retries(lambda: _do(part, dest), attempts=4, label=f"edge-tts {voice} part {k + 1}/{len(parts)}")
+        words += [Word(w.text, w.start + offset, w.end + offset) for w in pw]
+        offset += ffmpeg.duration(dest)
+        files.append(dest)
+    lst = out / "voice_parts.txt"
+    lst.write_text("".join(f"file '{f.name}'\n" for f in files))
+    subprocess.run([ffmpeg.ffmpeg_bin(), "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0",
+                    "-i", str(lst), "-c", "copy", str(path)], check=True, cwd=str(out))
+    log.info("Edge voice: %d parts joined (%.0fs)", len(parts), offset)
     return path, words, voice
+
+
+def _chunks(text: str, max_words: int) -> list[str]:
+    """Split at sentence ends into pieces of at most ~max_words words."""
+    sents = re.split(r"(?<=[.!?])\s+", text.strip())
+    out, cur = [], []
+    for st in sents:
+        if cur and len(" ".join(cur + [st]).split()) > max_words:
+            out.append(" ".join(cur))
+            cur = []
+        cur.append(st)
+    if cur:
+        out.append(" ".join(cur))
+    return out or [text]
 
 
 def _openai(text: str, out: Path, settings: Settings) -> tuple[Path, list[Word], str]:
@@ -356,19 +387,43 @@ def synthesize(text: str, out_dir: Path, settings: Settings) -> Speech:
         if not aligned and engine == "gemini":  # never publish captions that drift from the voice
             raise RuntimeError("Gemini voice: caption alignment failed; using the Edge voice instead")
         if aligned and engine == "gemini":  # the voice must say the script and nothing else (no read-out prompt)
-            norm = lambda s: re.sub(r"[^a-z0-9 ]", "", s.lower())
-            said = [norm(w.text) for w in aligned if norm(w.text)]
-            want = norm(" ".join(tokens)).split()
+            said = _said_words(" ".join(w.text for w in aligned))
+            want = _said_words(" ".join(tokens))
             script = set(want)
-            extra = [w for w in said if w not in script]
-            if len(said) > len(want) * 1.15 + 3 or len(extra) > max(4, len(said) * 0.2):
-                raise RuntimeError(f"Gemini voice said words that are not in the script ({' '.join(extra[:8])}); "
+            run, longest, worst = 0, 0, []
+            for k, w in enumerate(said):  # a read-out prompt is a long RUN of words the script doesn't have;
+                run = run + 1 if w not in script else 0  # single mishearings ('yamas', '5 949') are not
+                if run > longest:
+                    longest, worst = run, said[k - run + 1:k + 1]
+            if len(said) > len(want) * 1.3 + 5 or longest >= 6:
+                raise RuntimeError(f"Gemini voice said words that are not in the script ({' '.join(worst[:8])}); "
                                    "using the Edge voice instead")
         words = transfer_timings(tokens, aligned, dur) if aligned else estimate_timings(tokens, dur)
     if words and timing in ("native", "aligned"):
         audio, words, dur = add_pauses(audio, words, dur)
     log.info("Voice: %s/%s, %.1fs, %d words (%s timing)", engine, voice, dur, len(words), timing)
     return Speech(audio=audio, words=words, duration=dur, engine=engine, voice=voice, timing=timing)
+
+
+_SPELL = {"metres": "meters", "metre": "meter", "kilometres": "kilometers", "kilometre": "kilometer",
+          "centimetres": "centimeters", "tonnes": "tons", "tonne": "ton", "colour": "color", "centre": "center"}
+
+
+def _said_words(text: str) -> list[str]:
+    """Words for comparing a transcript with the script: digit groups joined ('5,949' / '5 949' -> '5949'),
+    British/American spellings unified, punctuation dropped."""
+    t = re.sub(r"(?<=\d)[,\s](?=\d{3}\b)", "", text.lower())
+    t = re.sub(r"[^a-z0-9 ]", " ", t)
+    return [_SPELL.get(w, w) for w in t.split()]
+
+
+def tempo(audio: Path, words: list[Word], dur: float, factor: float) -> tuple[Path, list[Word], float]:
+    """Speed the voice up slightly (factor <= 1.06 is inaudible) instead of skipping a Short that is a second too
+    long. Word timings are scaled to match."""
+    out = audio.with_name("voice_tempo.wav")
+    subprocess.run([ffmpeg.ffmpeg_bin(), "-hide_banner", "-loglevel", "error", "-y", "-i", str(audio),
+                    "-filter:a", f"atempo={factor:.4f}", "-ar", "24000", "-ac", "1", str(out)], check=True)
+    return out, [Word(w.text, w.start / factor, w.end / factor) for w in words], ffmpeg.duration(out)
 
 
 def add_pauses(audio: Path, words: list[Word], dur: float) -> tuple[Path, list[Word], float]:

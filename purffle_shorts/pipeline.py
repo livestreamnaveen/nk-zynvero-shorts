@@ -497,6 +497,17 @@ class Studio:
                         total = round(speech.duration + END_PAD, 3)
                 except Exception as e:
                     log.warning("Could not shorten the script: %s", str(e)[:120])
+            if s.quality_check and s.height > s.width and max_short < total <= max_short + 2.5:
+                # a second or two over: speed the voice up by at most ~6% (inaudible) instead of losing the video
+                from . import tts as _tts
+                factor = total / (max_short - 0.3)
+                try:
+                    speech.audio, speech.words, speech.duration = _tts.tempo(speech.audio, speech.words,
+                                                                             speech.duration, factor)
+                    log.info("Voiceover was %.1fs; sped up x%.3f to fit the %.0fs limit", total, factor, max_short)
+                    total = round(speech.duration + END_PAD, 3)
+                except Exception as e:
+                    log.warning("Could not speed up the voice: %s", str(e)[:120])
             if s.quality_check and s.height > s.width and total > max_short:  # skip BEFORE spending minutes on visuals
                 raise RuntimeError(f"Voiceover is {total:.1f}s, longer than the {max_short:.0f}s limit; video skipped "
                                    "(not uploaded)")

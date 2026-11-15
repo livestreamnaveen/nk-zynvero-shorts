@@ -55,6 +55,11 @@ def norm(s: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", s.split(":")[0]))[:40]
 
 
+# the ending each series' lines need (from DESCRIBE), keyed by series key and by the label the LLM sometimes uses
+ENDINGS = {k: (re.search(r"end the line with \(([^)]+)\)", d) or [None, ""])[1] for k, d in DESCRIBE.items()}
+ENDINGS.update({v: v for v in list(ENDINGS.values()) if v})
+
+
 def _first_name(text: str) -> str:
     head = re.split(r"[:?|,]| - ", re.sub(r"^(?:the|a|an)\s+", "", (text or "").strip(), flags=re.I))[0]
     w = re.findall(r"[a-z0-9]+", head.lower().replace("'s", ""))
@@ -175,6 +180,11 @@ Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
         # the LLM often labels a topic with its line ending ("gaming history") instead of the key ("games"), and
         # the keyword match can file "Roopkund skeletons" under lost instead of places: accept any wanted series
         got = series.pick_series(line, "file")
+        want_key = str(item.get("series") or "").strip().lower()
+        if got not in MIX and want_key in ENDINGS:  # the LLM left off the line ending: add it and classify again
+            fixed = f"{line} ({ENDINGS[want_key]})" if ENDINGS[want_key] else line
+            if series.pick_series(fixed, "file") in MIX:
+                line, got = fixed, series.pick_series(fixed, "file")
         if got not in MIX:
             log.info("Planner: skipped (series %s is not in the mix): %s", got, line)
             continue

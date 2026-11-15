@@ -145,7 +145,9 @@ def documented_chapters(chapters: list[dict], notes: str) -> list[dict]:
         head = str(ch.get("heading", ""))
         era, _, tech = head.partition(":")
         era_w = {w for w in re.findall(r"[a-z]{4,}", era.lower())} - _ERA_GENERIC
-        tech_w = {w for w in re.findall(r"[a-z]{4,}", tech.lower())} - _ERA_GENERIC
+        tech_w = {w for w in re.findall(r"[a-z]{4,}", tech.lower())} - _ERA_GENERIC - {
+            "like", "with", "from", "using", "based", "style", "type", "early", "simple", "water", "features", "system"}
+        tech_w = set(sorted(tech_w, key=len, reverse=True)[:2])  # the method's most distinctive words
         if k in (0, len(chapters) - 1) or not era_w or not tech_w:
             keep.append(ch)
             continue
@@ -153,10 +155,9 @@ def documented_chapters(chapters: list[dict], notes: str) -> list[dict]:
         txt, url = wiki.lookup(tech.strip(), max_chars=6000)
         if txt and _on_subject(url, tech, ch.get("focus", "")) and _era_in(era_w, txt.lower()):
             ok = True
-        if not ok:  # the shared notes: the era within ~400 characters of the method
-            for m in re.finditer("|".join(map(re.escape, tech_w)), low_notes):
-                win = low_notes[max(0, m.start() - 400): m.end() + 400]
-                if _era_in(era_w, win):
+        if not ok:  # the shared notes: the era and the method in the same sentence
+            for sent in re.split(r"(?<=[.!?])\s+|\n", low_notes):
+                if any(w in sent for w in tech_w) and _era_in(era_w, sent):
                     ok = True
                     break
         (keep if ok else dropped).append(ch)
