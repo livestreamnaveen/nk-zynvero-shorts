@@ -172,50 +172,62 @@ sexual content. Every subject must be different from the ones listed below - not
 ALREADY MADE OR PLANNED - every one of these subjects is off-limits, including other angles on them (they are the
 channel's whole history, so propose subjects NOT on this list): {done_names}
 Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
-    try:
-        data = LLM(s).complete_json("You plan topics for a YouTube Shorts channel. Reply with one JSON object only.",
-                                    user, {})
-    except Exception as e:
-        log.error("Topic planning: LLM failed (%s); topics.txt unchanged", e)
-        return 1
     accepted: list[str] = []
     made = recently_made(hist, days=90)  # never plan a subject the channel covered in the last 90 days
     made += [subject_words(m.group(2)) for l in lines for m in [DATED.match(l.strip())] if m and not l.startswith("#")]
     upcoming = [m.group(2) for l in lines for m in [DATED.match(l.strip())] if m and not l.startswith("#")]
-    candidates = []
-    for item in (data or {}).get("topics") or []:
-        line = " ".join(str(item.get("line") or "").split()).strip().strip('"')
-        # the LLM sometimes copies the angle label into the line: "(feat or hidden mechanism that seems impossible)"
-        line = re.sub(r"\s*\((?:feat|something|a scandal|scandal)[^)]*\)", "", line).strip()
-        if len(line) < 15 or len(line) > 200 or ":" not in line or norm(line) in seen:
-            continue
-        # the LLM often labels a topic with its line ending ("gaming history") instead of the key ("games"), and
-        # the keyword match can file "Roopkund skeletons" under lost instead of places: accept any wanted series
-        got = series.pick_series(line, "file")
-        want_key = str(item.get("series") or "").strip().lower()
-        if got not in MIX and want_key in ENDINGS:  # the LLM left off the line ending: add it and classify again
-            fixed = f"{line} ({ENDINGS[want_key]})" if ENDINGS[want_key] else line
-            if series.pick_series(fixed, "file") in MIX:
-                line, got = fixed, series.pick_series(fixed, "file")
-        if got not in MIX:
-            log.info("Planner: skipped (series %s is not in the mix): %s", got, line)
-            continue
-        if is_repeat(line, made) or same_name(line, upcoming + accepted):
-            log.info("Planner: skipped (subject already covered or planned): %s", line)
-            continue
-        text, url = wiki.lookup(line)
-        if not text:
-            log.info("Planner: skipped (no Wikipedia article): %s", line)
-            continue
-        readers = wiki.daily_readers(url)
-        if 0 <= readers < int(os.getenv("FAME_MIN") or 90):
-            log.info("Planner: skipped (only %d Wikipedia readers/day): %s", readers, line)
-            continue
-        seen.add(norm(line))
-        accepted.append(line)
-        candidates.append((line, text))
-        made.append(subject_words(line))
-    accepted = check_hooks(s, candidates) if candidates else accepted
+    target = sum(MIX.values())
+    rounds = int(os.getenv("PLAN_ROUNDS") or 1)  # the weekly topics job asks up to 3 times until a week is planned
+    llm = LLM(s)
+    for rnd in range(rounds):
+        ask = user if rnd == 0 else user + (
+            "\n\nAlso off-limits (already accepted in this batch): " + "; ".join(accepted) +
+            f"\nMost of your earlier ideas were already made. Propose {target} DIFFERENT, lesser-covered but famous "
+            "subjects (each with a well-read Wikipedia article).")
+        try:
+            data = llm.complete_json("You plan topics for a YouTube Shorts channel. Reply with one JSON object only.",
+                                     ask, {})
+        except Exception as e:
+            log.error("Topic planning: LLM failed (%s)", e)
+            break
+        candidates = []
+        for item in (data or {}).get("topics") or []:
+            line = " ".join(str(item.get("line") or "").split()).strip().strip('"')
+            # the LLM sometimes copies the angle label into the line: "(feat or hidden mechanism that seems impossible)"
+            line = re.sub(r"\s*\((?:feat|something|a scandal|scandal)[^)]*\)", "", line).strip()
+            if len(line) < 15 or len(line) > 200 or ":" not in line or norm(line) in seen:
+                continue
+            # the LLM often labels a topic with its line ending ("gaming history") instead of the key ("games"), and
+            # the keyword match can file "Roopkund skeletons" under lost instead of places: accept any wanted series
+            got = series.pick_series(line, "file")
+            want_key = str(item.get("series") or "").strip().lower()
+            if got not in MIX and want_key in ENDINGS:  # the LLM left off the line ending: add it and classify again
+                fixed = f"{line} ({ENDINGS[want_key]})" if ENDINGS[want_key] else line
+                if series.pick_series(fixed, "file") in MIX:
+                    line, got = fixed, series.pick_series(fixed, "file")
+            if got not in MIX:
+                log.info("Planner: skipped (series %s is not in the mix): %s", got, line)
+                continue
+            if is_repeat(line, made) or same_name(line, upcoming + accepted):
+                log.info("Planner: skipped (subject already covered or planned): %s", line)
+                continue
+            text, url = wiki.lookup(line)
+            if not text:
+                log.info("Planner: skipped (no Wikipedia article): %s", line)
+                continue
+            readers = wiki.daily_readers(url)
+            if 0 <= readers < int(os.getenv("FAME_MIN") or 90):
+                log.info("Planner: skipped (only %d Wikipedia readers/day): %s", readers, line)
+                continue
+            seen.add(norm(line))
+            accepted.append(line)
+            candidates.append((line, text))
+            made.append(subject_words(line))
+        good = check_hooks(s, candidates) if candidates else []
+        accepted = [l for l in accepted if l not in {c[0] for c in candidates} or l in good]
+        log.info("Planner round %d: %d usable topics so far (target %d)", rnd + 1, len(accepted), target)
+        if len(accepted) >= target * 0.8:
+            break
     if len(accepted) < 3:
         log.warning("Topic planning: only %d usable topics; topics.txt unchanged", len(accepted))
         return 1

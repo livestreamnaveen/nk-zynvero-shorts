@@ -1,0 +1,77 @@
+name: NK_Zynvero topic planner
+
+# Keeps about two weeks of Shorts topics planned in topics.txt, so the daily runs never fall back to vague niches.
+# Runs Wednesday and Saturday mornings (IST), right after the free AI limits reset (Groq: 05:30 IST) and before the
+# daily Shorts use them up. Each run tops the list up to PLAN_MIN_DAYS days ahead (about 21 topics per batch) and asks
+# the AI up to PLAN_ROUNDS times if it keeps suggesting repeats. Every topic must be new, have a well-read Wikipedia
+# article and a hook that a second AI confirms against it. About 3 minutes of GitHub Actions time per run.
+on:
+  schedule:
+    - cron: "17 0 * * 3"    # Wednesday 05:47 IST
+    - cron: "17 0 * * 6"    # Saturday 05:47 IST
+  workflow_dispatch:
+
+concurrency:
+  group: autopilot          # never at the same time as the Shorts run (both save topics.txt)
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Kolkata
+      PYTHONUNBUFFERED: "1"
+      PLAN_MIN_DAYS: "14"     # top up whenever fewer than 14 days of topics are left
+      PLAN_ROUNDS: "3"        # ask again (excluding repeats) until ~a week of topics is accepted
+      LLM_FALLBACKS: gemini:gemini-3.8-flash,groq:qwen/qwen3.8-27b,gemini:gemini-2.5-flash,groq:openai/gpt-oss-20b
+      LLM_TRUSTED: openai/gpt-oss-120b,qwen/qwen3.8-27b,gemini-3.8-flash,gemini-2.5-flash
+      REVIEW_LLM: gemini:gemini-2.5-flash   # checks every new hook against its Wikipedia article
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install PurffleShorts
+        run: pip install -q -e .
+      - name: Write keys from GitHub Secrets
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          umask 077
+          printf '%s\n' "$ENV_FILE" > .env
+      - name: Plan topics
+        id: plan
+        run: |
+          python deploy/plan_topics.py 2>&1 | tee plan.log
+          status=${PIPESTATUS[0]}
+          {
+            echo "## Topic planner"
+            grep -E "Planned|Planner round|no new topics needed|usable topics" plan.log || true
+            echo
+            echo '```'
+            git diff -U0 topics.txt | grep '^+@' | sed 's/^+//' || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - name: Save topics to the repo
+        if: always()
+        run: |
+          rm -f .env
+          git config user.name "nk-zynvero-autopilot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add topics.txt
+          if git diff --cached --quiet; then echo "Nothing to save"; exit 0; fi
+          git commit -q -m "Topic planner $(date '+%Y-%m-%d %H:%M IST')"
+          for i in 1 2 3; do
+            if git pull -q --rebase --autostash && git push -q; then echo "Saved"; exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+          echo "::error::Could not save topics.txt - re-run to retry."
+          exit 1
