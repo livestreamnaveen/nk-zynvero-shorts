@@ -82,16 +82,34 @@ def _lookup(query: str, max_chars: int = 3500, focus: str = "") -> tuple[str, st
         # only accept an article about the SPECIFIC subject: its title must share a distinctive word with the
         # query (generic words like "lost", "city", "ancient", "India" don't count)
         want = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", q)} - GENERIC
-        def _score(t: str) -> int:  # shared words + close spellings; the best-matching result wins
+        def _match(t: str) -> tuple[int, int]:  # (title words matched, title words) incl. close spellings
             import difflib
-            tw = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", t)} - GENERIC
-            return sum(1 for b in want if b in tw or (len(b) >= 6 and any(
-                len(a) >= 6 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.75 for a in tw)))
+            tw = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", re.split(r"[,(]", t)[0])} - GENERIC
+            hit = sum(1 for a in tw if a in want or (len(a) >= 6 and any(
+                len(b) >= 6 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.75 for b in want)))
+            return hit, max(1, len(tw))
         lead = next((w.lower() for w in re.findall(r"[A-Za-z]{4,}", q) if w.lower() in want), "")
-        scored = [(_score(h["title"]) + (0.5 if lead and lead in h["title"].lower() else 0), -k, h["title"])
-                  for k, h in enumerate(hits)]  # tie: the subject named first in the topic wins
-        best = max(scored) if scored else (0, 0, "")
-        title = best[2] if best[0] > 0 else ""
+
+        def _has_lead(t: str) -> bool:  # the subject named first, allowing spelling variants (Vittala ~ Vitthala)
+            import difflib
+            return bool(lead) and any(a == lead or (len(a) >= 6 and len(lead) >= 6 and
+                                                    difflib.SequenceMatcher(None, a, lead).ratio() >= 0.75)
+                                      for a in re.findall(r"[a-z]{4,}", t.lower()))
+        main = {w.lower() for w in re.findall(r"[A-Za-z]{4,}", re.split(r"[,:]", q)[0])} - GENERIC
+
+        def _main_hit(t: str) -> bool:  # matches the subject itself, not just the place after the comma
+            import difflib
+            return any(a in main or (len(a) >= 6 and any(len(b) >= 6 and difflib.SequenceMatcher(None, a, b).ratio()
+                                                          >= 0.75 for b in main))
+                       for a in {w.lower() for w in re.findall(r"[A-Za-z]{4,}", t)})
+        scored = []
+        for k, h in enumerate(hits):
+            hit, n = _match(h["title"])
+            if hit and hit / n >= 0.5:  # most of the title must match ('Persecution of pagans in the late Roman
+                # Empire' is out); then: matches the subject (not only the place after a comma), the share of the
+                # title matched, the words matched, the subject named first, search rank
+                scored.append((_main_hit(h["title"]), round(hit / n, 2), hit, _has_lead(h["title"]), -k, h["title"]))
+        title = max(scored)[-1] if scored else ""
         if not title:
             log.info("Wikipedia: no article specific to %r", q[:60])
             return "", ""

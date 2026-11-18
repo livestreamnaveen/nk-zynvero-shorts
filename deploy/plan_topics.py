@@ -142,6 +142,17 @@ def main() -> int:
     seen |= {norm(t) for t in titles}
 
     want = "\n".join(f"- {n} x {k}: {DESCRIBE[k]}" for k, n in MIX.items())
+    # compact subject names ('Khajuraho', 'Super Mario Bros.', 'Atari E.T.') so the WHOLE history fits the prompt;
+    # full lines cut at 6,000 characters hid most of it and the LLM kept proposing repeats (0 usable on Nov 15-16)
+    names = []
+    made_topics = [r["topic"] for r in hist._all(
+        "SELECT topic FROM videos WHERE topic IS NOT NULL AND youtube_id IS NOT NULL ORDER BY id DESC LIMIT 300")]
+    for t in made_topics + [m.group(2) for l in lines for m in [DATED.match(l.strip())] if m]:
+        n = re.split(r"[:?|(]| - ", re.sub(r'^Part 2 of "[^"]*":\s*', "", t.replace(" #shorts", "")))[0].strip()
+        n = " ".join(n.split()[:4])
+        if n and n.lower() not in {x.lower() for x in names}:
+            names.append(n)
+    done_names = "; ".join(names)[:9000]
     user = f"""Plan the next week of topics for a YouTube Shorts channel about mysteries (Indian temples, ancient India,
 mysterious places in India, retro gaming history, ancient engineering, lost treasures). Its best Shorts:
 "Ancient Pinhole Camera Inside Hampi Temple", "What DNA Revealed About Roopkund's Skeleton Lake",
@@ -158,7 +169,8 @@ Rules: only well-documented facts (no conspiracy theories, aliens, or claims Wik
 no religion disputes, no living private people, no numbers you are not sure of. NO internet urban legends,
 creepypasta or hoaxes (e.g. Polybius, Ben Drowned), no ghost/haunted stories as the main angle, and no scandals about
 sexual content. Every subject must be different from the ones listed below - not the same subject with a new angle.
-Do NOT repeat any of these subjects: {"; ".join(sorted(seen))[:6000]}
+ALREADY MADE OR PLANNED - every one of these subjects is off-limits, including other angles on them (they are the
+channel's whole history, so propose subjects NOT on this list): {done_names}
 Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
     try:
         data = LLM(s).complete_json("You plan topics for a YouTube Shorts channel. Reply with one JSON object only.",
@@ -204,7 +216,7 @@ Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
         candidates.append((line, text))
         made.append(subject_words(line))
     accepted = check_hooks(s, candidates) if candidates else accepted
-    if len(accepted) < 6:
+    if len(accepted) < 3:
         log.warning("Topic planning: only %d usable topics; topics.txt unchanged", len(accepted))
         return 1
     # interleave so each day mixes series, then date them 3 per day after the last planned day

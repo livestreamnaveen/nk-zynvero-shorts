@@ -303,6 +303,13 @@ def build_provider(name: str, settings: Settings, model: str = "") -> Provider:
     return OpenAICompatible(preset, model, key, base_url)
 
 
+def _daily(msg: str) -> bool:
+    """A daily/quota limit (not a per-minute one): waiting a few seconds will not help."""
+    low = msg.lower()
+    return ("per day" in low or "(tpd)" in low or "(rpd)" in low or "exceeded your current quota" in low
+            or "resource_exhausted" in low or "perday" in low)
+
+
 class LLM:
     """Primary provider + ordered fallbacks. ``complete_json`` returns a parsed dict."""
 
@@ -329,6 +336,7 @@ class LLM:
         # one of them is not a "backup" - the video is still made. Anything else (small models) still counts as backup.
         self.trusted = {m.strip() for m in (os.getenv("LLM_TRUSTED") or "").split(",") if m.strip()}
         self.exhausted: set[str] = set()  # providers that hit their DAILY limit: skipped for the rest of the run
+        self.cooling: dict[str, float] = {}  # provider -> time until which it is skipped (overloaded / timing out)
 
     fallback_used = False  # set when any call had to use a non-trusted fallback model (reset per video)
 
@@ -340,7 +348,7 @@ class LLM:
                       max_tokens: int = 4000) -> dict[str, Any]:
         errors = []
         for p in self.providers:
-            if str(p) in self.exhausted:
+            if str(p) in self.exhausted or self.cooling.get(str(p), 0) > time.time():
                 continue
             def _call(p=p):
                 # Per-minute rate limits (HTTP 429 "try again in 6.84s", e.g. Groq free tier): wait it out and retry
@@ -352,7 +360,7 @@ class LLM:
                         return extract_json(text)
                     except Exception as e:
                         msg = str(e)
-                        if "429" not in msg or "per day" in msg.lower() or "(TPD)" in msg or "(RPD)" in msg:
+                        if "429" not in msg or _daily(msg):
                             raise
                         m = re.search(r"try again in (?:(\d+)m)?([\d.]+)s", msg)
                         wait = min(65.0, (int(m.group(1) or 0) * 60 + float(m.group(2)) if m else 20.0) + 2.0)
@@ -371,9 +379,13 @@ class LLM:
                         self.fallback_used = True
                 return result
             except Exception as e:  # try the next provider
-                if "per day" in str(e).lower() or "(TPD)" in str(e) or "(RPD)" in str(e):
+                if _daily(str(e)):
                     self.exhausted.add(str(p))
                     log.warning("LLM %s reached its free daily limit; using the next model for the rest of this run", p)
+                elif any(k in str(e) for k in ("503", "UNAVAILABLE", "timed out", "Timeout", "overloaded", "500")):
+                    # overloaded / timing out (Gemini on Nov 15-16: 1.5-3 min lost per call): skip it for 10 minutes
+                    self.cooling[str(p)] = time.time() + float(os.getenv("LLM_COOLDOWN") or 600)
+                    log.warning("LLM %s is overloaded; skipping it for %d min", p, int(os.getenv("LLM_COOLDOWN") or 600) // 60)
                 errors.append(f"{p}: {e}")
                 log.warning("LLM %s failed: %s", p, e)
         raise LLMError("All LLM providers failed:\n  " + "\n  ".join(errors))

@@ -67,6 +67,13 @@ def _on_subject(url: str, *texts: str) -> bool:
     return not title or len(title & have) / len(title) > 0.5  # most of the article's name, not one shared word
 
 
+def _short_name(head: str) -> str:
+    """'Pokémon's 'Electric Soldier Porygon' episode' -> 'Pokémon's Electric Soldier': a name a title can use, not the
+    whole topic line (the hook check made 'Pokémon's 'Electric Soldier Porygon' episode: Why?')."""
+    words = re.sub(r"[\"“”‘'](?!s\b)", "", head or "").replace(",", "").split()
+    return " ".join(words[:3])
+
+
 def specific_query(script: Script, niche: str) -> str:
     """The LLM's specific idea to search for. Small models often copy the broad niche into `topic`
     ('Lessons from the Ramayana and Mahabharata'), which returns generic results; the title
@@ -356,7 +363,7 @@ class Studio:
                         "You write YouTube Shorts titles. Reply with a single JSON object and nothing else.",
                         f"Title: {script.title}\nScript: {script.narration[:1500]}\n\nRewrite the title (max 42 characters) as "
                         "a curiosity question or a named mystery about the ONE specific thing in the script, and it MUST name "
-                        f"it ({(head.strip() or script.topic or script.title)[:60]}) in the first words; never use a "
+                        f"it (e.g. {_short_name(head) or script.topic[:40]}) in the first words, in a natural way; never use a "
                         "category or channel label (like 'Lost Video Games' or 'Mysteries of Indian Temples') as the title, like "
                         "\"Who Built This Sahara Fortress?\" or \"Why Doesn't This Iron Pillar Rust?\". Use only facts "
                         "that are in the script, no numbers that are not in it, no clickbait lies, no hashtags. "
