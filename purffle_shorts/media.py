@@ -336,6 +336,19 @@ def _score(item: MediaItem, need: float, landscape: bool = False) -> float:
     return s + random.uniform(0, 1.5)  # a little variety between similar candidates
 
 
+def _too_dark(path) -> bool:
+    """Mean brightness under OPENING_MIN_BRIGHTNESS (0-255, default 85) or very low contrast."""
+    import os
+    try:
+        from PIL import Image, ImageStat
+        im = Image.open(path).convert("L")
+        im.thumbnail((256, 256))
+        st = ImageStat.Stat(im)
+        return st.mean[0] < float(os.getenv("OPENING_MIN_BRIGHTNESS") or 85) or st.stddev[0] < 28
+    except Exception:
+        return False
+
+
 class Visuals:
     def __init__(self, settings: Settings, used_keys: set[str] | None = None):
         self.s = settings
@@ -507,6 +520,10 @@ class Visuals:
                     self._fetch(item, dest_dir, idx)
                 except Exception as e:
                     log.warning("Download failed for %s: %s", item.key, redact(e))
+                    continue
+                if idx == 0 and item.kind == "image" and _too_dark(item.path):
+                    # the first frame decides the swipe: a dim photo (Gandikota, 9% stayed) loses it - try another
+                    log.info("Scene 1: %s photo is too dark for the opening frame; trying another", item.source)
                     continue
                 if item.source.startswith("pexels"):
                     self.credits.add("Pexels")
