@@ -62,20 +62,30 @@ def main() -> int:
         if r["youtube_id"] in views:
             by.setdefault(r["series"], []).append(views[r["youtube_id"]])
     overall = statistics.median([v for vs in by.values() for v in vs]) or 1
+    # Nov 2026: the old 0.5x floor, 1.0x for untested series and "move halfway" flattened everything - gaming had the
+    # best median views but only 4 of 21 slots. Now: a wider 0.25x-3x range, untested series get a small 0.6x
+    # trial share, and the weights move 2/3 of the way to what the views say each week.
     weights = {}
     for k in PILLARS:
         vs = by.get(k, [])
-        weights[k] = round(min(3.0, max(0.5, statistics.median(vs) / overall)), 2) if len(vs) >= 2 else 1.0
+        weights[k] = round(min(3.0, max(0.25, statistics.median(vs) / overall)), 2) if len(vs) >= 2 else 0.6
     old = json.loads((ROOT / "series_weights.json").read_text()) if (ROOT / "series_weights.json").exists() else {}
     merged = dict(old)
-    merged.update({k: round((float(old.get(k, 1.0)) + w) / 2, 2) for k, w in weights.items()})  # move halfway
+    merged.update({k: round(float(old.get(k, 1.0)) / 3 + w * 2 / 3, 2) for k, w in weights.items()})
     (ROOT / "series_weights.json").write_text(json.dumps(dict(sorted(merged.items())), indent=2) + "\n")
-    total = sum(merged[k] for k in PILLARS) or 1
-    mix = {k: max(1, round(SLOTS * merged[k] / total)) for k in PILLARS}
+    # slots grow with the SQUARE of the weight, so the best series clearly lead (views gap -> topic gap); min 1 each
+    sq = {k: merged[k] ** 2 for k in PILLARS}
+    total = sum(sq.values()) or 1
+    mix = {k: max(1, round(SLOTS * sq[k] / total)) for k in PILLARS}
     while sum(mix.values()) > SLOTS:  # trim the largest back to 21
         mix[max(mix, key=mix.get)] -= 1
     while sum(mix.values()) < SLOTS:
         mix[max(PILLARS, key=lambda k: merged[k])] += 1
+    # never let one series take over the feed: at most 9 of 21 (the rest keep the channel varied)
+    while max(mix.values()) > 9:
+        top = max(mix, key=mix.get)
+        mix[top] -= 1
+        mix[sorted((k for k in PILLARS if k != top), key=lambda k: -merged[k])[0]] += 1
     STAMP.write_text(json.dumps({"updated": now.isoformat(timespec="seconds"), "mix": mix,
                                  "median_views": {k: statistics.median(v) for k, v in by.items()}}, indent=2) + "\n")
     log.info("Topic mix tuned from %d Shorts (median views %s): %s", len(recs),
