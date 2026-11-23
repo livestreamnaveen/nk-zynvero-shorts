@@ -102,8 +102,8 @@ jobs:
       YT_DAILY_LIMIT: "4"           # Nov 23: 4 Shorts a day (the weekly long video was removed to pay for it)
       PUBLISH_TIMES: "06:00,08:30,19:30,22:30"   # IST: US evening (06:00, 08:30), US morning (19:30), US noon (22:30)
       PARALLAX: "false"          # TEST Oct 11-14: back to the Oct 1-4 look (views dropped after parallax); scene 1 never uses it
-      HOOK_CLIP: "true"          # AI "living photo" opening (free HF Wan 2.2) on 1 Short per run, to cut swipe-aways
-      HOOK_CLIPS_PER_RUN: "1"
+      HOOK_CLIP: "true"          # AI "living photo" opening (free HF Wan 2.2) to cut swipe-aways
+      HOOK_CLIPS_PER_RUN: "4"    # Nov 23: every Short (free GPU quota; if it runs out, the rest open on a still photo)
       HOOK_CLIP_FROM: "2026-11-01"  # paused for the rest of October (free GitHub minutes); back on automatically
       AI_NEWS_DAILY: "false"        # AI history Shorts got the fewest views (Deep Blue 38): paused
       AI_MODE: "history"            # history = untold stories from AI history; news = the day's AI news
