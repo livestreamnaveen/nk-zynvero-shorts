@@ -28,13 +28,14 @@ from purffle_shorts.llm import LLM  # noqa: E402
 from purffle_shorts.topics import DATED, is_repeat, recently_made, subject_words  # noqa: E402
 
 log = logging.getLogger("purffle")
-PER_DAY = 3
+PER_DAY = int(os.getenv("SHORTS_PER_DAY") or 4)  # Shorts made per day (YT_DAILY_LIMIT)
 # what one week (21 topics) should contain - mirrors what gets the most views
-MIX = {"games": 8, "temple": 5, "places": 4, "lost": 2, "engineering": 1, "treasure": 1}  # famous retro games get the most views
+DESCRIBE_KEYS = {"games", "temple", "places", "lost", "engineering"}
+MIX = {"games": 10, "temple": 8, "places": 3, "lost": 2, "engineering": 5}  # famous retro games get the most views
 try:  # tuned weekly from real views by deploy/tune_mix.py
     _tuned = json.loads((ROOT / "mix.json").read_text()).get("mix") if (ROOT / "mix.json").exists() else None
     if isinstance(_tuned, dict) and sum(_tuned.values()) >= 12:
-        MIX = {k: int(v) for k, v in _tuned.items() if int(v) > 0}
+        MIX = {k: int(v) for k, v in _tuned.items() if int(v) > 0 and k in DESCRIBE_KEYS}
 except Exception:
     pass
 DESCRIBE = {
@@ -46,8 +47,7 @@ DESCRIBE = {
     "places": "mysterious natural wonders and unusual places in India (villages, caves, lakes, forts); end the line "
               "with (mysterious place)",
     "engineering": "ancient engineering marvels outside India; end the line with (ancient engineering)",
-    "treasure": "legendary jewels, treasures and royal riches of history; end the line with (lost treasure)",
-}
+}  # Nov 23: lost treasures removed - their Shorts never worked (Hope Diamond 39 views, Sutton Hoo 19)
 
 
 def norm(s: str) -> str:
@@ -154,7 +154,7 @@ def main() -> int:
             names.append(n)
     done_names = "; ".join(names)[:9000]
     user = f"""Plan the next week of topics for a YouTube Shorts channel about mysteries (Indian temples, ancient India,
-mysterious places in India, retro gaming history, ancient engineering, lost treasures). Its best Shorts:
+mysterious places in India, retro gaming history, ancient engineering). Its best Shorts:
 "Ancient Pinhole Camera Inside Hampi Temple", "What DNA Revealed About Roopkund's Skeleton Lake",
 "Who Built This Sahara Fortress?", "What Really Buried 700,000 Atari Cartridges?", "Why Only One Nintendo
 PlayStation Survives". Each topic is ONE real, specific subject with its own English Wikipedia article,

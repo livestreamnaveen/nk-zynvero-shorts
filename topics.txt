@@ -16,7 +16,7 @@
 @2026-10-17 Dholavira: the lost Harappan city that stored rainwater in giant stone reservoirs (archaeology)
 @2026-10-17 Brihadeeswarar Temple: how the giant capstone was lifted to the top of the tower 1,000 years ago
 @2026-10-17 Atari Jaguar: the console sold as 64-bit that ended Atari's hardware business (gaming history)
-@2026-10-17 Amber Room: the treasure room of amber panels that vanished in World War II (lost treasure)
+# set aside (treasure series removed): @2026-10-17 Amber Room: the treasure room of amber panels that vanished in World War II (lost treasure)
 @2026-10-17 Mohenjo-daro: why one of the world's greatest ancient cities was abandoned (archaeology)
 @2026-10-17 Dreamcast: why Sega's last console was discontinued after barely two years (gaming history)
 @2026-10-17 Airavatesvara Temple: the stone steps that make musical notes when you walk on them
@@ -105,17 +105,17 @@
 # set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-28 The Tengen cartridges: how Atari's Tengen got around Nintendo's lockout chip (gaming history)
 # set aside (little-known subject, Wikipedia <100 readers/day): @2026-10-29 Dumas Beach in Surat: the black-sand beach and its haunted legend
 @2026-10-29 Part 2 of "What DNA Revealed About Roopkund’s Skeleton Lake": who the different groups of skeletons were and how they died
-@2026-10-29 The Amber Room: the treasure room that vanished in World War II (lost treasure)
+# set aside (treasure series removed): @2026-10-29 The Amber Room: the treasure room that vanished in World War II (lost treasure)
 @2026-10-30 Bhangarh Fort in Rajasthan: the 'most haunted' legend versus the history
 @2026-10-30 Ben Drowned: the haunted Majora's Mask cartridge internet legend (gaming history)
 @2026-10-30 Derinkuyu: the underground city in Turkey that could shelter thousands (ancient engineering)
 @2026-10-31 Polybius: the arcade game urban legend that may never have existed (gaming history)
 @2026-10-31 Kuldhara and other abandoned places of Rajasthan: legend versus history
-@2026-10-31 The Koh-i-Noor: the diamond's journey from Golconda to the Crown Jewels (lost treasure)
+# set aside (treasure series removed): @2026-10-31 The Koh-i-Noor: the diamond's journey from Golconda to the Crown Jewels (lost treasure)
 @2026-11-01 The Antikythera mechanism: the 2,000-year-old Greek computer (ancient engineering)
 # set aside (little-known subject, Wikipedia <100 readers/day): @2026-11-01 Chausath Yogini Temple at Mitaoli: the circular temple linked to India's old Parliament House
 @2026-11-01 Adventure on the Atari 2600: the first famous video game Easter egg (gaming history)
-@2026-11-02 The Peacock Throne of the Mughals: where the jewelled throne went (lost treasure)
+# set aside (treasure series removed): @2026-11-02 The Peacock Throne of the Mughals: where the jewelled throne went (lost treasure)
 # set aside (little-known subject, Wikipedia <100 readers/day): @2026-11-02 The red rain of Kerala in 2001: what turned the rain red
 @2026-11-02 The video game crash of 1983: how the industry nearly collapsed (gaming history)
 @2026-11-03 Sacsayhuaman and Inca stonework: walls fitted without mortar (ancient engineering)
@@ -134,7 +134,7 @@
 @2026-11-07 Meenakshi Temple in Madurai: the temple with 14 towering gopurams
 # set aside (little-known subject, Wikipedia <100 readers/day): @2026-11-07 Stadium Events: one of the rarest NES games (gaming history)
 @2026-11-08 Angkor Wat in Cambodia: how the largest religious monument was built (ancient engineering)
-@2026-11-08 Golconda diamond mines: where some of history's most famous diamonds came from (lost treasure)
+# set aside (treasure series removed): @2026-11-08 Golconda diamond mines: where some of history's most famous diamonds came from (lost treasure)
 @2026-11-08 Sonic the Hedgehog 3 and the Michael Jackson music mystery (gaming history)
 @2026-11-09 Borobudur in Indonesia: the giant Buddhist monument hidden under volcanic ash (ancient engineering)
 @2026-11-09 Brihadeeswarar Temple: how the granite tower of Thanjavur was built about 1,000 years ago
@@ -160,10 +160,10 @@
 # auto-planned on 2026-11-11 (12 topics)
 @2026-11-12 Khajuraho Group of Monuments: Intricate sculptures that defy structural analysis (feat or hidden mechanism that seems impossible) (temple)
 @2026-11-12 Great Pyramid of Giza: Precision alignment to true north within 0.2 degrees (feat or hidden mechanism that seems impossible) (ancient engineering)
-@2026-11-12 Sutton Hoo Ship Burial: A treasure hoard vanished after WWII looting (something lost, buried, destroyed) (lost treasure)
+# set aside (treasure series removed): @2026-11-12 Sutton Hoo Ship Burial: A treasure hoard vanished after WWII looting (something lost, buried, destroyed) (lost treasure)
 @2026-11-13 Meenakshi Amman Temple: The 1000-year-old musical pillars that produce notes when struck (feat or hidden mechanism that seems impossible) (temple)
 @2026-11-13 Roman Pantheon: Unreinforced concrete dome that still holds the record (feat or hidden mechanism that seems impossible) (ancient engineering)
-@2026-11-13 Noble Treasure of the Maharaja of Mysore: The priceless gems whose whereabouts remain unknown (something lost, buried, destroyed) (lost treasure)
+# set aside (treasure series removed): @2026-11-13 Noble Treasure of the Maharaja of Mysore: The priceless gems whose whereabouts remain unknown (something lost, buried, destroyed) (lost treasure)
 @2026-11-14 Ramanathaswamy Temple: The longest corridor in the world, carved without mortar (feat or hidden mechanism that seems impossible) (temple)
 @2026-11-14 Pont du Gard: Aqueduct arches built without mortar that have lasted 2,000 years (feat or hidden mechanism that seems impossible) (ancient engineering)
 @2026-11-14 Shore Temple: How its granite blocks were transported over 200 km in antiquity (something nobody can fully explain) (temple)
@@ -173,7 +173,7 @@
 # auto-planned on 2026-11-13 (10 topics)
 @2026-11-16 Khajuraho Temple's interlocking stone roofs: a hidden engineering feat (temple)
 @2026-11-16 Roman Pantheon's concrete dome: a material durability that seems impossible (ancient engineering)
-@2026-11-16 The Koh-i-Noor diamond: how it disappeared from the Mughal treasury (lost treasure)
+# set aside (treasure series removed): @2026-11-16 The Koh-i-Noor diamond: how it disappeared from the Mughal treasury (lost treasure)
 @2026-11-17 Konark Sun Temple's stone chariot wheels: why their alignment seems impossible (temple)
 @2026-11-17 Great Wall of China's watchtowers: built with a logistics system nobody can fully explain (ancient engineering)
 # set aside (false premise): @2026-11-17 Somnath Temple's iron pillar: a corrosion‑proof mystery (temple)
@@ -187,7 +187,7 @@
 @2026-11-16 Colosseum: the hidden underground lifts that raised animals into the arena (ancient engineering)
 @2026-11-17 Street Fighter II: how a programming bug created combos (gaming history)
 @2026-11-17 Living root bridges of Meghalaya: bridges grown from living fig tree roots (mysterious place)
-@2026-11-17 Jacob Diamond: the giant diamond a Nizam of Hyderabad used as a paperweight (lost treasure)
+# set aside (treasure series removed): @2026-11-17 Jacob Diamond: the giant diamond a Nizam of Hyderabad used as a paperweight (lost treasure)
 @2026-11-18 Metroid: the 1986 ending that revealed Samus Aran is a woman (gaming history)
 @2026-11-18 Vittala Temple, Hampi: the stone pillars that ring like musical notes
 @2026-11-18 Petra: how a desert city stored water with dams, channels and cisterns (ancient engineering)
@@ -199,7 +199,7 @@
 @2026-11-20 Hagia Sophia: the giant dome that collapsed in 558 and was rebuilt (ancient engineering)
 @2026-11-21 Jagannath Temple, Puri: the flag a priest climbs the tower to change every day
 @2026-11-21 Kalibangan: the oldest ploughed field ever found (archaeology)
-@2026-11-21 Hope Diamond: the blue diamond that began in an Indian mine (lost treasure)
+# set aside (treasure series removed): @2026-11-21 Hope Diamond: the blue diamond that began in an Indian mine (lost treasure)
 @2026-11-22 Sonic the Hedgehog 2: 'Sonic 2sday', the Tuesday launch Sega ran worldwide in 1992 (gaming history)
 @2026-11-22 Butterball rock: the 250-tonne boulder balanced on a granite slope in Tamil Nadu (mysterious place)
 @2026-11-22 Lighthouse of Alexandria: how a Wonder of the World ended up on the seabed (ancient engineering)
@@ -209,7 +209,7 @@
 @2026-11-23 Pyramid of Djoser: the first large stone building in history (ancient engineering)
 @2026-11-24 Super Mario Bros. 2: the US version that began as a different Japanese game, Doki Doki Panic (gaming history)
 @2026-11-24 Borra Caves: the limestone caves discovered in 1807 in the hills near Visakhapatnam (mysterious place)
-@2026-11-24 Daria-i-Noor: the pink diamond carried away from Delhi in 1739 (lost treasure)
+@2026-11-24 Game & Watch: Nintendo's 1980 handheld inspired by a businessman playing with a calculator (gaming history)
 @2026-11-25 Pong: the 1972 arcade prototype that stopped working because its coin box was full (gaming history)
 @2026-11-25 Thousand Pillar Temple, Hanamkonda: the Kakatiya temple named for a thousand pillars
 @2026-11-25 Hanging Gardens of Babylon: the Wonder of the World that may never have existed (ancient engineering)
@@ -221,7 +221,7 @@
 @2026-11-27 Leaning Tower of Pisa: why it leans and how engineers stopped it falling (ancient engineering)
 @2026-11-28 Tamagotchi: the 1996 virtual pet that schools banned (gaming history)
 @2026-11-28 Kailasanathar Temple, Kanchipuram: the city's oldest temple, built around 700 CE
-@2026-11-28 Staffordshire Hoard: the Anglo-Saxon gold found by a metal detectorist in 2009 (lost treasure)
+@2026-11-28 Mortal Kombat: the 1992 arcade game whose violence led to video game age ratings (gaming history)
 @2026-11-29 Nintendo 64DD: the disk drive add-on that only ever launched in Japan (gaming history)
 @2026-11-29 Valley of Flowers: the Himalayan valley a British climber stumbled on in 1931 (mysterious place)
 @2026-11-29 Grand Canal of China: the world's longest canal, begun in the 5th century BC (ancient engineering)

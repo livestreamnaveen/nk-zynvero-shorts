@@ -22,8 +22,8 @@ from purffle_shorts.config import Settings, load_env  # noqa: E402
 from purffle_shorts.history import History  # noqa: E402
 
 log = logging.getLogger("purffle")
-PILLARS = ["games", "temple", "places", "lost", "engineering", "treasure"]
-SLOTS = 21  # topics per planned week (3 a day)
+PILLARS = ["games", "temple", "places", "lost", "engineering"]  # treasure removed Nov 23 (never got views)
+SLOTS = 28  # topics per planned week (4 a day)
 STAMP = ROOT / "mix.json"
 
 
@@ -77,12 +77,12 @@ def main() -> int:
     sq = {k: merged[k] ** 2 for k in PILLARS}
     total = sum(sq.values()) or 1
     mix = {k: max(1, round(SLOTS * sq[k] / total)) for k in PILLARS}
-    while sum(mix.values()) > SLOTS:  # trim the largest back to 21
+    while sum(mix.values()) > SLOTS:  # trim the largest back to SLOTS
         mix[max(mix, key=mix.get)] -= 1
     while sum(mix.values()) < SLOTS:
         mix[max(PILLARS, key=lambda k: merged[k])] += 1
-    # never let one series take over the feed: at most 9 of 21 (the rest keep the channel varied)
-    while max(mix.values()) > 9:
+    # never let one series take over the feed: at most 12 of 28 (the rest keep the channel varied)
+    while max(mix.values()) > 12:
         top = max(mix, key=mix.get)
         mix[top] -= 1
         mix[sorted((k for k in PILLARS if k != top), key=lambda k: -merged[k])[0]] += 1
