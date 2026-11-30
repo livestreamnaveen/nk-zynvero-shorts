@@ -25,7 +25,7 @@ from purffle_shorts import series, wiki  # noqa: E402
 from purffle_shorts.config import Settings, load_env  # noqa: E402
 from purffle_shorts.history import History  # noqa: E402
 from purffle_shorts.llm import LLM  # noqa: E402
-from purffle_shorts.topics import DATED, is_repeat, recently_made, subject_words  # noqa: E402
+from purffle_shorts.topics import DATED, is_repeat, made_wiki_keys, recently_made, subject_words, wiki_key  # noqa: E402
 
 log = logging.getLogger("purffle")
 PER_DAY = int(os.getenv("SHORTS_PER_DAY") or 4)  # Shorts made per day (YT_DAILY_LIMIT)
@@ -60,19 +60,23 @@ ENDINGS = {k: (re.search(r"end the line with \(([^)]+)\)", d) or [None, ""])[1] 
 ENDINGS.update({v: v for v in list(ENDINGS.values()) if v})
 
 
-def _first_name(text: str) -> str:
+def _first_name_unused(text: str) -> str:
     head = re.split(r"[:?|,]| - ", re.sub(r"^(?:the|a|an)\s+", "", (text or "").strip(), flags=re.I))[0]
     w = re.findall(r"[a-z0-9]+", head.lower().replace("'s", ""))
     return w[0] if w else ""
 
 
 def same_name(line: str, others: list[str]) -> bool:
-    """'Khajuraho Temple's roofs' vs the planned 'Khajuraho Group of Monuments': the same place twice in one list."""
-    a = _first_name(line)
-    if len(a) < 6:  # short first words ('great', 'inca', 'roman') are not distinctive on their own
-        sa = subject_words(line)
-        return any(_first_name(o) == a and len(sa & subject_words(o)) >= 2 for o in others) if a else False
-    return any(_first_name(o) == a for o in others)
+    """The same named subject twice in the list ('Khajuraho Group: ...' / 'Khajuraho Group: ...'). Compares the first
+    TWO words of the subject, so brand names stay usable ('Nintendo 64DD' and 'Nintendo Power Glove' are different
+    subjects - matching on 'Nintendo' alone blocked almost every gaming idea). Reworded repeats of the same article are
+    caught by the Wikipedia-article check instead."""
+    def key(t: str) -> str:
+        head = re.split(r"[:?|,]| - ", re.sub(r"^(?:the|a|an)\s+", "", (t or "").strip(), flags=re.I))[0]
+        w = re.findall(r"\w+", head.lower().replace("'s", "").replace("’s", ""))
+        return " ".join(w[:2])
+    a = key(line)
+    return bool(a) and any(key(o) == a for o in others)
 
 
 def check_hooks(s: Settings, items: list[tuple[str, str]]) -> list[str]:
@@ -85,12 +89,14 @@ def check_hooks(s: Settings, items: list[tuple[str, str]]) -> list[str]:
     try:
         llm = LLM(s.with_overrides(llm_provider=spec.partition(":")[0], llm_model=spec.partition(":")[2],
                                    llm_fallbacks=list(s.llm_fallbacks))) if spec else LLM(s)
-        block = "\n\n".join(f"T{k + 1}: {line}\nWikipedia: {text[:1400]}" for k, (line, text) in enumerate(items))
+        block = "\n\n".join(f"T{k + 1}: {line}\nWikipedia: {text[:2500]}" for k, (line, text) in enumerate(items))
         r = llm.complete_json("You are a strict fact-checker. Reply with a single JSON object.",
                               f"""Each topic below is "<subject>: <hook>" followed by the start of its Wikipedia article.
-Is the HOOK's claim true according to that text or well-documented history? A hook is FALSE if it states something the
-article contradicts, attributes a thing to the wrong place/person, says something is lost/unexplained when it was found
-or explained, or invents a number. A hook phrased as an open question is fine if its premise is true.
+Is the HOOK's claim SUPPORTED by that text? A hook is FALSE unless the text (or very well-documented history) clearly
+supports its key claim. It is FALSE if it states something the article does not mention (a hidden tunnel, chamber,
+bridge, statue or mechanism the article never describes), contradicts the article, attributes a thing to the wrong
+place/person, says something is lost/unexplained/vanishing when it is not, claims it "defies physics" or invents a
+number. A hook phrased as an open question is fine only if its premise is supported.
 
 {block}
 
@@ -159,7 +165,8 @@ mysterious places in India, retro gaming history, ancient engineering). Its best
 "Who Built This Sahara Fortress?", "What Really Buried 700,000 Atari Cartridges?", "Why Only One Nintendo
 PlayStation Survives". Each topic is ONE real, specific subject with its own English Wikipedia article,
 and a curious, checkable hook.
-Every hook MUST use one of these four angles (what our 1,000+ view Shorts all had): (1) something nobody can fully explain, (2) a scandal, cover-up, ban or betrayal, (3) something lost, buried, destroyed or vanished, (4) a feat or hidden mechanism that seems impossible. Plain trivia (who carved it, why it was gold, why two versions, how big it is) does NOT qualify.
+Every hook MUST use one of these angles (what our 1,000+ view Shorts all had): (1) a surprising true story behind something famous, (2) a scandal, ban, flop or betrayal, (3) something lost, buried or destroyed, (4) a real feat that seems impossible. The hook must be a TRUE fact stated in the subject's Wikipedia article - NEVER invent mysteries: no made-up hidden chambers, secret tunnels, vanishing villages, curses or "defies physics" claims (those topics are rejected and got almost no views).
+Our audience loves FAMOUS retro and classic games, consoles, companies and characters (our biggest hits: Metroid, Famicom Disk System, Sonic 2sday, Zelda's gold cartridge, Nintendo 64DD). For gaming, pick famous subjects we have NOT covered: other consoles and add-ons, arcade classics, famous flops, cancelled projects, record sales, development stories, famous glitches, mascots, accessories, publishers.
 
 Write exactly these topics:
 {want}
@@ -177,6 +184,13 @@ Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
     made += [subject_words(m.group(2)) for l in lines for m in [DATED.match(l.strip())] if m and not l.startswith("#")]
     upcoming = [m.group(2) for l in lines for m in [DATED.match(l.strip())] if m and not l.startswith("#")]
     target = sum(MIX.values())
+    used_articles = made_wiki_keys(hist)  # every Wikipedia article a published video used ...
+    for l in lines:  # ... plus the ones behind topics still waiting in the list
+        m = DATED.match(l.strip())
+        if m and not l.startswith("#") and date.fromisoformat(m.group(1)) >= today - timedelta(days=3):
+            _, u = wiki.lookup(m.group(2))
+            if u:
+                used_articles.add(wiki_key(u))
     rounds = int(os.getenv("PLAN_ROUNDS") or 1)  # the weekly topics job asks up to 3 times until a week is planned
     llm = LLM(s)
     for rnd in range(rounds):
@@ -215,17 +229,30 @@ Return JSON: {{"topics": [{{"series": "temple", "line": "..."}}, ...]}}"""
             if not text:
                 log.info("Planner: skipped (no Wikipedia article): %s", line)
                 continue
+            if wiki_key(url) in used_articles:  # same article as a published or planned video = a reworded repeat
+                log.info("Planner: skipped (same Wikipedia article as an earlier video: %s): %s",
+                         url.rsplit("/", 1)[-1], line)
+                continue
             readers = wiki.daily_readers(url)
             if 0 <= readers < int(os.getenv("FAME_MIN") or 90):
                 log.info("Planner: skipped (only %d Wikipedia readers/day): %s", readers, line)
                 continue
             seen.add(norm(line))
             accepted.append(line)
+            used_articles.add(wiki_key(url))
             candidates.append((line, text))
             made.append(subject_words(line))
         good = check_hooks(s, candidates) if candidates else []
         accepted = [l for l in accepted if l not in {c[0] for c in candidates} or l in good]
         log.info("Planner round %d: %d usable topics so far (target %d)", rnd + 1, len(accepted), target)
+        games_now = sum(1 for l in accepted if series.pick_series(l, "file") == "games")
+        games_want = MIX.get("games", 0)
+        if games_want and games_now < games_want * 0.6 and rnd < rounds - 1:
+            # gaming is the best series but its ideas are often repeats: ask for gaming only, twice as many
+            user_games = (user + f"\n\nNOW write ONLY {games_want * 2} gaming topics (series \"games\"), each a famous "
+                          "game, console, add-on, company or character we have NOT covered (see the list above).")
+            user = user_games
+            continue
         if len(accepted) >= target * 0.8:
             break
     if len(accepted) < 3:

@@ -228,7 +228,7 @@
 # auto-planned on 2026-11-20 (9 topics)
 @2026-11-30 Mahabalipuram Shore Temple's stone alignment with the equinox: a feat of ancient astronomy
 @2026-11-30 Pattanam (ancient Muziris) harbour ruins: a lost port that vanished from history
-@2026-11-30 The Roman Pont du Gard aqueduct: a hidden gradient that seems impossible (ancient engineering)
+# set aside (made-up hook or repeat, Nov 28 review): @2026-11-30 The Roman Pont du Gard aqueduct: a hidden gradient that seems impossible (ancient engineering)
 @2026-12-01 The treasure of the Sultan of Malacca: a vanished hoard never recovered
 @2026-12-01 The city of Dholavira's water reservoir: an engineering marvel that disappeared (archaeology)
 @2026-12-01 The Great Pyramid's internal relieving chambers: a secret load‑bearing system
@@ -236,32 +236,61 @@
 @2026-12-02 The Persian Qanat underground water tunnels: a hidden mechanism still functional (ancient engineering)
 @2026-12-02 The Byzantine Hagia Sophia's massive dome: a structural feat that baffled contemporaries (ancient engineering)
 # auto-planned on 2026-11-21 (5 topics)
-@2026-12-03 Kanha National Park’s ‘Tiger Trail’: The hidden water tunnel that predators use, unknown to locals (mysterious place)
-@2026-12-03 Ancient Chinese Song Dynasty water-powered clock tower: a mechanism that kept time for centuries (ancient engineering)
+# set aside (made-up hook or repeat, Nov 28 review): @2026-12-03 Kanha National Park’s ‘Tiger Trail’: The hidden water tunnel that predators use, unknown to locals (mysterious place)
+# set aside (made-up hook or repeat, Nov 28 review): @2026-12-03 Ancient Chinese Song Dynasty water-powered clock tower: a mechanism that kept time for centuries (ancient engineering)
 @2026-12-03 Sundarbans mangrove labyrinth: a tidal forest where entire villages vanish each monsoon (mysterious place)
-@2026-12-04 Basilica of San Vitale, Ravenna: the hexagonal dome that distributes weight via hidden iron clamps (hidden mechanism) (ancient engineering)
+# set aside (made-up hook or repeat, Nov 28 review): @2026-12-04 Basilica of San Vitale, Ravenna: the hexagonal dome that distributes weight via hidden iron clamps (hidden mechanism) (ancient engineering)
 @2026-12-04 Olduvai Gorge, Tanzania: the ancient stone bridge that spans a gorge using interlocking basalt slabs (impossible engineering) (ancient engineering)
 # auto-planned on 2026-11-25 (11 topics)
-@2026-12-05 Khangchendzonga Glacier Cave: an unexplained ice tunnel that disappears each summer (mysterious place)
+# set aside (made-up hook or repeat, Nov 28 review): @2026-12-05 Khangchendzonga Glacier Cave: an unexplained ice tunnel that disappears each summer (mysterious place)
 @2026-12-05 Pontcysyllte Aqueduct (Wales): the iron‑tubed aqueduct defied Victorian material limits (ancient engineering)
-@2026-12-05 Kashi Vishwanath Temple: the hidden underground tunnel discovered in 2015 that leads to an unknown chamber (temple)
-@2026-12-05 Chilika Lake, Odisha: the sudden appearance of a massive floating island of vegetation
+# set aside (made-up hook or repeat, Nov 28 review): @2026-12-05 Kashi Vishwanath Temple: the hidden underground tunnel discovered in 2015 that leads to an unknown chamber (temple)
+# set aside (made-up hook or repeat, Nov 28 review): @2026-12-05 Chilika Lake, Odisha: the sudden appearance of a massive floating island of vegetation
 @2026-12-06 Great Mosque of Djenné: mud‑brick walls that self‑repair after each rain (ancient engineering)
 @2026-12-06 The Temple of Heaven, Beijing: the acoustic echo stone that amplifies prayers (hidden mechanism that seems impossible)
 @2026-12-06 The Sacsayhuamán fortress: massive stone blocks fitted together without mortar, defying modern physics (ancient engineering)
-@2026-12-06 The Roman “Cave of the Winds” (Subterranean aqueduct in Naples): hidden pressure‑balancing chambers (ancient engineering)
-@2026-12-07 Great Mosque of Córdoba: the double‑arched rib vault that distributes weight in a way medieval builders claimed impossible (ancient engineering)
-@2026-12-07 The Qanat of Gonabad: underground water tunnels that span 45 km, built with no modern surveying tools (ancient engineering)
+# set aside (made-up hook or repeat, Nov 28 review): @2026-12-06 The Roman “Cave of the Winds” (Subterranean aqueduct in Naples): hidden pressure‑balancing chambers (ancient engineering)
+# set aside (made-up hook or repeat, Nov 28 review): @2026-12-07 Great Mosque of Córdoba: the double‑arched rib vault that distributes weight in a way medieval builders claimed impossible (ancient engineering)
+# set aside (made-up hook or repeat, Nov 28 review): @2026-12-07 The Qanat of Gonabad: underground water tunnels that span 45 km, built with no modern surveying tools (ancient engineering)
 @2026-12-07 The Inca road system: rope‑suspended bridges that survived earthquakes for centuries without nails (ancient engineering)
 # auto-planned on 2026-11-26 (3 topics)
 @2026-12-08 Shwedagon Pagoda: The hidden chamber that holds a sealed ancient relic (temple)
 @2026-12-08 Great Zimbabwe: The towering walls built with dry‑stone technique that defies modern calculations (ancient engineering)
-@2026-12-08 Wat Phra Kaew: The secret golden statue that vanished during a 19th‑century coup (temple)
+# set aside (made-up hook or repeat, Nov 28 review): @2026-12-08 Wat Phra Kaew: The secret golden statue that vanished during a 19th‑century coup (temple)
+# hand-picked on 2026-11-28 (28 topics: 13 gaming, documented subjects, no repeats)
+@2026-11-29 Neo Geo: SNK's arcade hardware sold as a $650 home console (gaming history)
+@2026-11-29 Golden Temple, Amritsar: the free kitchen that feeds tens of thousands of people every day
+@2026-11-29 Mike Tyson's Punch-Out!!: why Mike Tyson was replaced by Mr. Dream (gaming history)
+@2026-11-29 Stonehenge: how the giant sarsen stones were raised into place (ancient engineering)
+@2026-11-30 R.O.B.: the toy robot that helped Nintendo sell the NES in America (gaming history)
+@2026-11-30 Sri Ranganathaswamy Temple, Srirangam: one of the largest working temple complexes in the world
+@2026-11-30 Kirby: the Nintendo hero named after the lawyer who won the King Kong case (gaming history)
+@2026-11-30 Rann of Kutch: the white salt desert that floods every monsoon (mysterious place)
+@2026-12-01 Atari Lynx: the first handheld console with a colour screen (gaming history)
+@2026-12-01 Parthenon: the columns built slightly curved so they look straight (ancient engineering)
+@2026-12-01 Crash Bandicoot: the mascot Naughty Dog built for Sony's PlayStation (gaming history)
+@2026-12-01 Annamalaiyar Temple, Tiruvannamalai: one of the largest temples in India
+@2026-12-02 Master System: the Sega console that became a long-running hit in Brazil (gaming history)
+@2026-12-02 Dudhsagar Falls: the 'sea of milk' waterfall a railway bridge runs across (mysterious place)
+@2026-12-02 Mega Man: why the first US box art looked nothing like the game (gaming history)
+@2026-12-02 Terracotta Army: thousands of clay soldiers buried with China's first emperor (ancient engineering)
+@2026-12-03 Galaga: the arcade shooter where you let the enemy capture your ship (gaming history)
+@2026-12-03 Chidambaram Nataraja Temple: the temple of the cosmic dancer with a gold-plated roof
+@2026-12-03 32X: the Sega add-on abandoned within two years (gaming history)
+@2026-12-03 Hadrian's Wall: the Roman wall built across the whole width of Britain (ancient engineering)
+@2026-12-04 Q*bert: the arcade hero who swears in symbols (gaming history)
+# set aside (Lotus Temple already published Nov 30): @2026-12-04 Lotus Temple, Delhi: the house of worship built from 27 marble petals
+@2026-12-04 GameCube: why Nintendo's console came with a carry handle (gaming history)
+@2026-12-04 Mawsynram: the Meghalaya village that is one of the wettest places on Earth (mysterious place)
+@2026-12-05 Wii: the Nintendo console code-named Revolution (gaming history)
+@2026-12-05 Dilwara Temples, Mount Abu: the marble temples carved in the 11th to 13th centuries
+@2026-12-05 El Castillo, Chichen Itza: the pyramid whose stairs cast a serpent shadow at the equinox (ancient engineering)
+@2026-12-05 Sanchi Stupa: the Buddhist monument rediscovered by a British officer in 1818 (archaeology)
 # auto-planned on 2026-11-29 (4 topics)
-@2026-12-09 Final Fantasy VII: The hidden data that reveals a cancelled sequel (gaming history)
-@2026-12-09 Mahabodhi Temple: The stone that vibrates when a specific mantra is chanted (temple)
-@2026-12-09 Roman Colosseum: The retractable awning (velarium) engineered with a complex rope system (ancient engineering)
-@2026-12-09 Lotus Temple, Delhi: The glass panels that focus sunlight into a single point (temple)
+# set aside (made-up hook or repeat, Nov 30 review): @2026-12-09 Final Fantasy VII: The hidden data that reveals a cancelled sequel (gaming history)
+# set aside (made-up hook or repeat, Nov 30 review): @2026-12-09 Mahabodhi Temple: The stone that vibrates when a specific mantra is chanted (temple)
+# set aside (made-up hook or repeat, Nov 30 review): @2026-12-09 Roman Colosseum: The retractable awning (velarium) engineered with a complex rope system (ancient engineering)
+# set aside (made-up hook or repeat, Nov 30 review): @2026-12-09 Lotus Temple, Delhi: The glass panels that focus sunlight into a single point (temple)
 
 # === AUTO: part 2 (continuations, added automatically) ===
 @2026-10-10 Part 2 of "What DNA Revealed About Roopkund’s 800 Frozen Bodies": Roopkund's conservation crisis: how tourism and bone theft threaten the lake’s ancient skeletons

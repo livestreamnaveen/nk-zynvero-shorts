@@ -168,6 +168,7 @@ class Studio:
         self.history = History(settings.data_path / "history.db")
         self._llm: LLM | None = None
         self._reviewer: LLM | None = None
+        self._made_keys: set[str] | None = None  # Wikipedia articles of published videos (repeat check)
 
     @property
     def llm(self) -> LLM | None:
@@ -282,6 +283,17 @@ class Studio:
                     if wtxt:
                         ctx = f"{ctx}\n\n{wtxt}".strip()
                         sources.insert(0, ("Wikipedia", wurl))
+                        # same Wikipedia article as a video we already published = a repeat, however it is worded
+                        # ('Mahabalipuram Shore Temple's equinox alignment' after 'Shore Temple'): those got 0-66 views
+                        if pick.source == "file" and not subject.startswith("Part 2 of "):
+                            from .topics import made_wiki_keys, wiki_key
+                            if self._made_keys is None:
+                                self._made_keys = made_wiki_keys(self.history)
+                            if wiki_key(wurl) in self._made_keys:
+                                if pick.key:
+                                    self.history.mark_topic(pick.key)
+                                raise RuntimeError(f"Repeat: a video about {wurl.rsplit('/', 1)[-1]} was already "
+                                                   "published; topic set aside")
                         fame_min = int(os.getenv("FAME_MIN") or 90)
                         if pick.source == "file" and not topic and series_key not in (None, "festival", "ainews"):
                             readers = wiki.daily_readers(wurl)

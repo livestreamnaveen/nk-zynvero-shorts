@@ -109,6 +109,29 @@ def recently_made(history: History, days: int = 60) -> list[set[str]]:
     return out
 
 
+def wiki_key(url: str) -> str:
+    """'https://en.wikipedia.org/wiki/Sacsayhuam%C3%A1n' -> 'sacsayhuamán' (same article, any spelling of the URL)."""
+    from urllib.parse import unquote
+    t = unquote(re.split(r"[#?]", url or "")[0].rstrip("/").rsplit("/wiki/", 1)[-1]).replace("_", " ").lower()
+    return re.sub(r"[()]", "", t).strip()
+
+
+def made_wiki_keys(history: History, days: int = 150) -> set[str]:
+    """Wikipedia articles behind every video published in the last N days (from the 'Sources:' in descriptions).
+    The surest repeat test: 'Mahabalipuram Shore Temple's equinox alignment' and 'Shore Temple' both use the
+    article 'Shore Temple', however differently the topic is worded."""
+    from datetime import timedelta, timezone
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")[:19]
+    keys = set()
+    for r in history.recent(600):
+        if r.get("youtube_id") and (r.get("created_at") or "") >= since and r.get("style") != "long":
+            for u in re.findall(r"https?://en\.wikipedia\.org/wiki/[^\s\]]+", r.get("description") or ""):
+                k = wiki_key(u)
+                if k:
+                    keys.add(k)
+    return keys
+
+
 def is_repeat(subject: str, made: list[set[str]]) -> bool:
     """Same subject as a recent video, e.g. a second Amber Room Short: YouTube shows it to the same people, who swipe."""
     want = subject_words(subject)
