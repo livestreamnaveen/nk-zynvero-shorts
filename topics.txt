@@ -291,6 +291,22 @@
 # set aside (made-up hook or repeat, Nov 30 review): @2026-12-09 Mahabodhi Temple: The stone that vibrates when a specific mantra is chanted (temple)
 # set aside (made-up hook or repeat, Nov 30 review): @2026-12-09 Roman Colosseum: The retractable awning (velarium) engineered with a complex rope system (ancient engineering)
 # set aside (made-up hook or repeat, Nov 30 review): @2026-12-09 Lotus Temple, Delhi: The glass panels that focus sunlight into a single point (temple)
+# auto-planned on 2026-12-03 (15 topics)
+@2026-12-09 Kashi Vishwanath Temple: Its sanctum’s Shivalinga is believed to be a natural stone, not a human carving
+@2026-12-09 Harappa: The site revealed standardized baked‑brick sizes, indicating early mass production
+@2026-12-09 Roman Aqueduct of Segovia (Spain): Built without mortar, its arches have stood for 2,000 years (ancient engineering)
+@2026-12-09 Final Fantasy VII: First RPG to sell over 10 million copies globally (gaming history)
+@2026-12-10 Lingaraja Temple, Bhubaneswar: The temple’s stone walls are built with a precise interlocking joint that resists earthquakes
+@2026-12-10 Mario Kart 64: First console game to support up to four players via split‑screen (gaming history)
+@2026-12-10 The Sims (2000): First game to sell over 10 million copies without a traditional storyline (gaming history)
+@2026-12-10 Resident Evil (1996): First survival‑horror game to use pre‑rendered backgrounds (gaming history)
+@2026-12-11 Namco Pac‑Man: generated a $2.5 billion arcade revenue in its first year (record sales)
+@2026-12-11 Nintendo 64: first console to feature an analog stick on the standard controller (real feat)
+@2026-12-11 Nintendo DS: introduced dual screens and a touch interface (real feat)
+@2026-12-11 Sega CD: added CD‑ROM capability to Genesis, pioneering full‑motion video games (real feat)
+@2026-12-12 Bandai WonderSwan: sold over 10 million units only in Japan (record sales) (gaming history)
+@2026-12-12 Nintendo 3DS: offered glasses‑free stereoscopic 3D without a headset (real feat)
+@2026-12-12 Atari 5200: suffered a hardware bug that prevented use of certain cartridges
 
 # === AUTO: part 2 (continuations, added automatically) ===
 @2026-10-10 Part 2 of "What DNA Revealed About Roopkund’s 800 Frozen Bodies": Roopkund's conservation crisis: how tourism and bone theft threaten the lake’s ancient skeletons
