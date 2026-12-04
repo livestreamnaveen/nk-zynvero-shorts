@@ -44,19 +44,25 @@ def available() -> bool:
     return _get() is not None
 
 
-def is_unsafe(path: Path | str) -> tuple[bool, str]:
+def _hits(path: Path | str) -> list[tuple[str, float]]:
+    """(class, score) of every exposed / underwear-level detection in one picture."""
     det = _get()
     if det is None:
-        return False, ""
-    thr = float(os.getenv("NSFW_THRESHOLD") or 0.35)
+        return []
     try:
         with _lock:  # the ONNX session is shared between scene threads
             found = det.detect(str(path))
     except Exception as e:
         log.warning("Nudity check failed on %s (%s)", Path(path).name, str(e)[:100])
-        return False, ""
-    for f in found:
-        cls, score = f.get("class", ""), float(f.get("score") or 0)
+        return []
+    return [(f.get("class", ""), float(f.get("score") or 0)) for f in found
+            if f.get("class", "") in EXPOSED | UNDERWEAR]
+
+
+def is_unsafe(path: Path | str) -> tuple[bool, str]:
+    """Strict check for source pictures/clips: a false alarm only means another picture is used."""
+    thr = float(os.getenv("NSFW_THRESHOLD") or 0.35)
+    for cls, score in _hits(path):
         if (cls in EXPOSED and score >= thr) or (cls in UNDERWEAR and score >= max(thr, 0.5)):
             return True, f"{cls} {score:.2f}"
     return False, ""
@@ -87,8 +93,21 @@ def video_unsafe(video: Path, ffmpeg_bin: str = "ffmpeg") -> tuple[bool, str]:
         if (os.getenv("SAFETY_REQUIRED") or "true").lower() == "true":
             return True, "nudity check not installed (pip install nudenet)"
         return False, ""
+    # A failure here cancels the upload, so one weak hit on a single frame (cosplay, a game pad, temple
+    # carvings scored 0.4-0.6 in the Dec 2026 scan) must not block it. Real nudity scores high (the Mega Man
+    # photo: 0.67) or shows on several frames (an animated opening lasts 2-3 s = 4-6 frames).
+    strong = float(os.getenv("NSFW_FINAL_STRONG") or 0.6)
+    thr = float(os.getenv("NSFW_THRESHOLD") or 0.35)
+    weak = []
     for fr in frames(video, 0.5, ffmpeg_bin):
-        bad, why = is_unsafe(fr)
-        if bad:
-            return True, f"{why} in frame {fr.stem}"
+        for cls, score in _hits(fr):
+            if cls in EXPOSED and score >= strong:
+                return True, f"{cls} {score:.2f} in frame {fr.stem}"
+            if (cls in EXPOSED and score >= thr) or (cls in UNDERWEAR and score >= 0.75):
+                weak.append(f"{cls} {score:.2f} in frame {fr.stem}")
+                break
+    if len(weak) >= 2:
+        return True, "; ".join(weak[:3])
+    if weak:
+        log.warning("Single weak nudity hit ignored: %s", weak[0])
     return False, ""
