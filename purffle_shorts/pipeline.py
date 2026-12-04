@@ -560,6 +560,11 @@ class Studio:
             if s.quality_check:
                 qc.check(video, min_seconds=s.min_seconds, max_seconds=max_short + 1 if s.height > s.width else 0,
                          scene_kinds=None if (s.offline or s.width > s.height) else [m.kind for m in media], end_pad=END_PAD)
+            # last line of defence: no frame of the finished video may show nudity (Mega Man Short, Dec 4 2026)
+            from . import ffmpeg as _ff, safety
+            bad, why = safety.video_unsafe(video, _ff.ffmpeg_bin())
+            if bad:
+                raise RuntimeError(f"Nudity check failed ({why}); video NOT uploaded")
             extract_frame(video, min(1.2, total / 3), folder / "cover.jpg")
             # closed captions for YouTube (readable sentence-sized lines, not the 3-word on-screen chunks)
             (folder / "captions.srt").write_text(srt(caption_chunks(speech.words, 8, max_chars=42, total=total)),

@@ -38,6 +38,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "Pillow>=10.1",
     "edge-tts>=7.0",
+    "nudenet>=3.4",  # nudity check on every picture/clip and the final video (Dec 2026)
     "imageio-ffmpeg>=0.5",
     "tzdata; sys_platform == 'win32'",
     "google-api-python-client>=2.100",

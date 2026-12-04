@@ -159,6 +159,10 @@ def _names_subject(item: MediaItem, subject: str) -> bool:
     return bool(want & have)
 
 
+_NSFW_WORDS = re.compile(r"\b(nud(e|es|ity|ism|ist)|naked|topless|nipple|breasts?|buttocks?|erotic|sexy|sexual|porn"
+                         r"|lingerie|underwear|bikini|swimsuit|body ?paint(ing)?|boudoir|pin-?up|fetish|nsfw)\b", re.I)
+
+
 def commons_photos(query: str, landscape: bool = False, limit: int = 30) -> list[MediaItem]:
     """Real photos of named places/monuments from Wikimedia Commons, only freely reusable licences
     (CC BY, CC BY-SA, CC0, public domain); never NC/ND. Each keeps its own author + licence for the credits."""
@@ -166,7 +170,7 @@ def commons_photos(query: str, landscape: bool = False, limit: int = 30) -> list
         "action": "query", "format": "json", "formatversion": "2", "generator": "search", "gsrnamespace": "6",
         "gsrsearch": f"{query} filetype:bitmap", "gsrlimit": str(limit), "prop": "imageinfo",
         "iiprop": "url|size|mime|extmetadata", "iiurlwidth": "1920" if landscape else "1600",
-        "iiextmetadatafilter": "LicenseShortName|Artist|ImageDescription|Restrictions",
+        "iiextmetadatafilter": "LicenseShortName|Artist|ImageDescription|Restrictions|Categories|ObjectName",
     }
     r = http().get(COMMONS_API, params=params, timeout=20)
     raise_for_status(r, "Wikimedia Commons search")
@@ -187,6 +191,9 @@ def commons_photos(query: str, landscape: bool = False, limit: int = 30) -> list
                 or not _OK_LICENSE.match(lic) or re.search(r"\b(nc|nd)\b", lic, re.I)
                 or (meta.get("Restrictions") or {}).get("value") or min(w, h) < 900
                 or _BAD_FILE.search(name)):
+            continue
+        cats = " ".join(_plain((meta.get(k) or {}).get("value", "")) for k in ("Categories", "ImageDescription", "ObjectName"))
+        if _NSFW_WORDS.search(f"{name} {cats}"):  # nude / body paint / lingerie... (the image check is the 2nd layer)
             continue
         artist = _plain((meta.get("Artist") or {}).get("value", "")) or "Unknown author"
         desc = f"{name} {_plain((meta.get('ImageDescription') or {}).get('value', ''))[:300]}"
@@ -487,6 +494,11 @@ class Visuals:
                 return None
             log.warning("AI image (%s) for scene %d failed: %s", source, idx + 1, redact(e))
             return None
+        from . import safety
+        bad, why = safety.is_unsafe(dest)
+        if bad:
+            log.warning("Scene %d: AI image rejected by the nudity check (%s)", idx + 1, why)
+            return None
         log.info("Scene %d: %s image", idx + 1, source)
         return MediaItem(source, dest.name, "image", path=dest, width=s.width, height=s.height, query=prompt)
 
@@ -520,6 +532,12 @@ class Visuals:
                     self._fetch(item, dest_dir, idx)
                 except Exception as e:
                     log.warning("Download failed for %s: %s", item.key, redact(e))
+                    continue
+                from . import safety
+                from . import ffmpeg as _ff
+                bad, why = safety.media_unsafe(item.path, item.kind, _ff.ffmpeg_bin())
+                if bad:
+                    log.warning("Scene %d: %s %s rejected by the nudity check (%s)", idx + 1, item.source, item.key, why)
                     continue
                 if idx == 0 and item.kind == "image" and _too_dark(item.path):
                     # the first frame decides the swipe: a dim photo (Gandikota, 9% stayed) loses it - try another
