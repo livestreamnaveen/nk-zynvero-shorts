@@ -63,6 +63,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read   # minutes guard reads this repo's run times
 
 jobs:
   autopilot:
@@ -113,6 +114,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: main   # a queued run must start from the LATEST history, not the one from when it was queued
+
+      # 4 Shorts a day while this month's free minutes will last, 3 when they won't; back to 4 automatically
+      - name: Minutes guard - 4 or 3 Shorts today?
+        if: github.event.inputs.test_video != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MINUTES_BUDGET: "2000"   # GitHub Free private-repo minutes per month
+        run: python3 deploy/minutes_guard.py
 
       # Backup triggers: if today's Shorts are already uploaded, stop here (~15 s) instead of installing everything
       - name: Quick check - anything left to do today?
