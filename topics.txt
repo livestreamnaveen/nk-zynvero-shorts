@@ -331,6 +331,10 @@
 @2026-12-18 Mausoleum of the First Qin Emperor: terracotta army guard pits (archaeology)
 @2026-12-19 Chalcolithic site of Mehrgarh: earliest farming community in South Asia (archaeology)
 @2026-12-19 Gwalior Fort: massive citadel built over centuries, still largely unexplored (archaeology)
+# auto-planned on 2026-12-16 (3 topics)
+@2026-12-20 Nalanda University: Once the largest Buddhist monastic university (archaeology)
+@2026-12-20 Kushana Empire’s Kapilavastu: Site of Siddhartha Gautama's childhood (archaeology)
+@2026-12-20 Mughal-era Fatehpur Sikri: Built in just 15 years (archaeology)
 
 # === AUTO: part 2 (continuations, added automatically) ===
 @2026-10-10 Part 2 of "What DNA Revealed About Roopkund’s 800 Frozen Bodies": Roopkund's conservation crisis: how tourism and bone theft threaten the lake’s ancient skeletons
