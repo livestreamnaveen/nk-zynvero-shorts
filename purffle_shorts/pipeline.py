@@ -67,6 +67,31 @@ def _on_subject(url: str, *texts: str) -> bool:
     return not title or len(title & have) / len(title) > 0.5  # most of the article's name, not one shared word
 
 
+def _generic_article(url: str, text: str) -> bool:
+    """A general-topic article, not one place/game/thing: 'Ruins', 'List of Sega consoles', 'History of Nintendo'.
+    Dec 2026: Kuldhara, Poompuhar and Dholavira scripts all matched the article 'Ruins' -> 5 vague, look-alike Shorts.
+    A one-word title that also appears in lower case in its own text is a common noun ('ruins'), not a name."""
+    from urllib.parse import unquote
+    name = re.split(r"\(", unquote((url or "").rsplit("/", 1)[-1]).replace("_", " "))[0].strip()
+    if re.match(r"(?i)(list|history|outline|timeline|index|glossary|comparison) of\b", name):
+        return True
+    if " " not in name and len(name) > 2:
+        return bool(re.search(rf"(?<![A-Za-z]){re.escape(name.lower())}(?![A-Za-z])", text or ""))
+    return False
+
+
+def _fits_niche(niche: str, text: str) -> bool:
+    """The article must belong to the niche the AI was asked for: an India niche needs an article that mentions India,
+    a gaming niche one that mentions video games. Dec 2026: a gaming niche gave a Taylor Swift song, a temple niche an
+    Irish novel ('The Singing Stone') and Karnak in Egypt as 'Indian temples'."""
+    n, t = (niche or "").lower(), (text or "")[:4000].lower()
+    if "india" in n and "india" not in t:
+        return False
+    if re.search(r"\bgam(e|es|ing)\b", n) and "video game" not in t and "console" not in t:
+        return False
+    return True
+
+
 def _short_name(head: str) -> str:
     """'Pokémon's 'Electric Soldier Porygon' episode' -> 'Pokémon's Electric Soldier': a name a title can use, not the
     whole topic line (the hook check made 'Pokémon's 'Electric Soldier Porygon' episode: Why?')."""
@@ -280,6 +305,9 @@ class Studio:
                         ctx = f"{ctx}\n\n{found}".strip()
                         sources += websearch.LAST_SOURCES[:2]
                     wtxt, wurl = wiki.lookup(re.sub(r'^Part 2 of "[^"]*":\s*', "", subject))
+                    if wtxt and _generic_article(wurl, wtxt):
+                        log.info("Wikipedia: %s is a general article, not this subject; not used", wurl.rsplit("/", 1)[-1])
+                        wtxt, wurl = "", ""
                     if wtxt:
                         ctx = f"{ctx}\n\n{wtxt}".strip()
                         sources.insert(0, ("Wikipedia", wurl))
@@ -294,6 +322,7 @@ class Studio:
                                     self.history.mark_topic(pick.key)
                                 raise RuntimeError(f"Repeat: a video about {wurl.rsplit('/', 1)[-1]} was already "
                                                    "published; topic set aside")
+                            self._made_keys.add(wiki_key(wurl))  # later videos in this same run count too
                         fame_min = int(os.getenv("FAME_MIN") or 90)
                         if pick.source == "file" and not topic and series_key not in (None, "festival", "ainews"):
                             readers = wiki.daily_readers(wurl)
@@ -315,7 +344,19 @@ class Studio:
                     if wtxt and not _on_subject(wurl, script.topic, script.title, query, pick.subject):
                         log.info("Wikipedia: %s is not about this script; not used", wurl.rsplit("/", 1)[-1])
                         wtxt, wurl = "", ""
+                    if wtxt and (_generic_article(wurl, wtxt) or not _fits_niche(pick.subject, wtxt)):
+                        raise RuntimeError(f"Wikipedia match {wurl.rsplit('/', 1)[-1]} is a general article or outside "
+                                           f"the niche {pick.subject!r}; skipped")
                     if wtxt:
+                        # niche ideas get the same repeat test as planned topics (Dec 2026: 3 Portal Shorts in 4 days,
+                        # the Iron Pillar twice, 'Ruins' five times)
+                        from .topics import made_wiki_keys, wiki_key
+                        if self._made_keys is None:
+                            self._made_keys = made_wiki_keys(self.history)
+                        if wiki_key(wurl) in self._made_keys:
+                            raise RuntimeError(f"Repeat: a video about {wurl.rsplit('/', 1)[-1]} was already "
+                                               "published; niche idea skipped")
+                        self._made_keys.add(wiki_key(wurl))
                         sources.insert(0, ("Wikipedia", wurl))
                     if not wtxt and series.pick_series(pick.subject, pick.source) in series.PILLARS:
                         raise RuntimeError(f"No Wikipedia article for {script.topic or query!r}; pillar topics must be "

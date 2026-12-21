@@ -297,7 +297,8 @@ def arrange_hashtags(tags: list[str], subject: str, source: str, limit: int = 6,
     if theme:  # series theme wins; drop any other automatic theme tag added earlier
         tags = [t for t in tags if t.lower() not in known]
     theme = theme or theme_hashtag(subject, source)
-    topic = [t for t in tags if t.lower() not in ("#shorts", "#short", theme.lower())]
+    # Dec 2026: '#KuldharaIndianruinsRajasthanvillagemysteriousdisappearance...' - a whole sentence glued into one tag
+    topic = [t for t in tags if t.lower() not in ("#shorts", "#short", theme.lower()) and len(t) <= 25]
     out, seen = [], set()
     for t in topic[:1] + [theme] + topic[1:3] + ["#shorts", "#short"]:
         if t.lower() not in seen:
