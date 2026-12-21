@@ -75,6 +75,8 @@ def _generic_article(url: str, text: str) -> bool:
     name = re.split(r"\(", unquote((url or "").rsplit("/", 1)[-1]).replace("_", " "))[0].strip()
     if re.match(r"(?i)(list|history|outline|timeline|index|glossary|comparison) of\b", name):
         return True
+    if "(" in unquote(url or "").rsplit("/", 1)[-1]:  # 'Asteroids (video game)': a disambiguated, specific article
+        return False
     if " " not in name and len(name) > 2:
         return bool(re.search(rf"(?<![A-Za-z]){re.escape(name.lower())}(?![A-Za-z])", text or ""))
     return False

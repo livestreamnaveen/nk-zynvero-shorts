@@ -26,7 +26,7 @@ jobs:
       TZ: Asia/Kolkata
       PYTHONUNBUFFERED: "1"
       PLAN_MIN_DAYS: "14"     # top up whenever fewer than 14 days of topics are left
-      PLAN_ROUNDS: "3"        # ask again (excluding repeats) until ~a week of topics is accepted
+      PLAN_ROUNDS: "5"        # ask again (excluding repeats) until ~a week of topics is accepted
       LLM_FALLBACKS: gemini:gemini-3.8-flash,groq:qwen/qwen3.8-27b,gemini:gemini-2.5-flash,groq:openai/gpt-oss-20b
       LLM_TRUSTED: openai/gpt-oss-120b,qwen/qwen3.8-27b,gemini-3.8-flash,gemini-2.5-flash
       REVIEW_LLM: gemini:gemini-2.5-flash   # checks every new hook against its Wikipedia article

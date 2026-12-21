@@ -3,6 +3,41 @@
 
 # === MY TOPICS ===
 # Your own lines go here. Tip: '@YYYY-MM-DD topic' waits until that date, then is made first.
+# --- Dec 21: hand-picked batch (planner ran dry Dec 15-21; checked: own Wikipedia article, 200+ readers/day, not made before) ---
+@2026-12-22 Kinect: Microsoft's motion sensor that set a Guinness record as the fastest-selling consumer device (gaming history)
+@2026-12-22 Hawa Mahal: the Jaipur palace with 953 small windows built for royal women to watch the street (mysterious place)
+@2026-12-22 Atari Lynx: the first handheld game console with a color LCD screen (gaming history)
+@2026-12-22 Jaisalmer Fort: one of the few living forts in the world, with people still living inside (ancient engineering)
+@2026-12-23 TurboGrafx-16: the console sold as 16-bit that actually ran on an 8-bit CPU (gaming history)
+@2026-12-23 Elephanta Caves: the island cave temples carved out of solid rock near Mumbai (ancient engineering)
+@2026-12-23 3DO: the $699 console that flopped against the PlayStation (gaming history)
+@2026-12-23 Qutb Minar: the 73-metre minaret built over the reigns of several Delhi sultans (ancient engineering)
+@2026-12-24 CD-i: the Philips console remembered for its infamous Zelda games (gaming history)
+@2026-12-24 Brihadisvara Temple: the 1,000-year-old granite temple tower of Thanjavur
+@2026-12-24 N-Gage: Nokia's phone and game console mocked as the taco phone (gaming history)
+@2026-12-24 Jagannath Temple, Puri: the giant temple chariots of the Rath Yatra
+@2026-12-25 Wii U: why Nintendo's follow-up to the Wii sold only about 13.5 million (gaming history)
+@2026-12-25 Somnath Temple: the temple destroyed and rebuilt again and again over centuries
+@2026-12-25 Game Gear: Sega's color handheld that drained six AA batteries in a few hours (gaming history)
+@2026-12-25 Chittor Fort: one of the largest forts in India and its legendary sieges (ancient engineering)
+@2026-12-26 32X: the Sega Genesis add-on that Sega dropped within two years (gaming history)
+@2026-12-26 Charminar: the 1591 monument at the heart of Hyderabad (ancient engineering)
+@2026-12-26 Ms. Pac-Man: the unauthorized Pac-Man mod kit that became an official hit (gaming history)
+@2026-12-26 Kamakhya Temple: one of the oldest Shakti Peethas, on Nilachal Hill in Assam
+@2026-12-27 Asteroids: the arcade game that became Atari's best-selling coin-op machine (gaming history)
+@2026-12-27 Mehrangarh: the fort built on a rocky hill high above Jodhpur (ancient engineering)
+@2026-12-27 Super Mario Bros. 3: the game first shown in the 1989 movie The Wizard (gaming history)
+@2026-12-27 Amber Fort: the hilltop fort near Jaipur with a palace of mirrors (ancient engineering)
+@2026-12-28 The Legend of Zelda: A Link to the Past: the game that split Hyrule into a Light World and a Dark World (gaming history)
+@2026-12-28 Taj Mahal: how about 20,000 artisans built it over two decades (ancient engineering)
+@2026-12-28 Magnavox Odyssey: the first home video game console, released in 1972 (gaming history)
+@2026-12-28 Valley of Flowers National Park: the Himalayan valley made famous by a lost mountaineer in 1931 (mysterious place)
+@2026-12-29 Myst: the best-selling PC game until The Sims overtook it (gaming history)
+@2026-12-29 ColecoVision: the 1982 console that brought arcade Donkey Kong home (gaming history)
+@2026-12-30 Atari 2600: why Atari sold itself to Warner to get this console made (gaming history)
+@2026-12-30 Virtua Fighter: the first 3D polygon fighting game (gaming history)
+@2026-12-31 PlayStation Portable: Sony's first handheld, which sold over 80 million (gaming history)
+@2026-12-31 Game Boy Color: Nintendo's stopgap handheld that kept the Game Boy alive for years (gaming history)
 # --- Oct 16: follow-ups to our 1,000+ view Shorts (mystery / scandal / lost / impossible feat) - made first ---
 # anniversary (made on the day itself):
 # anniversary (made on the day itself):
@@ -348,7 +383,7 @@
 @2026-12-23 Nintendo "Super Smash Bros.": First crossover fighting game featuring multiple mascots (gaming history)
 # auto-planned on 2026-12-19 (3 topics)
 @2026-12-24 Mawsynram Village: Holds world record for highest average annual rainfall (mysterious place)
-@2026-12-24 Sega Genesis: 1991’s “Sonic’s Revenge” was a cancelled sequel (gaming history)
+# set aside (not a real cancelled game): @2026-12-24 Sega Genesis: 1991’s “Sonic’s Revenge” was a cancelled sequel (gaming history)
 @2026-12-24 Egyptian Pyramids: 2.3 million limestone blocks moved using sleds and water (ancient engineering)
 
 # === AUTO: part 2 (continuations, added automatically) ===
