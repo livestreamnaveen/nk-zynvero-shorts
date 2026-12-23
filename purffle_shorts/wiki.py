@@ -19,9 +19,11 @@ def lookup(query: str, max_chars: int = 6000) -> tuple[str, str]:
     """Try the full query, then shorter forms: long topic lines ("Kailasa Temple at Ellora: how a whole temple was
     carved...") rarely match a Wikipedia search, but their named subject before the colon does."""
     q = (query or "").replace("\u2019", "'")
-    variants = [q]
     head = re.split(r"[:\u2013\u2014|]| - ", q)[0].strip()
-    variants.append(head)
+    # the named subject before the colon first: the whole line "Charminar: the 1591 monument at the heart of
+    # Hyderabad" matched the article 'Hyderabad', and "Qutb Minar: ... Delhi sultans" matched 'Delhi Sultanate'
+    # (Dec 2026) - the scripts then had no facts about the subject and invented some
+    variants = [head, q] if head and head != q and len(head) >= 4 else [q]
     plain = re.sub(r"'s\b", "", head)
     variants.append(plain)
     words = re.sub(r"^(?:(?:why|how|what|who|when|where|did|does|do|is|was|the|a|an)\s+)+", "", plain, flags=re.I).split()
