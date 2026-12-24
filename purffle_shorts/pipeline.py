@@ -229,15 +229,16 @@ class Studio:
         return self._reviewer
 
     # ------------------------------------------------------------------ voice with fallbacks
-    def _speak(self, text: str, work: Path) -> tts.Speech:
-        engines = [self.s.tts_engine]
-        if self.s.tts_engine != "edge":
+    def _speak(self, text: str, work: Path, base: Settings | None = None) -> tts.Speech:
+        base = base or self.s  # a script file may bring its own language/voice (Telugu stories)
+        engines = [base.tts_engine]
+        if base.tts_engine != "edge":
             engines.append("edge")
         else:
             engines.append("edge-retry")  # Edge hiccups are usually brief: one more try keeps the channel's own voice
-        if self.s.tts_engine == "edge" and (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
+        if base.tts_engine == "edge" and (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
             engines.append("gemini")  # backup voice if Edge is down (captions are aligned with faster-whisper)
-        if self.s.offline:
+        if base.offline:
             engines += ["system", "silent"]
         last: Exception | None = None
         for eng in dict.fromkeys(engines):
@@ -245,9 +246,9 @@ class Studio:
                 time.sleep(20)
                 eng = "edge"
             try:
-                keep = eng == "edge" and "Neural" in (self.s.tts_voice or "")  # keep the channel's Edge voice
-                cfg = self.s if eng == self.s.tts_engine else replace(self.s, tts_engine=eng,
-                                                                      tts_voice=self.s.tts_voice if keep else "")
+                keep = eng == "edge" and "Neural" in (base.tts_voice or "")  # keep the channel's Edge voice
+                cfg = base if eng == base.tts_engine else replace(base, tts_engine=eng,
+                                                                      tts_voice=base.tts_voice if keep else "")
                 return tts.synthesize(text, work, cfg)
             except Exception as e:
                 last = e
@@ -275,7 +276,16 @@ class Studio:
         folder = None
         sources: list[tuple[str, str]] = []
         try:
+            story_max = 0.0
             if script_file:  # your own (or an edited) script: no topic picking, no LLM call
+                raw = json.loads(Path(script_file).read_text(encoding="utf-8"))
+                if raw.get("language") and raw["language"] != s.language:  # e.g. Telugu story episodes
+                    from .tts import EDGE_VOICES
+                    lang = str(raw["language"]).lower()
+                    s = s.with_overrides(language=lang, tts_engine="edge",
+                                         tts_voice=raw.get("voice") or EDGE_VOICES.get(lang, ""))
+                    log.info("Script language: %s, voice %s", lang, s.tts_voice)
+                story_max = float(raw.get("max_seconds") or 0)
                 script = load_script(script_file, s)
                 pick = Topic(script.topic, "script")
                 writer = "script file"
@@ -522,18 +532,18 @@ class Studio:
             (folder / "script.json").write_text(json.dumps(script.to_dict(), indent=2, ensure_ascii=False))
 
             self._leak_check(script)  # never let prompt/editor text reach the voice, captions or title
-            speech = self._speak(script.narration, work)
+            speech = self._speak(script.narration, work, s)
             if s.min_seconds and speech.duration + END_PAD < s.min_seconds:
                 raise RuntimeError(f"Voiceover is {speech.duration + END_PAD:.1f}s, shorter than MIN_SECONDS="
                                    f"{s.min_seconds}; video skipped (not uploaded)")
             total = round(speech.duration + END_PAD, 3)
-            max_short = float(os.getenv("MAX_SHORT_SECONDS") or 55)  # best Shorts are 40-50 s; long ones get swiped
+            max_short = story_max or float(os.getenv("MAX_SHORT_SECONDS") or 55)  # best Shorts are 40-50 s; long ones get swiped
             if tease_line and s.height > s.width and total > max_short:  # the tease made it too long: drop the tease
                 script.scenes[-1].narration = script.scenes[-1].narration.replace(" " + tease_line, "").rstrip()
                 script.description = "\n".join(l for l in script.description.split("\n") if not l.startswith("Next in "))
                 s = s.with_overrides(end_cta=series.SERIES[series_key]["cta"] if series_key else s.end_cta)
                 log.info("Dropped the next-episode tease to stay under %.0fs", max_short)
-                speech = self._speak(script.narration, work)
+                speech = self._speak(script.narration, work, s)
                 total = round(speech.duration + END_PAD, 3)
             for _cut in range(2):  # too long: cut words (never add facts) instead of throwing the video away
                 if not (s.quality_check and s.height > s.width and total > max_short and self.llm and not script_file):
@@ -555,7 +565,7 @@ class Studio:
                             sc.narration = n
                         log.info("Voiceover was %.1fs; shortened the script to %d words", total,
                                  sum(len(n.split()) for n in new))
-                        speech = self._speak(script.narration, work)
+                        speech = self._speak(script.narration, work, s)
                         total = round(speech.duration + END_PAD, 3)
                 except Exception as e:
                     log.warning("Could not shorten the script: %s", str(e)[:120])

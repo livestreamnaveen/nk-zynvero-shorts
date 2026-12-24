@@ -72,12 +72,16 @@ def prepare(history, root: Path, tz_name: str = "Asia/Kolkata") -> Path | None:
             scenes.append({"narration": sc["narration"], "search_query": story.get("subject", ""),
                            "image_prompt": sc.get("image_prompt", ""), "media": media})
         n_all = len(eps)
-        desc = (f"{ep.get('description', '').strip()}\n\nPart {ep['n']} of {n_all} of \"{story.get('title')}\" - "
-                f"a new part every day.\n\nSources:\n- {story.get('source', '')}\n\n{DISCLOSURE}")
+        en = story.get("title_en") or story.get("title")
+        desc = (f"{ep.get('description', '').strip()}\n\nPart {ep['n']} of {n_all}: \"{en}\" - a true story told in "
+                f"{'Telugu' if story.get('language') == 'te' else 'English'}, a new part every day."
+                f"\n\nSources:\n- {story.get('source', '')}\n\n{DISCLOSURE}")
         script = {"topic": story.get("subject"), "title": ep["title"], "hook_text": ep.get("hook_text", ""),
                   "description": desc, "hashtags": (ep.get("hashtags") or [])[:3] + ["#story"],
-                  "tags": [story.get("subject", ""), story.get("title", ""), "true story", "history"],
-                  "style": "story", "scenes": scenes}
+                  "tags": [story.get("subject", ""), en, "true story", "history"] +
+                          (["telugu", "telugu story", "telugu history"] if story.get("language") == "te" else []),
+                  "style": "story", "scenes": scenes,
+                  "language": story.get("language", "en"), "max_seconds": 59}  # Telugu speech runs longer
         qdir = root / "scripts" / "queue"
         qdir.mkdir(parents=True, exist_ok=True)
         path = qdir / f"{today.isoformat()}_{tag}_e{ep['n']}.json"
