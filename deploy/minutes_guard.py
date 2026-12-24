@@ -49,6 +49,16 @@ def main() -> None:
     safe_limit = int(os.getenv("MINUTES_SAFE_LIMIT") or 3)
     normal = int(os.getenv("YT_DAILY_LIMIT") or 4)
 
+    # public repos get free, unlimited minutes on GitHub's standard runners: nothing to save
+    repo = os.environ["GITHUB_REPOSITORY"]
+    req = urllib.request.Request(f"https://api.github.com/repos/{repo}",
+                                 headers={"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}",
+                                          "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        if json.load(r).get("private") is False:
+            print(f"Public repo: Actions minutes are free -> {normal} Shorts today")
+            return
+
     used = 0
     for run in _runs(os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"], start.date().isoformat()):
         a = _ts(run.get("run_started_at"))
