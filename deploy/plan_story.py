@@ -43,7 +43,8 @@ ANIMATE = int(os.getenv("STORY_ANIMATE_PER_EP") or 3)  # key scenes per episode 
 # Dec 2026 first run: "Indian miniature painting" pictures showed bare-chested figures (the nudity check rejected 6 of
 # 8). Every picture prompt now asks for fully clothed people; the nudity check still checks every picture.
 MODEST = ("Everyone fully clothed in modest, complete period costume covering chest and shoulders; family-friendly; "
-          "no bare skin beyond face, hands and feet.")
+          "no bare skin beyond face, hands and feet. Strictly 16th-century objects only: no microphones, glasses, "
+          "watches or any modern item. Absolutely no text, letters, captions or signatures anywhere in the picture.")
 
 
 def gh(method: str, url: str, **kw):
@@ -58,6 +59,44 @@ def gh(method: str, url: str, **kw):
 LANGUAGE = (os.getenv("STORY_LANGUAGE") or "te").lower()  # stories are narrated in Telugu (written in English first)
 LANG_NAME = {"te": "Telugu", "hi": "Hindi", "ta": "Tamil", "en": "English"}
 TELUGU = re.compile(r"[\u0C00-\u0C7F]")
+
+
+def translator(s: Settings, llm: LLM) -> LLM:
+    """Gemini writes much better Telugu than the Groq models (first run: 'punch' for 'siege', 'elder brother' for a
+    younger half-brother). STORY_TRANSLATE_LLM picks it; the normal chain is the fallback."""
+    spec = (os.getenv("STORY_TRANSLATE_LLM") or "gemini:gemini-2.5-flash").strip()
+    prov, _, model = spec.partition(":")
+    try:
+        from purffle_shorts.llm import resolve_provider_name
+        main = [f"{resolve_provider_name(s)}:{s.llm_model}".rstrip(":")]
+        t = LLM(s.with_overrides(llm_provider=prov, llm_model=model, llm_fallbacks=main + list(s.llm_fallbacks)))
+        log.info("Translation model: %s", t.label)
+        return t
+    except Exception as e:
+        log.warning("STORY_TRANSLATE_LLM %s not usable (%s); using the script model", spec, str(e)[:100])
+        return llm
+
+
+def review_telugu(llm, en: list[str], te: list[str]) -> list[str]:
+    """Second pass by a native-level reviewer: wrong words, wrong meaning, unnatural phrasing -> corrected line."""
+    lang = LANG_NAME.get(LANGUAGE, LANGUAGE)
+    user = (f"You review {lang} voice-over lines translated from English for a family audience. For each pair, fix "
+            f"any wrong word or meaning (relations like elder/younger brother, military terms, verbs), grammar, and "
+            f"anything a native {lang} speaker would find odd or unnatural when heard aloud. Keep facts, names and "
+            "numbers exactly. If a line is already good, return it unchanged.\n\n"
+            + json.dumps([{"en": a, lang.lower(): b} for a, b in zip(en, te)], ensure_ascii=False)
+            + '\n\nReturn JSON: {"lines": ["corrected line 1", ...]} with exactly ' + str(len(te)) + " lines.")
+    try:
+        d = llm.complete_json(f"You are a meticulous native {lang} editor. Reply with one JSON object only.", user, {})
+        out = [str(x).strip() for x in (d or {}).get("lines") or []]
+        if len(out) == len(te) and all(out) and (LANGUAGE != "te" or all(TELUGU.search(x) for x in out)):
+            changed = sum(a != b for a, b in zip(out, te))
+            if changed:
+                log.info("Telugu review corrected %d of %d lines", changed, len(te))
+            return out
+    except Exception as e:
+        log.warning("Telugu review failed (%s); keeping the translation", str(e)[:120])
+    return te
 
 
 def translate(llm, title: str, hook: str, description: str, lines: list[str]) -> dict | None:
@@ -106,14 +145,16 @@ def draw(prompt: str, img: Path, n: int, i: int) -> None:
             return
 
 
-def next_subject(hist: History) -> tuple[str, str] | None:
-    """First line of stories.txt not made yet: 'Story subject | Wikipedia article'."""
+def next_subject(hist: History, rels: list[dict]) -> tuple[str, str] | None:
+    """First line of stories.txt not made yet: 'Story subject | Wikipedia article'. A subject whose release was
+    deleted (e.g. a draft that is being remade) counts as not made."""
+    bodies = " ".join(r.get("body") or "" for r in rels if r.get("tag_name", "").startswith("story-"))
     for line in (ROOT / "stories.txt").read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "|" not in line:
             continue
         subject, article = (x.strip() for x in line.split("|", 1))
-        if not hist.topic_used(f"story-subject:{article.lower()}"):
+        if not hist.topic_used(f"story-subject:{article.lower()}") or subject not in bodies:
             return subject, article
     return None
 
@@ -123,8 +164,10 @@ Use ONLY facts stated in the source below - no invented dialogue, names, numbers
 Where the source is unsure, say "historians believe" or "according to legend". No gore, no nudity, no politics today.
 
 Each episode: {scenes} scenes, one short sentence of narration each (~40 seconds per episode, simple words, a
-storyteller's voice). Episode 1 opens with the most gripping moment, then goes back to the beginning. Every episode
-except the last ends on a true cliffhanger question; episodes 2-{n} start with a 1-sentence "previously" recap.
+storyteller's voice). Episode 1 opens with ONE gripping moment from later in his life, then goes back to the
+beginning; from there tell the events in the order they happened, across all episodes (never jump back in time).
+Every episode except the last ends on a true cliffhanger question. Episodes 2-{n} (never episode 1) start with a
+1-sentence "Previously:" recap of the episode before.
 
 Visuals: ONE consistent art style for the whole series (e.g. "hand-painted Indian miniature style, warm colors,
 cinematic lighting"; NOT miniature or temple-sculpture styles, which show bare bodies) and ONE lead character
@@ -150,13 +193,14 @@ def main() -> int:
     setup_logging(s)
     hist = History(s.data_path / "history.db")
     tz = ZoneInfo(s.timezone or "Asia/Kolkata")
-    tag = f"story-{datetime.now(tz).date().isoformat()}"
+    tag = (os.getenv("STORY_TAG") or "").strip() or f"story-{datetime.now(tz).date().isoformat()}"
     repo = os.environ["GITHUB_REPOSITORY"]
     rels = gh("GET", f"{API}/repos/{repo}/releases?per_page=20")
     if any(r["tag_name"] == tag for r in rels):
         log.info("Story release %s already exists - nothing to do", tag)
         return 0
-    pick = next_subject(hist)
+    forced = (os.getenv("STORY_SUBJECT") or "").strip()  # "Subject | Article" to (re)make one story on demand
+    pick = tuple(x.strip() for x in forced.split("|", 1)) if "|" in forced else next_subject(hist, rels)
     if not pick:
         log.error("stories.txt has no unused story subjects - add more lines ('Subject | Wikipedia article')")
         return 1
@@ -168,6 +212,7 @@ def main() -> int:
     log.info("Story: %s (source %s)", subject, url)
 
     llm = LLM(s)
+    tllm = translator(s, llm) if LANGUAGE != "en" else llm
     data = llm.complete_json("You write true, sourced story series for YouTube Shorts. Reply with one JSON object only.",
                              PROMPT.format(n=EPISODES, subject=subject, scenes=SCENES, animate=ANIMATE,
                                            article=article, source=text[:9000]), {})
@@ -186,6 +231,8 @@ def main() -> int:
              "style": style, "character": character, "seed": seed, "episodes": []}
     for n, ep in enumerate(eps, 1):
         raw = [sc for sc in (ep.get("scenes") or []) if str(sc.get("narration") or "").strip()]
+        if n == 1:  # first run put a "Previously:" line in the middle of episode 1
+            raw = [sc for sc in raw if not re.match(r"\s*previously\b", str(sc["narration"]), re.I)]
         script = normalize({"title": ep.get("title"), "hook_text": ep.get("hook_text"), "description": ep.get("description"),
                             "hashtags": ep.get("hashtags"), "scenes": [{"narration": sc["narration"]} for sc in raw]},
                            subject, "story", s.language)
@@ -222,7 +269,9 @@ def main() -> int:
         title = re.sub(r"\s*\|\s*Part\s*\d+\s*$", "", checked.title or f"{story['title']}")[:38]
         hook, desc, tags = checked.hook_text, checked.description, list(checked.hashtags)
         if LANGUAGE != "en":  # narrate in Telugu: translate the fact-checked English, line for line
-            tr = translate(llm, title, hook, desc, [sc["narration"] for sc in scenes])
+            tr = translate(tllm, title, hook, desc, [sc["narration"] for sc in scenes])
+            if tr:
+                tr["lines"] = review_telugu(tllm, [sc["narration"] for sc in scenes], tr["lines"])
             if not tr:
                 log.error("Episode %d could not be translated to %s; story skipped (nothing published)", n, LANGUAGE)
                 return 1
@@ -235,7 +284,7 @@ def main() -> int:
                                   "description": desc, "hashtags": tags, "scenes": scenes})
         log.info("Episode %d: %d scenes, %d to animate", n, len(scenes), sum(sc["animate"] for sc in scenes))
     if LANGUAGE != "en":
-        tr = translate(llm, story["title"], "", "", [story["title"]])
+        tr = translate(tllm, story["title"], "", "", [story["title"]])
         if tr:
             story["title"] = tr["lines"][0]
     (out / "story.json").write_text(json.dumps(story, ensure_ascii=False, indent=1), encoding="utf-8")
