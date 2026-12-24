@@ -40,6 +40,10 @@ API = "https://api.github.com"
 EPISODES = int(os.getenv("STORY_EPISODES") or 5)
 SCENES = int(os.getenv("STORY_SCENES") or 8)          # ~40 s episodes, a new picture every ~5 s
 ANIMATE = int(os.getenv("STORY_ANIMATE_PER_EP") or 3)  # key scenes per episode the Kaggle GPU animates
+# Dec 2026 first run: "Indian miniature painting" pictures showed bare-chested figures (the nudity check rejected 6 of
+# 8). Every picture prompt now asks for fully clothed people; the nudity check still checks every picture.
+MODEST = ("Everyone fully clothed in modest, complete period costume covering chest and shoulders; family-friendly; "
+          "no bare skin beyond face, hands and feet.")
 
 
 def gh(method: str, url: str, **kw):
@@ -49,6 +53,26 @@ def gh(method: str, url: str, **kw):
     r = requests.request(method, url, headers=h, timeout=kw.pop("timeout", 60), **kw)
     r.raise_for_status()
     return r.json() if r.content else {}
+
+
+def draw(prompt: str, img: Path, n: int, i: int) -> None:
+    """One scene picture: Cloudflare FLUX first, Pollinations as backup; up to 2 tries if the nudity check rejects it."""
+    for attempt in range(2):
+        try:
+            try:
+                cloudflare_image(prompt, img, 1080, 1920)
+            except Exception as e:
+                log.warning("e%ds%d: Cloudflare failed (%s); trying Pollinations", n, i, str(e)[:120])
+                pollinations_image(prompt, img, 1080, 1920)
+            bad, why = safety.is_unsafe(img)
+            if not bad:
+                return
+            log.warning("e%ds%d picture rejected by the nudity check (%s)%s", n, i, why,
+                        "; drawing it again" if attempt == 0 else "")
+            img.unlink(missing_ok=True)
+        except Exception as e:
+            log.warning("e%ds%d: no picture (%s)", n, i, str(e)[:120])
+            return
 
 
 def next_subject(hist: History) -> tuple[str, str] | None:
@@ -72,7 +96,8 @@ storyteller's voice). Episode 1 opens with the most gripping moment, then goes b
 except the last ends on a true cliffhanger question; episodes 2-{n} start with a 1-sentence "previously" recap.
 
 Visuals: ONE consistent art style for the whole series (e.g. "hand-painted Indian miniature style, warm colors,
-cinematic lighting") and ONE lead character described in a fixed way (age, clothes, colors) that every scene showing
+cinematic lighting"; NOT miniature or temple-sculpture styles, which show bare bodies) and ONE lead character
+described in a fixed way (age, full clothing, colors) that every scene showing
 them repeats word for word. Each scene gets an image_prompt (style + character + action + setting, no text in the
 image) and, for the {animate} most dramatic scenes per episode, "animate": true and a short "motion" (what moves, e.g.
 "the elephant raises its trunk, dust drifts, slow camera push-in").
@@ -124,7 +149,7 @@ def main() -> int:
     out = Path("data/story") / tag
     out.mkdir(parents=True, exist_ok=True)
     seed = random.randint(1, 10**9)
-    os.environ["POLLINATIONS_SEED"] = str(seed)  # one seed for every picture = the same look all series long
+    os.environ["POLLINATIONS_SEED"] = str(seed)  # Pollinations backup: one seed = the same look
     story = {"id": tag, "title": str(data.get("series_title") or subject), "subject": subject, "source": url,
              "style": style, "character": character, "seed": seed, "episodes": []}
     for n, ep in enumerate(eps, 1):
@@ -139,24 +164,29 @@ def main() -> int:
         if len(lines) != len(raw):  # scenes merged during clean-up: keep pictures in step with the narration
             raw = raw[:len(lines)]
         scenes = []
+        import concurrent.futures as cf
+        pool = cf.ThreadPoolExecutor(max_workers=3)
+        futs = {}
         for i, (sc, narration) in enumerate(zip(raw, lines), 1):
-            prompt = f"{style}. {sc.get('image_prompt') or narration}. No text, no letters, vertical composition."
+            prompt = (f"{style}. {sc.get('image_prompt') or narration}. {MODEST} No text, no letters, "
+                      "vertical composition.")
+            futs[i] = pool.submit(draw, prompt, out / f"e{n}s{i}.jpg", n, i)
+        for i, (sc, narration) in enumerate(zip(raw, lines), 1):
+            futs[i].result()
+            prompt = (f"{style}. {sc.get('image_prompt') or narration}. {MODEST} No text, no letters, "
+                      "vertical composition.")
             img = out / f"e{n}s{i}.jpg"
-            try:
-                try:
-                    cloudflare_image(prompt, img, 1080, 1920)
-                except Exception as e:
-                    log.warning("Cloudflare image failed (%s); trying Pollinations", str(e)[:120])
-                    pollinations_image(prompt, img, 1080, 1920)
-                bad, why = safety.is_unsafe(img)
-                if bad:
-                    log.warning("e%ds%d picture rejected by the nudity check (%s)", n, i, why)
-                    img.unlink(missing_ok=True)
-            except Exception as e:
-                log.warning("e%ds%d: no picture (%s)", n, i, str(e)[:120])
             scenes.append({"i": i, "narration": narration, "image_prompt": prompt,
                            "image": img.name if img.exists() else "",
                            "animate": bool(sc.get("animate")) and img.exists(), "motion": str(sc.get("motion") or "")})
+        # the AI often marks fewer key scenes than asked (1 of 8 in the first run): fill up with the opening, the
+        # middle and the last scene so every episode gets ANIMATE moving shots
+        for k in (0, len(scenes) // 2, len(scenes) - 1, 2, len(scenes) - 3):
+            if sum(sc["animate"] for sc in scenes) >= ANIMATE:
+                break
+            if 0 <= k < len(scenes) and scenes[k]["image"] and not scenes[k]["animate"]:
+                scenes[k]["animate"] = True
+                scenes[k]["motion"] = scenes[k]["motion"] or "gentle natural movement, cloth and dust drift, slow camera push-in"
         title = re.sub(r"\s*\|\s*Part\s*\d+\s*$", "", checked.title or f"{story['title']}")[:38]
         story["episodes"].append({"n": n, "title": f"{title} | Part {n}", "hook_text": checked.hook_text,
                                   "description": checked.description, "hashtags": checked.hashtags, "scenes": scenes})

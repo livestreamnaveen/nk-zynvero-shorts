@@ -257,10 +257,11 @@ def cloudflare_image(prompt: str, dest: Path, width: int, height: int) -> Path:
     acct, token = os.getenv("CF_ACCOUNT_ID", "").strip(), os.getenv("CF_API_TOKEN", "").strip()
     if not (acct and token):
         raise PermanentError("Cloudflare Workers AI is not set up (CF_ACCOUNT_ID / CF_API_TOKEN)")
-    seed = int(os.getenv("POLLINATIONS_SEED") or 0) or random.randint(1, 10**9)
     r = http().post(f"https://api.cloudflare.com/client/v4/accounts/{acct}/ai/run/@cf/black-forest-labs/flux-1-schnell",
                     headers={"Authorization": f"Bearer {token}"}, timeout=120,
-                    json={"prompt": prompt[:2000], "steps": int(os.getenv("CF_FLUX_STEPS") or 6), "seed": seed})
+                    json={"prompt": prompt[:2000], "steps": int(os.getenv("CF_FLUX_STEPS") or 6)})
+    # Dec 2026: Cloudflare's flux-1-schnell rejects a 'seed' (HTTP 400 "unevaluated properties '/seed'"), so every
+    # Cloudflare image had failed and fallen back to Pollinations. The look stays consistent through the prompt.
     if r.status_code != 200:
         raise RuntimeError(f"HTTP {r.status_code}: {r.text[:200]}")
     img = ((r.json() or {}).get("result") or {}).get("image")
