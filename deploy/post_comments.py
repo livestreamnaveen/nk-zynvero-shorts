@@ -47,6 +47,47 @@ def comment_text(rec: dict) -> str:
     return ask + (f"\n\n{cta}" if cta else "") + more
 
 
+TELUGU = re.compile(r"[\u0C00-\u0C7F]")
+
+
+def manual_uploads(yt, me: str, known: set[str], now: datetime) -> list[dict]:
+    """Public Shorts uploaded by hand in YouTube Studio (e.g. the Muse stories) that went public in the last 30 hours:
+    they are not in history.db, so the list above never sees them. Costs ~3 quota units."""
+    uploads = yt.channels().list(part="contentDetails", id=me).execute()["items"][0]["contentDetails"][
+        "relatedPlaylists"]["uploads"]
+    items = yt.playlistItems().list(part="contentDetails", playlistId=uploads, maxResults=25).execute().get("items", [])
+    ids = [i["contentDetails"]["videoId"] for i in items if i["contentDetails"]["videoId"] not in known]
+    if not ids:
+        return []
+    out = []
+    for v in yt.videos().list(part="snippet,status", id=",".join(ids)).execute().get("items", []):
+        if v["status"].get("privacyStatus") != "public":
+            continue
+        t = datetime.fromisoformat(v["snippet"]["publishedAt"].replace("Z", "+00:00"))
+        if now - timedelta(hours=30) <= t <= now:
+            out.append({"youtube_id": v["id"], "title": v["snippet"].get("title", ""),
+                        "description": v["snippet"].get("description", ""), "manual": True})
+    return out
+
+
+def manual_comment(rec: dict) -> str:
+    """First comment for a hand-made Short: its own question if the description has one, else a story prompt
+    (in Telugu for Telugu titles)."""
+    desc = rec.get("description") or ""
+    qs = [q.strip() for q in re.findall(r"[^.!?\n]*\?", desc) if len(q.strip()) > 12]
+    telugu = bool(TELUGU.search((rec.get("title") or "") + desc))
+    part = re.search(r"part\s*(\d+)", rec.get("title") or "", re.I)
+    if qs:
+        ask = qs[-1] + (" కామెంట్‌లో చెప్పండి 👇" if telugu else " Tell us in the replies 👇")
+    elif telugu:
+        ask = "తరువాత ఏం జరుగుతుందో మీ అంచనా ఏమిటి? కామెంట్‌లో చెప్పండి 👇"
+    else:
+        ask = "What do you think happens next? Tell us in the replies 👇"
+    if part:
+        ask += ("\n\nతదుపరి భాగం కోసం ఫాలో అవ్వండి 🔔" if telugu else "\n\nFollow so you don't miss the next part! 🔔")
+    return ask
+
+
 def main() -> int:
     load_env()
     s = Settings.from_env()
@@ -67,18 +108,26 @@ def main() -> int:
             continue
         if now - timedelta(hours=30) <= t <= now:
             due.append(rec)
+    yt = youtube.service(s, interactive=False)
+    me = yt.channels().list(part="id", mine=True).execute()["items"][0]["id"]
+    try:  # Shorts uploaded by hand in Studio (Muse stories) get a first comment too
+        known = {r.get("youtube_id") for r in hist.recent(200) if r.get("youtube_id")}
+        extra = manual_uploads(yt, me, known, now)
+        if extra:
+            log.info("First comments: %d hand-uploaded Short(s) found", len(extra))
+        due += extra
+    except Exception as e:
+        log.warning("Could not list hand-uploaded Shorts (%s)", str(e)[:150])
     if not due:
         log.info("First comments: no newly published videos")
         return 0
-    yt = youtube.service(s, interactive=False)
-    me = yt.channels().list(part="id", mine=True).execute()["items"][0]["id"]
     posted = 0
     for rec in due:
         vid = rec["youtube_id"]
         try:
             if youtube.has_own_comment(yt, vid, me):
                 continue
-            youtube.post_comment(yt, vid, comment_text(rec))
+            youtube.post_comment(yt, vid, manual_comment(rec) if rec.get("manual") else comment_text(rec))
             posted += 1
             log.info("First comment posted on %s (%s)", vid, (rec.get("title") or "")[:60])
         except Exception as e:  # comments off / video removed / quota: never fail the run over this

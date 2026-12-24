@@ -6,8 +6,9 @@ name: NK_Zynvero first comments
 # About 1 minute of GitHub Actions time per day.
 on:
   schedule:
-    - cron: "47 3 * * *"    # 09:17 IST - for the 06:00 and 08:30 Shorts
-    - cron: "10 16 * * *"   # 21:40 IST - for the 17:30, 19:30 and 21:30 Shorts
+    - cron: "47 3 * * *"    # 09:17 IST - morning
+    - cron: "17 10 * * *"   # 15:47 IST - afternoon
+    - cron: "10 16 * * *"   # 21:40 IST - evening
   workflow_dispatch:
 
 concurrency:
