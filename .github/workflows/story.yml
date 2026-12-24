@@ -6,7 +6,7 @@ name: NK_Zynvero story planner
 # publishes one episode a day in one of its normal upload slots (deploy/story_episode.py).
 on:
   schedule:
-    - cron: "41 1 * * 0"    # Sunday 07:11 IST
+    - cron: "5 0 * * 0"     # Sunday 05:35 IST, right after the Cloudflare reset
   workflow_dispatch:
 
 concurrency:
@@ -19,7 +19,7 @@ permissions:
 jobs:
   story:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       TZ: Asia/Kolkata
       PYTHONUNBUFFERED: "1"
