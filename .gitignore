@@ -60,3 +60,4 @@ requirements-py310.txt
 token.json*
 *.old
 secrets-*.txt
+!stories.txt

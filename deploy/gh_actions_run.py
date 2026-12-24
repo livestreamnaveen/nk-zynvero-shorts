@@ -99,6 +99,14 @@ def main() -> int:
              f", source: {source}" if source else "")
     started = now_iso()
     produced = 0
+    # Story series: today's episode of the weekly story (deploy/story_episode.py) joins the queue below
+    if not topic and not source and count > 0:
+        try:
+            sys.path.insert(0, str(ROOT / "deploy"))
+            from story_episode import prepare as story_prepare
+            story_prepare(studio.history, ROOT, studio.s.timezone or "Asia/Kolkata")
+        except Exception as e:
+            log.warning("Story episode could not be prepared (%s) - normal Shorts only today", str(e)[:200])
     # Hand-written scripts queued for a day: scripts/queue/YYYY-MM-DD_<name>.json (made first, once, on/after that day)
     qdir = ROOT / "scripts" / "queue"
     if qdir.exists() and not topic and not source:

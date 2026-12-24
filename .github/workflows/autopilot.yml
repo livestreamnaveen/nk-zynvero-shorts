@@ -249,6 +249,9 @@ jobs:
         if: github.event.inputs.test_video != 'true' && steps.quick.outputs.skip != 'true'
         env:
           COUNT: ${{ github.event.inputs.count }}
+          GITHUB_TOKEN: ${{ github.token }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           TOPIC: ${{ github.event.inputs.topic }}
           SOURCE: ${{ github.event.inputs.source }}
           REFRESH_TOPICS: ${{ github.event_name == 'schedule' && 'true' || github.event.inputs.refresh_topics }}

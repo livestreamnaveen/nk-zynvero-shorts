@@ -584,7 +584,24 @@ class Studio:
             if series_key in REAL_PHOTO_SERIES:
                 visuals.prefer_commons(visuals.topic)
                 log.info("Visuals: real Wikimedia Commons photos first (%s)", visuals.topic)
-            media = visuals.for_scenes(jobs, script.topic, work / "media")
+            # story episodes bring their own pictures/clips (scene "media"); everything else is searched/generated
+            fixed = {}
+            for k, st in enumerate(timeline):
+                mf = Path(script.scenes[st.index].media) if script.scenes[st.index].media else None
+                if mf and mf.exists():
+                    from . import safety
+                    from .media import MediaItem, VIDEO_EXT
+                    kind = "video" if mf.suffix.lower() in VIDEO_EXT else "image"
+                    bad, why = safety.media_unsafe(mf, kind, ffmpeg.ffmpeg_bin())
+                    if bad:
+                        log.warning("Scene %d: own %s rejected by the nudity check (%s)", k + 1, kind, why)
+                        continue
+                    fixed[k] = MediaItem("local", str(mf), kind, path=mf, query=mf.name)
+            rest = [j for k, j in enumerate(jobs) if k not in fixed]
+            found = iter(visuals.for_scenes(rest, script.topic, work / "media") if rest else [])
+            media = [fixed[k] if k in fixed else next(found) for k in range(len(jobs))]
+            if fixed:
+                log.info("Visuals: %d of %d scenes use the episode's own pictures/clips", len(fixed), len(jobs))
 
             chunks = caption_chunks(speech.words, s.caption_max_words, total=total)
             where = place_tag(ctx if not script_file else "") if series_key in LOCATION_SERIES else ""

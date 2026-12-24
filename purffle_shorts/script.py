@@ -78,6 +78,7 @@ class Scene:
     narration: str
     search_query: str
     image_prompt: str = ""
+    media: str = ""  # a ready local picture/clip for this scene (story episodes); empty = search/generate one
 
 
 @dataclass
@@ -330,7 +331,8 @@ def normalize(data: dict, subject: str, style: str, language: str) -> Script:
             continue
         query = _clean_tag(s.get("search_query") or "") or subject
         scenes.append(Scene(narration=narration, search_query=truncate_words(query, 60),
-                            image_prompt=str(s.get("image_prompt") or query).strip()))
+                            image_prompt=str(s.get("image_prompt") or query).strip(),
+                            media=str(s.get("media") or "").strip()))
     if not scenes:
         raise ValueError("script has no narration")
     while len(scenes) > MAX_SCENES:  # merge the shortest neighbours to keep cuts watchable

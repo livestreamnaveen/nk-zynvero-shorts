@@ -1,0 +1,10 @@
+# Story series subjects for deploy/plan_story.py - one a week, top to bottom, each used once.
+# Format: Story subject | exact English Wikipedia article (the only source the story may use)
+Krishnadevaraya, the emperor of Vijayanagara's golden age | Krishnadevaraya
+The Battle of Talikota and the fall of Vijayanagara | Battle of Talikota
+The Kalinga War that changed Emperor Ashoka | Kalinga War
+How Chandragupta Maurya built an empire | Chandragupta Maurya
+Raja Raja Chola I and the great temple of Thanjavur | Raja Raja I
+Tipu's Tiger, the mechanical tiger made for Tipu Sultan | Tipu's Tiger
+How Satoshi Tajiri turned bug collecting into Pokemon | Satoshi Tajiri
+How Atari began with Pong | Atari, Inc.

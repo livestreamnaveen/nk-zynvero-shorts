@@ -1,0 +1,180 @@
+"""Weekly story planner: one true, fact-checked story told as a short series of episodes.
+
+Takes the next unused subject from stories.txt, reads its Wikipedia article, asks the script LLM for STORY_EPISODES
+(default 5) connected episodes with a fixed art style and lead character, fact-checks every episode against the
+article, draws every scene with FLUX (Cloudflare Workers AI, free) using one fixed seed so the look stays the same,
+checks every picture for nudity, and publishes it all as a GitHub release "story-YYYY-MM-DD":
+
+  story.json            the episodes (narration, picture, which scenes to animate and how)
+  e<N>s<I>.jpg          one picture per scene
+
+The Kaggle notebook (deploy/kaggle/) then animates the scenes marked "animate" and adds e<N>s<I>.mp4 to the release;
+deploy/story_episode.py turns one episode a day into a Short (animated clips where they exist, pictures otherwise).
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import random
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
+
+from purffle_shorts import safety, wiki  # noqa: E402
+from purffle_shorts.cli import setup_logging  # noqa: E402
+from purffle_shorts.config import Settings, load_env  # noqa: E402
+from purffle_shorts.history import History  # noqa: E402
+from purffle_shorts.llm import LLM  # noqa: E402
+from purffle_shorts.media import cloudflare_image, pollinations_image  # noqa: E402
+from purffle_shorts.script import fact_check, normalize  # noqa: E402
+
+log = logging.getLogger("purffle")
+API = "https://api.github.com"
+EPISODES = int(os.getenv("STORY_EPISODES") or 5)
+SCENES = int(os.getenv("STORY_SCENES") or 8)          # ~40 s episodes, a new picture every ~5 s
+ANIMATE = int(os.getenv("STORY_ANIMATE_PER_EP") or 3)  # key scenes per episode the Kaggle GPU animates
+
+
+def gh(method: str, url: str, **kw):
+    import requests
+    h = {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "Accept": "application/vnd.github+json"}
+    h.update(kw.pop("headers", {}))
+    r = requests.request(method, url, headers=h, timeout=kw.pop("timeout", 60), **kw)
+    r.raise_for_status()
+    return r.json() if r.content else {}
+
+
+def next_subject(hist: History) -> tuple[str, str] | None:
+    """First line of stories.txt not made yet: 'Story subject | Wikipedia article'."""
+    for line in (ROOT / "stories.txt").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "|" not in line:
+            continue
+        subject, article = (x.strip() for x in line.split("|", 1))
+        if not hist.topic_used(f"story-subject:{article.lower()}"):
+            return subject, article
+    return None
+
+
+PROMPT = """Write a TRUE story for a YouTube Shorts mini-series of {n} episodes about: {subject}.
+Use ONLY facts stated in the source below - no invented dialogue, names, numbers, battles, secrets or motives.
+Where the source is unsure, say "historians believe" or "according to legend". No gore, no nudity, no politics today.
+
+Each episode: {scenes} scenes, one short sentence of narration each (~40 seconds per episode, simple words, a
+storyteller's voice). Episode 1 opens with the most gripping moment, then goes back to the beginning. Every episode
+except the last ends on a true cliffhanger question; episodes 2-{n} start with a 1-sentence "previously" recap.
+
+Visuals: ONE consistent art style for the whole series (e.g. "hand-painted Indian miniature style, warm colors,
+cinematic lighting") and ONE lead character described in a fixed way (age, clothes, colors) that every scene showing
+them repeats word for word. Each scene gets an image_prompt (style + character + action + setting, no text in the
+image) and, for the {animate} most dramatic scenes per episode, "animate": true and a short "motion" (what moves, e.g.
+"the elephant raises its trunk, dust drifts, slow camera push-in").
+
+Titles: max 40 characters, ending with " | Part N". hook_text: 3-5 bold words. description: 2 sentences + an easy
+question. hashtags: 3-5.
+
+Return JSON: {{"series_title": "...", "style": "...", "character": "...", "episodes": [{{"title": "...",
+"hook_text": "...", "description": "...", "hashtags": ["#..."], "scenes": [{{"narration": "...", "image_prompt": "...",
+"animate": false, "motion": ""}}]}}]}}
+
+SOURCE (Wikipedia: {article}):
+{source}"""
+
+
+def main() -> int:
+    load_env()
+    s = Settings.from_env()
+    setup_logging(s)
+    hist = History(s.data_path / "history.db")
+    tz = ZoneInfo(s.timezone or "Asia/Kolkata")
+    tag = f"story-{datetime.now(tz).date().isoformat()}"
+    repo = os.environ["GITHUB_REPOSITORY"]
+    rels = gh("GET", f"{API}/repos/{repo}/releases?per_page=20")
+    if any(r["tag_name"] == tag for r in rels):
+        log.info("Story release %s already exists - nothing to do", tag)
+        return 0
+    pick = next_subject(hist)
+    if not pick:
+        log.error("stories.txt has no unused story subjects - add more lines ('Subject | Wikipedia article')")
+        return 1
+    subject, article = pick
+    text, url = wiki.lookup(article)
+    if not text:
+        log.error("No Wikipedia article for %r; story skipped", article)
+        return 1
+    log.info("Story: %s (source %s)", subject, url)
+
+    llm = LLM(s)
+    data = llm.complete_json("You write true, sourced story series for YouTube Shorts. Reply with one JSON object only.",
+                             PROMPT.format(n=EPISODES, subject=subject, scenes=SCENES, animate=ANIMATE,
+                                           article=article, source=text[:9000]), {})
+    eps = (data or {}).get("episodes") or []
+    if len(eps) < 3:
+        log.error("The AI returned %d episodes; story skipped", len(eps))
+        return 1
+    style, character = str(data.get("style") or ""), str(data.get("character") or "")
+
+    out = Path("data/story") / tag
+    out.mkdir(parents=True, exist_ok=True)
+    seed = random.randint(1, 10**9)
+    os.environ["POLLINATIONS_SEED"] = str(seed)  # one seed for every picture = the same look all series long
+    story = {"id": tag, "title": str(data.get("series_title") or subject), "subject": subject, "source": url,
+             "style": style, "character": character, "seed": seed, "episodes": []}
+    for n, ep in enumerate(eps, 1):
+        raw = [sc for sc in (ep.get("scenes") or []) if str(sc.get("narration") or "").strip()]
+        script = normalize({"title": ep.get("title"), "hook_text": ep.get("hook_text"), "description": ep.get("description"),
+                            "hashtags": ep.get("hashtags"), "scenes": [{"narration": sc["narration"]} for sc in raw]},
+                           subject, "story", s.language)
+        checked, changed = fact_check(llm, script, text)
+        if changed:
+            log.info("Episode %d: fact-check corrected %d line(s)", n, changed)
+        lines = [sc.narration for sc in checked.scenes]
+        if len(lines) != len(raw):  # scenes merged during clean-up: keep pictures in step with the narration
+            raw = raw[:len(lines)]
+        scenes = []
+        for i, (sc, narration) in enumerate(zip(raw, lines), 1):
+            prompt = f"{style}. {sc.get('image_prompt') or narration}. No text, no letters, vertical composition."
+            img = out / f"e{n}s{i}.jpg"
+            try:
+                try:
+                    cloudflare_image(prompt, img, 1080, 1920)
+                except Exception as e:
+                    log.warning("Cloudflare image failed (%s); trying Pollinations", str(e)[:120])
+                    pollinations_image(prompt, img, 1080, 1920)
+                bad, why = safety.is_unsafe(img)
+                if bad:
+                    log.warning("e%ds%d picture rejected by the nudity check (%s)", n, i, why)
+                    img.unlink(missing_ok=True)
+            except Exception as e:
+                log.warning("e%ds%d: no picture (%s)", n, i, str(e)[:120])
+            scenes.append({"i": i, "narration": narration, "image_prompt": prompt,
+                           "image": img.name if img.exists() else "",
+                           "animate": bool(sc.get("animate")) and img.exists(), "motion": str(sc.get("motion") or "")})
+        title = re.sub(r"\s*\|\s*Part\s*\d+\s*$", "", checked.title or f"{story['title']}")[:38]
+        story["episodes"].append({"n": n, "title": f"{title} | Part {n}", "hook_text": checked.hook_text,
+                                  "description": checked.description, "hashtags": checked.hashtags, "scenes": scenes})
+        log.info("Episode %d: %d scenes, %d to animate", n, len(scenes), sum(sc["animate"] for sc in scenes))
+    (out / "story.json").write_text(json.dumps(story, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    rel = gh("POST", f"{API}/repos/{repo}/releases",
+             json={"tag_name": tag, "name": f"Story: {story['title']}", "prerelease": True,
+                   "body": f"{subject}\n\nSource: {url}\n\nEpisodes: {len(story['episodes'])}. "
+                           "Animated by the Kaggle notebook (deploy/kaggle/), published one a day by the autopilot."})
+    up = rel["upload_url"].split("{")[0]
+    for f in sorted(out.iterdir()):
+        ctype = "application/json" if f.suffix == ".json" else "image/jpeg"
+        gh("POST", f"{up}?name={f.name}", headers={"Content-Type": ctype}, data=f.read_bytes(), timeout=120)
+    hist.mark_topic(f"story-subject:{article.lower()}")
+    log.info("Story release %s published: %d episodes", tag, len(story["episodes"]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

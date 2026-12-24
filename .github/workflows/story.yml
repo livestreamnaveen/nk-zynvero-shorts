@@ -1,0 +1,73 @@
+name: NK_Zynvero story planner
+
+# Once a week: one true, fact-checked story as a 5-episode series (deploy/plan_story.py). Pictures are drawn with
+# FLUX on Cloudflare (free) and published as a GitHub release "story-YYYY-MM-DD". The Kaggle notebook
+# (deploy/kaggle/nk_zynvero_story_animator.ipynb) animates the key scenes on Monday; from Tuesday the autopilot
+# publishes one episode a day in one of its normal upload slots (deploy/story_episode.py).
+on:
+  schedule:
+    - cron: "41 1 * * 0"    # Sunday 07:11 IST
+  workflow_dispatch:
+
+concurrency:
+  group: autopilot          # never at the same time as the Shorts run (both save history.db)
+  cancel-in-progress: false
+
+permissions:
+  contents: write           # create the story release
+
+jobs:
+  story:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TZ: Asia/Kolkata
+      PYTHONUNBUFFERED: "1"
+      STORY_EPISODES: "5"
+      LLM_FALLBACKS: gemini:gemini-3.8-flash,groq:qwen/qwen3.8-27b,gemini:gemini-2.5-flash
+      LLM_TRUSTED: openai/gpt-oss-120b,qwen/qwen3.8-27b,gemini-3.8-flash,gemini-2.5-flash
+      REVIEW_LLM: gemini:gemini-2.5-flash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install PurffleShorts
+        run: pip install -q -e .
+      - name: Write keys from GitHub Secrets
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$ENV_FILE" > .env
+          if [ -n "$GEMINI_API_KEY" ]; then printf '\nGEMINI_API_KEY=%s\n' "$GEMINI_API_KEY" >> .env; fi
+      - name: Plan this week's story
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: python deploy/plan_story.py
+      - name: Save history to the repo
+        if: always()
+        run: |
+          rm -f .env
+          git config user.name "nk-zynvero-autopilot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history.db
+          if git diff --cached --quiet; then echo "Nothing to save"; exit 0; fi
+          git commit -q -m "Story planner $(date '+%Y-%m-%d %H:%M IST')"
+          for i in 1 2 3; do
+            if git pull -q --rebase --autostash && git push -q; then echo "Saved"; exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            cp data/history.db /tmp/ours.db; git fetch -q origin main
+            git show origin/main:data/history.db > /tmp/theirs.db
+            python3 deploy/merge_history.py /tmp/ours.db /tmp/theirs.db data/history.db
+            git reset -q --soft origin/main; git add data/history.db
+            git commit -q -m "Story planner $(date '+%Y-%m-%d %H:%M IST') (merged)"; sleep 3
+          done
+          exit 1
