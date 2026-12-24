@@ -29,16 +29,21 @@ from purffle_shorts.llm import LLM  # noqa: E402
 
 log = logging.getLogger("purffle")
 SUMMARY: list[str] = []
+YT = None  # set in main(); lets _video_notes read hand-uploaded videos
 
-SYSTEM = ("You manage the comment section of NK_Zynvero, a YouTube Shorts channel about ancient engineering, Indian "
-          "temples, lost treasures and retro gaming history. You reply as the channel. Reply with one JSON object.")
+SYSTEM = ("You manage the comment section of NK_Zynvero, a Telugu YouTube Shorts channel of fictional horror, mystery "
+          "and suspense story series told in parts (e.g. 'పాత ఇల్లు రహస్యం'). You reply as the channel, like a friendly "
+          "Telugu storyteller. Reply with one JSON object.")
 RULES = """Decide what this comment is and, if it deserves a reply, write one.
 Types: question, praise, correction (points out a mistake), disagreement, hostile (insults), spam, other.
 Rules for the reply:
-- 1-3 short sentences, max 280 characters, friendly and calm, plain English (or the commenter's language if it is
-  not English). No links, no hashtags, at most one emoji, never ask them to subscribe.
-- Facts ONLY from the video notes below or very well-established knowledge. If you are not sure, say so honestly
-  (e.g. "Good question, historians still debate that.") - never invent numbers, dates or names.
+- 1-3 short sentences, max 280 characters, friendly and calm. Reply in the commenter's language: Telugu script for
+  Telugu, natural Tenglish (Telugu in English letters) for Tenglish, English for English. No links, no hashtags, at
+  most one emoji, never ask them to subscribe.
+- The stories are fiction: never claim they are true or that ghosts are real. Never reveal what happens in parts
+  that are not out yet - tease instead (e.g. "తరువాతి భాగంలో తెలుస్తుంది!" / "You'll find out in the next part!").
+  When they guess what happens next, enjoy the guess without confirming or denying it.
+- Use the video notes below for names and story details; never invent plot facts beyond them.
 - correction: if they are right, thank them and acknowledge it plainly; if the notes show they are wrong, explain
   politely with the evidence. Never argue or be sarcastic.
 - hostile: if there is a real point inside (units, a fact, a pronunciation), answer ONLY that point and ignore the
@@ -53,6 +58,14 @@ def _video_notes(hist: History, cache: dict, video_id: str) -> tuple[str, str]:
     if video_id in cache:
         return cache[video_id]
     rec = next(iter(hist._all("SELECT * FROM videos WHERE youtube_id = ? ORDER BY id DESC LIMIT 1", (video_id,))), {})
+    if not rec and YT is not None:  # uploaded by hand in Studio (the Muse story parts): read it from YouTube
+        try:
+            items = YT.videos().list(part="snippet", id=video_id).execute().get("items", [])
+            if items:
+                sn = items[0]["snippet"]
+                rec = {"title": sn.get("title", ""), "description": sn.get("description", "")}
+        except Exception:
+            pass
     title = re.sub(r"\s*#shorts\b", "", rec.get("title") or "", flags=re.I).strip()
     desc = (rec.get("description") or "").split("\n\n")[0]
     notes = desc
@@ -80,6 +93,8 @@ def main() -> int:
     limit = int(os.getenv("REPLY_MAX") or 8)
     dry = os.getenv("REPLY_DRY_RUN", "false").lower() == "true"
     yt = youtube.service(s, interactive=False)
+    global YT
+    YT = yt
     me = yt.channels().list(part="id", mine=True).execute()["items"][0]["id"]
     since = datetime.now(timezone.utc) - timedelta(days=days)
     threads = yt.commentThreads().list(part="snippet,replies", allThreadsRelatedToChannelId=me, order="time",
